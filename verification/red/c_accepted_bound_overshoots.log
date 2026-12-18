@@ -1,0 +1,44 @@
+# RED c: bisect records an accepted bound one step above the accepted midpoint
+diff --git a/src/checker_map/search.py b/src/checker_map/search.py
+index 7654349..35713fa 100644
+--- a/src/checker_map/search.py
++++ b/src/checker_map/search.py
+@@ -58,7 +58,7 @@ def bisect(verdict: Verdict, floor: float = FLOOR, ceiling: float = CEILING) ->
+         ok, msg = verdict(mid)
+         res.evals += 1
+         if ok:
+-            res.accepted = mid
++            res.accepted = mid * 2**RESOLUTION
+         else:
+             res.rejected, res.reason = mid, msg
+     return res
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_________ test_property_accepted_below_threshold_at_or_below_rejected __________
+
+    @settings(max_examples=300, deadline=None)
+>   @given(st.floats(LOG10_LO, LOG10_HI))
+                   ^^^
+
+tests/test_search.py:51: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+log10_threshold = 1.0
+
+    @settings(max_examples=300, deadline=None)
+    @given(st.floats(LOG10_LO, LOG10_HI))
+    def test_property_accepted_below_threshold_at_or_below_rejected(log10_threshold):
+        threshold = 10**log10_threshold
+        r = measure(fake.Fake(threshold), fake.SHIFT, {})
+        assert r.status == "threshold"
+>       assert r.accepted < threshold <= r.rejected
+E       AssertionError: assert 10.431050121535485 < 10.0
+E        +  where 10.431050121535485 = Result(status='threshold', accepted=10.431050121535485, rejected=10.731859186375592, reason='error 10.7 >= 10', evals=17).accepted
+E       Failing test case: test_property_accepted_below_threshold_at_or_below_rejected(
+E           log10_threshold=1.0,
+E       )
+
+tests/test_search.py:56: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_search.py::test_property_accepted_below_threshold_at_or_below_rejected
+1 failed, 14 deselected in 3.52s

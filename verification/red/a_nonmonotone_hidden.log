@@ -1,0 +1,58 @@
+# RED a: search.scan no longer detects a non-monotone verdict sequence
+diff --git a/src/checker_map/search.py b/src/checker_map/search.py
+index 7654349..51fc54e 100644
+--- a/src/checker_map/search.py
++++ b/src/checker_map/search.py
+@@ -41,7 +41,7 @@ def scan(verdict: Verdict, dial: Sequence[float]) -> Result:
+     if not any(oks):
+         return Result("always-fail", reason=seen[0][2], evals=len(seen))
+     first_reject = oks.index(False)
+-    if any(oks[first_reject:]):
++    if False and any(oks[first_reject:]):
+         again = next(t for t, ok, _ in seen[first_reject:] if ok)
+         return Result("non-monotone", reason=f"rejected at t={seen[first_reject][0]:.3g}, "
+                       f"accepted again at t={again:.3g}", evals=len(seen))
+...........FF..                                                          [100%]
+=================================== FAILURES ===================================
+_ test_degenerate_checkers_reported_by_name[non_monotone-non-monotone-continuous] _
+
+make = <function non_monotone at 0x7f4f0c724360>, status = 'non-monotone'
+kind = 'continuous'
+
+    @pytest.mark.parametrize("kind", ["continuous", "discrete"])
+    @pytest.mark.parametrize("make, status", [(fake.always_pass, "always-pass"),
+                                              (fake.always_fail, "always-fail"),
+                                              (fake.non_monotone, "non-monotone")])
+    def test_degenerate_checkers_reported_by_name(make, status, kind):
+        shift = Defect("shift", kind, ("error",), fake.SHIFT.apply)
+        r = measure(make(), shift, {}, PRECISION_DIAL)
+>       assert r.status == status
+E       AssertionError: assert 'threshold' == 'non-monotone'
+E         
+E         - non-monotone
+E         + threshold
+
+tests/test_search.py:36: AssertionError
+_ test_degenerate_checkers_reported_by_name[non_monotone-non-monotone-discrete] _
+
+make = <function non_monotone at 0x7f4f0c724360>, status = 'non-monotone'
+kind = 'discrete'
+
+    @pytest.mark.parametrize("kind", ["continuous", "discrete"])
+    @pytest.mark.parametrize("make, status", [(fake.always_pass, "always-pass"),
+                                              (fake.always_fail, "always-fail"),
+                                              (fake.non_monotone, "non-monotone")])
+    def test_degenerate_checkers_reported_by_name(make, status, kind):
+        shift = Defect("shift", kind, ("error",), fake.SHIFT.apply)
+        r = measure(make(), shift, {}, PRECISION_DIAL)
+>       assert r.status == status
+E       AssertionError: assert 'threshold' == 'non-monotone'
+E         
+E         - non-monotone
+E         + threshold
+
+tests/test_search.py:36: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_search.py::test_degenerate_checkers_reported_by_name[non_monotone-non-monotone-continuous]
+FAILED tests/test_search.py::test_degenerate_checkers_reported_by_name[non_monotone-non-monotone-discrete]
+2 failed, 13 passed in 3.39s

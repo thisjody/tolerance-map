@@ -1,0 +1,34 @@
+# RED b: r_noise puts noise on all of H (reflectors too), not on R = triu(H) only
+diff --git a/src/checker_map/defects.py b/src/checker_map/defects.py
+index 30aa130..74ff818 100644
+--- a/src/checker_map/defects.py
++++ b/src/checker_map/defects.py
+@@ -59,7 +59,7 @@ def r_noise(inp, out, t, seed):
+     if t == 0:
+         return out
+     h, tau = out
+-    upper = torch.ones(h.shape[-2:], dtype=torch.float64, device=h.device).triu()
++    upper = torch.ones(h.shape[-2:], dtype=torch.float64, device=h.device)
+     return _relative_noise(h, t, seed, upper), tau
+ 
+ 
+......F...                                                               [100%]
+=================================== FAILURES ===================================
+_______________ test_first_rejection_is_the_named_test[r_noise] ________________
+
+name = 'r_noise'
+
+    @pytest.mark.parametrize("name", QR_DEFECTS)
+    def test_first_rejection_is_the_named_test(name):
+        d = QR_DEFECTS[name]
+        r = measure(qr_v2, d, SPEC, PRECISION_DIAL)
+        assert r.status == "threshold", r
+>       assert r.reason.split(":")[0] in d.expects, r.reason
+E       AssertionError: Q is not orthogonal enough: residual=0.000771, allowed=0.000763, scaled=101
+E       assert 'Q is not orthogonal enough' in ('R - Q.T @ A is too large',)
+E        +  where ('R - Q.T @ A is too large',) = Defect(name='r_noise', kind='continuous', expects=('R - Q.T @ A is too large',), apply=<function r_noise at 0x7fa364cbcf40>).expects
+
+tests/test_qr.py:37: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_qr.py::test_first_rejection_is_the_named_test[r_noise] - As...
+1 failed, 9 passed, 71 deselected in 29.90s
