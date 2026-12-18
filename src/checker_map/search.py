@@ -1,0 +1,79 @@
+"""Find the acceptance threshold of a dial: the largest t accepted and the smallest rejected.
+
+Continuous dials are searched on log2 t between FLOOR and CEILING:
+- FLOOR = 2**-24 is half an ulp of float32 relative to 1: a relative defect this small is
+  at or below the rounding of the float32 answer itself, so a checker that rejects it
+  rejects the correct answer too ("always-fail").
+- CEILING = 2**16: the defect is 65536 times the answer it spoils, nothing of the answer is
+  left; a checker still accepting there is reported "always-pass".
+A coarse grid (every GRID_OCTAVES octaves) is evaluated first; its verdicts must be
+accept...accept, reject...reject, or the dial is reported "non-monotone". The single
+accept-to-reject step of the grid is then bisected geometrically to RESOLUTION octaves.
+Non-monotonicity narrower than the grid spacing is not detected.
+"""
+import math
+from dataclasses import dataclass
+from typing import Callable, Sequence
+
+FLOOR = 2.0**-24
+CEILING = 2.0**16
+GRID_OCTAVES = 4
+RESOLUTION = 1 / 16  # octaves: the final bracket satisfies rejected / accepted <= 2**RESOLUTION
+
+Verdict = Callable[[float], tuple[bool, str]]
+
+
+@dataclass
+class Result:
+    status: str  # "threshold", "always-pass", "always-fail", "non-monotone", "reference-rejected"
+    accepted: float | None = None  # largest t accepted (status "threshold" only)
+    rejected: float | None = None  # smallest t rejected
+    reason: str = ""  # checker message at `rejected`, or what went wrong
+    evals: int = 0
+
+
+def scan(verdict: Verdict, dial: Sequence[float]) -> Result:
+    """Evaluate every dial value (increasing) and classify the verdict sequence."""
+    seen = [(t, *verdict(t)) for t in dial]
+    oks = [ok for _, ok, _ in seen]
+    if all(oks):
+        return Result("always-pass", evals=len(seen))
+    if not any(oks):
+        return Result("always-fail", reason=seen[0][2], evals=len(seen))
+    first_reject = oks.index(False)
+    if any(oks[first_reject:]):
+        again = next(t for t, ok, _ in seen[first_reject:] if ok)
+        return Result("non-monotone", reason=f"rejected at t={seen[first_reject][0]:.3g}, "
+                      f"accepted again at t={again:.3g}", evals=len(seen))
+    t_ok, t_bad = seen[first_reject - 1][0], seen[first_reject][0]
+    return Result("threshold", t_ok, t_bad, seen[first_reject][2], len(seen))
+
+
+def bisect(verdict: Verdict, floor: float = FLOOR, ceiling: float = CEILING) -> Result:
+    steps = math.ceil(math.log2(ceiling / floor) / GRID_OCTAVES)
+    grid = [floor * 2.0 ** (GRID_OCTAVES * i) for i in range(steps)] + [ceiling]
+    res = scan(verdict, grid)
+    while res.status == "threshold" and math.log2(res.rejected / res.accepted) > RESOLUTION:
+        mid = math.sqrt(res.accepted * res.rejected)
+        ok, msg = verdict(mid)
+        res.evals += 1
+        if ok:
+            res.accepted = mid
+        else:
+            res.rejected, res.reason = mid, msg
+    return res
+
+
+def measure(adapter, defect, spec: dict, dial: Sequence[float] = ()) -> Result:
+    """Threshold of one defect on one spec; `dial` is required for a discrete defect."""
+    inp = adapter.generate(spec)
+    ref = adapter.reference(inp)
+    ok, msg = adapter.check(inp, ref)
+    if not ok:
+        return Result("reference-rejected", reason=msg, evals=1)
+    seed = spec.get("seed", 0)
+
+    def verdict(t: float) -> tuple[bool, str]:
+        return adapter.check(inp, defect.apply(inp, ref, t, seed))
+
+    return scan(verdict, dial) if defect.kind == "discrete" else bisect(verdict)
