@@ -1,0 +1,66 @@
+"""Run the map and write results/<adapter>/map.csv and map.md."""
+import csv
+import math
+import statistics
+from collections import Counter, defaultdict
+from pathlib import Path
+
+from checker_map.defects import PRECISION_DIAL
+from checker_map.predict import predict
+from checker_map.search import measure
+
+FIELDS = ["adapter", "defect", "case", "n", "cond", "seed", "batch", "status", "accepted",
+          "rejected", "predicted", "ratio", "expected_test", "rejected_by", "reason", "evals"]
+
+
+def map_rows(adapter, defects, cases, sizes, batches, conds, seeds, log=print):
+    for n, batch in zip(sizes, batches):
+        for case in cases:
+            for cond in conds:
+                for seed in seeds:
+                    spec = dict(batch=batch, n=n, cond=cond, seed=seed, case=case)
+                    for d in defects:
+                        r = measure(adapter, d, spec, PRECISION_DIAL)
+                        pred = predict(d.name, n)
+                        ratio = (math.sqrt(r.accepted * r.rejected) / pred
+                                 if r.status == "threshold" else None)
+                        row = dict(adapter=adapter.name, defect=d.name, **spec,
+                                   status=r.status, accepted=r.accepted, rejected=r.rejected,
+                                   predicted=pred, ratio=ratio,
+                                   expected_test=" | ".join(d.expects),
+                                   rejected_by=r.reason.split(":")[0] if r.rejected else "",
+                                   reason=r.reason, evals=r.evals)
+                        log(f"{d.name} {case} n={n} cond={cond} seed={seed}: {r.status} "
+                            f"{r.accepted} {r.rejected} {row['rejected_by']}")
+                        yield row
+
+
+def write_map(rows, out_dir: Path, header: str) -> None:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    with open(out_dir / "map.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, FIELDS)
+        w.writeheader()
+        w.writerows(rows)
+    groups = defaultdict(list)
+    for r in rows:
+        groups[(r["defect"], r["n"])].append(r)
+    lines = [header, "",
+             "measured = sqrt(accepted * rejected), the geometric middle of the final bracket; "
+             "ratio = measured / predicted. Counts are over cases x cond x seed.", "",
+             "| defect | n | predicted | measured median [min, max] | ratio median [min, max] "
+             "| statuses | rejected by |", "|---|---|---|---|---|---|---|"]
+    for (defect, n), rs in groups.items():
+        found = [r for r in rs if r["status"] == "threshold"]
+        meas = [math.sqrt(r["accepted"] * r["rejected"]) for r in found]
+        ratios = [r["ratio"] for r in found]
+        statuses = ", ".join(f"{k} {v}" for k, v in Counter(r["status"] for r in rs).items())
+        by = ", ".join(f"{k} {v}" for k, v in Counter(r["rejected_by"] for r in found).items())
+        lines.append(f"| {defect} | {n} | {rs[0]['predicted']:.3g} | {_spread(meas)} | "
+                     f"{_spread(ratios)} | {statuses} | {by} |")
+    (out_dir / "map.md").write_text("\n".join(lines) + "\n")
+
+
+def _spread(xs) -> str:
+    if not xs:
+        return "-"
+    return f"{statistics.median(xs):.3g} [{min(xs):.3g}, {max(xs):.3g}]"

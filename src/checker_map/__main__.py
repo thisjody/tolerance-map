@@ -1,0 +1,49 @@
+import argparse
+import importlib
+from pathlib import Path
+
+import torch
+
+from checker_map.defects import QR_DEFECTS
+from checker_map.replay import environment, replay
+from checker_map.report import map_rows, write_map
+
+
+def main(argv=None) -> None:
+    p = argparse.ArgumentParser(prog="checker_map")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    m = sub.add_parser("map", help="measure acceptance thresholds")
+    m.add_argument("--adapter", choices=["qr_v2"], required=True)
+    m.add_argument("--cases", nargs="+", required=True)
+    m.add_argument("--sizes", nargs="+", type=int, required=True)
+    m.add_argument("--batch", nargs="+", type=int, default=[4],
+                   help="one batch for all sizes, or one per size")
+    m.add_argument("--conds", nargs="+", type=int, default=[0])
+    m.add_argument("--seeds", nargs="+", type=int, required=True)
+    m.add_argument("--defects", nargs="+", choices=list(QR_DEFECTS), default=list(QR_DEFECTS))
+    m.add_argument("--out", type=Path, required=True)
+    r = sub.add_parser("replay", help="re-run the audit's recorded evaluations of a control")
+    r.add_argument("--sweep", type=Path, required=True)
+    r.add_argument("--target", choices=["geqrf_bf16in"], required=True)
+    r.add_argument("--out", type=Path, required=True)
+    a = p.parse_args(argv)
+
+    if a.cmd == "replay":
+        replay(a.sweep, a.target, a.out)
+        return
+    batches = a.batch * len(a.sizes) if len(a.batch) == 1 else a.batch
+    if len(batches) != len(a.sizes):
+        p.error("--batch takes one value or one per size")
+    adapter = importlib.import_module(f"checker_map.adapters.{a.adapter}")
+    rows = list(map_rows(adapter, [QR_DEFECTS[d] for d in a.defects], a.cases, a.sizes,
+                         batches, a.conds, a.seeds))
+    header = "\n".join([f"# {a.adapter} acceptance map", "",
+                        f"- torch {torch.__version__}, threads {torch.get_num_threads()}",
+                        *[f"- {e}" for e in environment()[1:]],
+                        f"- sizes {a.sizes}, batch {batches}, cases {len(a.cases)}, "
+                        f"cond {a.conds}, seeds {a.seeds}"])
+    write_map(rows, a.out / a.adapter, header)
+
+
+if __name__ == "__main__":
+    main()
