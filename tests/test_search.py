@@ -1,0 +1,57 @@
+"""Rows a and c: the search against fake checkers with a planted threshold."""
+import math
+
+import pytest
+from hypothesis import given, settings, strategies as st
+
+from checker_map.adapters import fake
+from checker_map.defects import PRECISION_DIAL, Defect
+from checker_map.search import CEILING, FLOOR, RESOLUTION, measure
+
+STEP = 2.0**RESOLUTION  # one bisection step, as a ratio
+
+
+@pytest.mark.parametrize("threshold", [1e-7, 3.3e-5, 1e-2, 0.5, 1e3, 6e4])
+def test_planted_threshold_within_one_step(threshold):
+    r = measure(fake.Fake(threshold), fake.SHIFT, {})
+    assert r.status == "threshold"
+    assert r.accepted < threshold <= r.rejected
+    assert r.rejected / r.accepted <= STEP * (1 + 1e-12)
+    assert r.reason.startswith("error")
+
+
+def test_discrete_scan_brackets_planted_threshold():
+    shift = Defect("shift", "discrete", ("error",), fake.SHIFT.apply)
+    r = measure(fake.Fake(3e-3), shift, {}, PRECISION_DIAL)
+    assert (r.status, r.accepted, r.rejected) == ("threshold", 2.0**-9, 2.0**-8)
+
+
+@pytest.mark.parametrize("kind", ["continuous", "discrete"])
+@pytest.mark.parametrize("make, status", [(fake.always_pass, "always-pass"),
+                                          (fake.always_fail, "always-fail"),
+                                          (fake.non_monotone, "non-monotone")])
+def test_degenerate_checkers_reported_by_name(make, status, kind):
+    shift = Defect("shift", kind, ("error",), fake.SHIFT.apply)
+    r = measure(make(), shift, {}, PRECISION_DIAL)
+    assert r.status == status
+    assert r.accepted is None and r.rejected is None
+
+
+def test_rejected_reference_is_not_searched():
+    r = measure(fake.Fake(threshold=0.0), fake.SHIFT, {})  # rejects even the exact answer
+    assert r.status == "reference-rejected" and r.evals == 1
+
+
+# 12 orders of magnitude inside (FLOOR, CEILING]
+LOG10_LO, LOG10_HI = -7.2, 4.8
+assert FLOOR < 10**LOG10_LO and 10**LOG10_HI <= CEILING and LOG10_HI - LOG10_LO == 12
+
+
+@settings(max_examples=300, deadline=None)
+@given(st.floats(LOG10_LO, LOG10_HI))
+def test_property_accepted_below_threshold_at_or_below_rejected(log10_threshold):
+    threshold = 10**log10_threshold
+    r = measure(fake.Fake(threshold), fake.SHIFT, {})
+    assert r.status == "threshold"
+    assert r.accepted < threshold <= r.rejected
+    assert math.log2(r.rejected / r.accepted) <= RESOLUTION + 1e-9

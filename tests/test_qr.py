@@ -1,0 +1,102 @@
+"""Row b: the qr_v2 adapter, the five QR defects, and the audit replay on CPU."""
+import csv
+
+import pytest
+import torch
+
+from checker_map.adapters import qr_v2
+from checker_map.defects import PRECISION_DIAL, QR_DEFECTS, round_bits
+from checker_map.replay import factor_scaled, replay
+from checker_map.search import measure
+
+SPEC = dict(batch=4, n=64, cond=2, seed=101, case="dense")
+
+
+@pytest.fixture(scope="module")
+def dense():
+    a = qr_v2.generate(SPEC)
+    return a, qr_v2.reference(a)
+
+
+def bits_of(x: torch.Tensor) -> torch.Tensor:
+    return x.contiguous().view(torch.int32)
+
+
+@pytest.mark.parametrize("name", QR_DEFECTS)
+def test_t0_is_bit_identical(dense, name):
+    a, (h, tau) = dense
+    h0, tau0 = QR_DEFECTS[name].apply(a, (h, tau), 0.0, SPEC["seed"])
+    assert torch.equal(bits_of(h0), bits_of(h)) and torch.equal(bits_of(tau0), bits_of(tau))
+
+
+@pytest.mark.parametrize("name", QR_DEFECTS)
+def test_first_rejection_is_the_named_test(name):
+    d = QR_DEFECTS[name]
+    r = measure(qr_v2, d, SPEC, PRECISION_DIAL)
+    assert r.status == "threshold", r
+    assert r.reason.split(":")[0] in d.expects, r.reason
+
+
+@pytest.mark.parametrize("name", QR_DEFECTS)
+def test_large_t_is_rejected_by_the_factor_test_which_runs_first(dense, name):
+    a, out = dense
+    ok, msg = qr_v2.check(a, QR_DEFECTS[name].apply(a, out, 0.5, SPEC["seed"]))
+    assert not ok and msg.startswith(qr_v2.FACTOR_MSG), msg
+
+
+# The organizers' test specs with n <= 176 (problems/linalg/qr_v2/task.yml at the pin),
+# then every case of the generator at both sizes.
+ORGANIZER_SPECS = [dict(batch=20, n=32, cond=1, seed=53124), dict(batch=40, n=176, cond=1, seed=3321)]
+CASE_SPECS = [dict(batch=4, n=n, cond=c, seed=101, case=case)
+              for case in qr_v2.CASES for n in (32, 176) for c in (0, 2, 4)]
+
+
+@pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+def test_reference_passes(spec):
+    a = qr_v2.generate(spec)
+    ok, msg = qr_v2.check(a, qr_v2.reference(a))
+    assert ok, msg
+
+
+def test_round_bits_matches_bfloat16_and_float16():
+    x = torch.randn(4096, generator=torch.Generator().manual_seed(0)) * 100
+    assert torch.equal(round_bits(x, 8), x.bfloat16().float())
+    assert torch.equal(round_bits(x, 11), x.half().float())  # inside float16's range
+    assert torch.equal(round_bits(x, 24), x)
+
+
+def test_refuses_checker_with_wrong_sha256(tmp_path, monkeypatch):
+    fake = tmp_path / qr_v2.REL_PATH
+    fake.parent.mkdir(parents=True)
+    fake.write_text("raise SystemExit('must not run')\n")
+    monkeypatch.setenv("CHECKER_MAP_REFKERNELS", str(tmp_path))
+    qr_v2.organizers.cache_clear()
+    try:
+        with pytest.raises(RuntimeError, match="refusing"):
+            qr_v2.organizers()
+    finally:
+        qr_v2.organizers.cache_clear()
+
+
+def test_factor_scaled_matches_the_checker(dense):
+    a, (h, tau) = dense
+    _, msg = qr_v2.check(a, (h, tau))
+    reported = float(msg.split("scaled_factor_residual=")[1].split(";")[0])
+    assert f"{factor_scaled(a, h, tau):.3g}" == f"{reported:.3g}"
+
+
+def test_replay_on_cpu_labels_its_stream(tmp_path):
+    sweep = tmp_path / "sweep.csv"
+    cols = ["target", "case", "n", "batch", "cond", "seed", "pass_v2", "factor_scaled"]
+    with open(sweep, "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(cols)
+        w.writerow(["geqrf_bf16in", "dense", 32, 4, 2, 101, "False", 500.0])
+        w.writerow(["geqrf_bf16in", "randsvd", 32, 4, "", 7, "False", 500.0])
+        w.writerow(["geqrf", "dense", 32, 4, 2, 101, "True", 0.1])
+    replay(sweep, "geqrf_bf16in", tmp_path / "out", log=lambda s: None)
+    rows = list(csv.DictReader(open(tmp_path / "out" / "replay.csv")))
+    assert [r["status"] for r in rows] == ["replayed", "skipped: randsvd is not the organizers' generator"]
+    assert rows[0]["pass_v2_ours"] == "False" and rows[0]["verdict_agrees"] == "True"
+    md = (tmp_path / "out" / "replay.md").read_text()
+    assert "torch.cuda.is_available() = False" in md and "different input stream" in md

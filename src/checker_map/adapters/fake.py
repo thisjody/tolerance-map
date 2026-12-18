@@ -3,6 +3,7 @@
 They document the adapter protocol and let the tests check the search against a planted
 threshold. `SHIFT` is the matching defect: it adds `t` to the (zero) reference output.
 """
+import math
 from dataclasses import dataclass
 
 from checker_map.defects import Defect
@@ -33,7 +34,8 @@ def always_pass() -> Fake:
 
 
 def always_fail() -> Fake:
-    return Fake(0.0)
+    """Accepts the exact answer only, so the reference passes and every defect fails."""
+    return Fake(math.ulp(0.0))
 
 
 def non_monotone(threshold: float = 1e-4) -> Fake:
