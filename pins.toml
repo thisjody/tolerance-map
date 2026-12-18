@@ -1,0 +1,15 @@
+# Inputs this repo measures. Their source is never copied in.
+[reference_kernels]
+repo = "https://github.com/gpu-mode/reference-kernels"
+commit = "5b8c7e99bf1fb04d20f23cd30e6da324330c33df"
+license = "June 9 Researcher Reciprocity License v1.0"
+
+[reference_kernels.sha256]
+"problems/linalg/qr_v2/reference.py" = "56db6700958f3f0108790a65f6e26a0e37f8494c0b96ecd016f711a31adb57d5"
+"problems/linalg/eigh_py/reference.py" = "56c91b22d96a078dcb2d77c89b8f5a74e6873a2ccee5c22b6853c04b9e666c7c"
+"problems/linalg/cholesky_py/reference.py" = "b0334971a413f3a19be634574d54f3885cfdeb1089594df7f1f2759954a0a2ea"
+
+[audit_record]
+repo = "https://github.com/the-numerical-proving-ground/gpumode-kernel-audit-2026"
+commit = "edb3b479e041be67fa06225688a771c45634c09b"
+license = "CC BY 4.0 (data), MIT (scripts)"
