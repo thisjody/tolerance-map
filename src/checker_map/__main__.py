@@ -6,7 +6,7 @@ import torch
 
 from checker_map.adapters.base import provenance
 from checker_map.defects import DEFECTS
-from checker_map.replay import environment, replay
+from checker_map.replay import CONTROLS, environment, replay
 from checker_map.report import map_rows, write_map
 
 
@@ -25,7 +25,7 @@ def main(argv=None) -> None:
     m.add_argument("--out", type=Path, required=True)
     r = sub.add_parser("replay", help="re-run the audit's recorded evaluations of a control")
     r.add_argument("--sweep", type=Path, required=True)
-    r.add_argument("--target", choices=["geqrf_bf16in"], required=True)
+    r.add_argument("--target", choices=list(CONTROLS), required=True)
     r.add_argument("--out", type=Path, required=True)
     r.add_argument("--sizes", nargs="+", type=int, help="only rows with these n")
     a = p.parse_args(argv)
