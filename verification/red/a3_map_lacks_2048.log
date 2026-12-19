@@ -1,0 +1,4 @@
+# RED A3: results/qr_v2/map.csv has no n = 2048 rows (test written before the run, code at 8f45f5b)
+E       assert ([])
+FAILED tests/test_qr.py::test_map_has_n_2048_at_batch_1 - assert ([])
+1 failed, 88 deselected, 1 warning in 2.04s
