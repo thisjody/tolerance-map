@@ -1,4 +1,6 @@
-"""The adapter protocol: one checker, wrapped as three functions; and the pinned loader."""
+"""The pinned loader. An adapter is a module with `name`, `generate(spec) -> input`,
+`reference(input) -> output` and `check(input, output) -> (ok, message)`; `bind` supplies the
+organizers' generate and check."""
 import hashlib
 import os
 import subprocess
@@ -7,23 +9,20 @@ import tomllib
 import types
 from functools import cache
 from pathlib import Path
-from typing import Any, Protocol, TypeVar
+from typing import TypeVar
 
 REPO = Path(__file__).resolve().parents[3]
 PINS = REPO / "pins.toml"
 
 
-class Adapter(Protocol):
-    name: str
+def bind(rel_path: str):
+    """(generate, check) from the organizers' checker file, loaded and hash-checked on first use."""
+    def generate(spec: dict):
+        return load_pinned(rel_path).generate_input(**spec)
 
-    def generate(self, spec: dict) -> Any:
-        """Build the checker's input for one test spec."""
-
-    def reference(self, inp: Any) -> Any:
-        """A correct output for `inp`; it must pass `check`."""
-
-    def check(self, inp: Any, out: Any) -> tuple[bool, str]:
-        """The checker's verdict and message, unchanged."""
+    def check(inp, out) -> tuple[bool, str]:
+        return load_pinned(rel_path).check_implementation(inp, out)
+    return generate, check
 
 
 def provenance(rel_path: str, root: Path = REPO) -> list[str]:

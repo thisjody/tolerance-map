@@ -6,9 +6,11 @@ diff(L) >= -100 n eps32 max(|L|max, 1) (SORT_MSG), ||A Q - Q diag(L)|| <= rtol(2
 (EIGEN_MSG), ||Q^T Q - I|| <= rtol(100), max over the batch (ORTH_MSG), and
 ||Q diag(L) Q^T - A|| <= rtol(400) ||A|| (RECON_MSG).
 """
+from functools import partial
+
 import torch
 
-from checker_map.adapters.base import load_pinned
+from checker_map.adapters.base import bind, load_pinned
 
 name = "eigh"
 REL_PATH = "problems/linalg/eigh_py/reference.py"
@@ -18,20 +20,10 @@ SORT_MSG = "eigenvalues must be sorted in ascending order"
 EIGEN_MSG = "A @ Q - Q @ diag(L) is too large"
 ORTH_MSG = "Q is not orthogonal enough"
 RECON_MSG = "Q @ diag(L) @ Q.T reconstruction is too large"
-
-
-def organizers():
-    return load_pinned(REL_PATH)
-
-
-def generate(spec: dict) -> torch.Tensor:
-    return organizers().generate_input(**spec)
+generate, check = bind(REL_PATH)
+organizers = partial(load_pinned, REL_PATH)
 
 
 def reference(a: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
     w, q = torch.linalg.eigh(a.double())
     return q.float(), w.float()
-
-
-def check(a: torch.Tensor, out) -> tuple[bool, str]:
-    return organizers().check_implementation(a, out)
