@@ -28,6 +28,27 @@ Suite after part A: 347 passed, 2 skipped (the cuda device params) in 15.99 s.
 
 Lines, 13ac18b..b131396: src/ +155 -60, tests/ +272 -5.
 
+## Part B: the test-gap probe
+
+Commits: 541a7a3 "tests: catch the surviving mutants; first rejection is expects[0]; prediction tests
+bound the middle", bfb3718 "verification: mutant table, harness, raw runs and RED logs for the survivors".
+
+The table is in `verification/mutants.md`. Each of the 20 mutants was planted alone in a scratch worktree,
+the full suite ran, and the file was restored. Run 1 (the part A suite): 14 caught, 6 survived (6, 7, 10,
+13, 19, 20). I judged every survivor as changing a result, a verdict or a stated claim, so none is waved
+off as harmless. Each got a test, shown RED on its mutant in `verification/red/b_mutant{06,07,10,13,19,20}.log`.
+Run 2 (at 541a7a3): 20 of 20 caught. Raw runs: `verification/mutants_run{1,2}.json`; harness
+`verification/mutants.py`.
+
+Weak tests fixed: the first-rejection test asserts `expects[0]` (the test expected first on dense
+input), not membership in `expects`, and `reflector_noise` now lists orth first. The Cholesky and eigh
+prediction tests bound the geometric middle within 2x on continuous dials, and on discrete dials require
+the prediction within one dial step of the bracket (fixture `near_prediction` in `tests/conftest.py`).
+These were not shown RED: they are stricter assertions, not fixes for a bug.
+
+Suite at 541a7a3: 354 passed, 2 skipped. Lines, 960d768..bfb3718: src/ +2 -2 (`expects` order and
+its comment), tests/ +81 -20.
+
 ## Not done
 
 - Full maps (the desk runs them). `results/qr_v2`, `results/cholesky`, `results/replay_t4` and
