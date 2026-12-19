@@ -1,0 +1,78 @@
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+_____________________ test_replay_on_cpu_labels_its_stream _____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-discobox/pytest-10/test_replay_on_cpu_labels_its_0')
+
+    def test_replay_on_cpu_labels_its_stream(tmp_path):
+        sweep = tmp_path / "sweep.csv"
+        cols = ["target", "case", "n", "batch", "cond", "seed", "pass_v2", "factor_scaled"]
+        with open(sweep, "w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(cols)
+            w.writerow(["geqrf_bf16in", "dense", 32, 4, 2, 101, "False", 500.0])
+            w.writerow(["geqrf_bf16in", "randsvd", 32, 4, "", 7, "False", 500.0])
+            w.writerow(["geqrf", "dense", 32, 4, 2, 101, "True", 0.1])
+        replay(sweep, "geqrf_bf16in", tmp_path / "out", log=lambda s: None)
+        rows = list(csv.DictReader(open(tmp_path / "out" / "replay.csv")))
+        assert [r["status"] for r in rows] == ["replayed", "skipped: randsvd is not the organizers' generator"]
+        assert rows[0]["pass_v2_ours"] == "False" and rows[0]["verdict_agrees"] == "True"
+        md = (tmp_path / "out" / "replay.md").read_text()
+        assert "torch.cuda.is_available() = False" in md and "different input stream" in md
+        assert all(line in md for line in provenance(qr_v2.REL_PATH)), md
+>       assert b"\r" not in (tmp_path / "out" / "replay.csv").read_bytes()
+E       assert b'\r' not in b"case,n,batch,cond,seed,status,pass_v2_recorded,pass_v2_ours,verdict_agrees,factor_scaled_recorded,factor_scaled_ours...007906968,0.11782860158139351\r\nrandsvd,32,4,,7,skipped: randsvd is not the organizers' generator,False,,,500.0,,\r\n"
+E        +  where b"case,n,batch,cond,seed,status,pass_v2_recorded,pass_v2_ours,verdict_agrees,factor_scaled_recorded,factor_scaled_ours...007906968,0.11782860158139351\r\nrandsvd,32,4,,7,skipped: randsvd is not the organizers' generator,False,,,500.0,,\r\n" = read_bytes()
+E        +    where read_bytes = ((PosixPath('/tmp/pytest-of-discobox/pytest-10/test_replay_on_cpu_labels_its_0') / 'out') / 'replay.csv').read_bytes
+
+tests/test_qr.py:158: AssertionError
+_________ test_replay_says_per_n_whether_the_inputs_matched_the_record _________
+
+tmp_path = PosixPath('/tmp/pytest-of-discobox/pytest-10/test_replay_says_per_n_whether0')
+
+    def test_replay_says_per_n_whether_the_inputs_matched_the_record(tmp_path):
+        spec = dict(batch=2, n=8, cond=2, seed=101, case="dense")
+        a = qr_v2.generate(spec)
+        same = factor_scaled(a, *CONTROLS["geqrf_bf16in"](a))
+        write_sweep(tmp_path / "sweep.csv", [
+            ["geqrf_bf16in", "dense", 8, 2, 2, 101, "True", repr(same)],
+            ["geqrf_bf16in", "dense", 16, 2, 2, 101, "True", 1e-3],
+            ["geqrf_bf16in", "dense", 16, 2, 4, 101, "True", 1e-3]])
+        replay(tmp_path / "sweep.csv", "geqrf_bf16in", tmp_path / "out", log=lambda s: None)
+        md = (tmp_path / "out" / "replay.md").read_text()
+>       assert "- n = 8: same inputs (1 of 1 rows match the record)" in md, md
+E       AssertionError: # replay of `geqrf_bf16in` from the audit's qr/sweep.csv
+E         
+E         - torch 2.16.0+cpu
+E         - torch.cuda.is_available() = False
+E         - device: cpu
+E         - input stream: CPU: different input stream from the audit's; expect different draws, not the recorded inputs
+E         - code commit: be68f484d25592cf18d9820069883493d578880b dirty
+E         - checker problems/linalg/qr_v2/reference.py sha256: 56db6700958f3f0108790a65f6e26a0e37f8494c0b96ecd016f711a31adb57d5
+E         - reference-kernels commit (pinned): 5b8c7e99bf1fb04d20f23cd30e6da324330c33df
+E         - sweep.csv sha256: c41b0d14ebd349c133d4b9020a0941160c6279700104740b58be18a4fc51f6e0
+E         - rows: 3, replayed: 3, skipped: 0
+E         
+E         | n | rows | pass recorded | pass ours | verdicts agree | factor_scaled rel. diff median | max |
+E         |---|---|---|---|---|---|---|
+E         | 8 | 1 | 1 | 0 | 0 | 0 | 0 |
+E         | 16 | 2 | 2 | 0 | 0 | 9.22e+05 | 9.22e+05 |
+E         
+E       assert '- n = 8: same inputs (1 of 1 rows match the record)' in "# replay of `geqrf_bf16in` from the audit's qr/sweep.csv\n\n- torch 2.16.0+cpu\n- torch.cuda.is_available() = False\n... | max |\n|---|---|---|---|---|---|---|\n| 8 | 1 | 1 | 0 | 0 | 0 | 0 |\n| 16 | 2 | 2 | 0 | 0 | 9.22e+05 | 9.22e+05 |\n"
+
+tests/test_qr.py:178: AssertionError
+_________________ test_chunked_and_whole_batch_verdicts_agree __________________
+
+    def test_chunked_and_whole_batch_verdicts_agree():
+        row = dict(case="mixed", n="8", batch="12", cond="2", seed="101", factor_scaled="1")
+        control = CONTROLS["geqrf_bf16in"]
+>       whole, chunked = replay_row(row, control, chunk=12), replay_row(row, control, chunk=5)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: replay_row() got an unexpected keyword argument 'chunk'
+
+tests/test_qr.py:185: TypeError
+=========================== short test summary info ============================
+FAILED tests/test_qr.py::test_replay_on_cpu_labels_its_stream - assert b'\r' ...
+FAILED tests/test_qr.py::test_replay_says_per_n_whether_the_inputs_matched_the_record
+FAILED tests/test_qr.py::test_chunked_and_whole_batch_verdicts_agree - TypeEr...
+3 failed, 92 deselected in 2.24s

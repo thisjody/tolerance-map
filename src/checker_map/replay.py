@@ -1,7 +1,9 @@
 """Re-run the audit's recorded qr_v2 evaluations of a control and compare row by row.
 
 The organizers' generator draws from the CUDA stream when a GPU is present; the audit's
-inputs exist only there. On CPU the same code runs on different draws and says so.
+inputs exist only there, and a GPU other than the audit's can draw different matrices. So
+replay.md says, per n, whether the inputs matched the record: a row matches when our
+factor_scaled equals the recorded one to MATCH_RTOL relative.
 """
 import csv
 import hashlib
@@ -16,6 +18,7 @@ from checker_map.adapters.base import provenance
 
 CONTROLS = {"geqrf_bf16in": lambda a: torch.geqrf(a.bfloat16().float())}
 CHUNK = 64  # matrices per checker call; bounds float64 memory at batch 640, n = 512
+MATCH_RTOL = 1e-9
 FIELDS = ["case", "n", "batch", "cond", "seed", "status", "pass_v2_recorded", "pass_v2_ours",
           "verdict_agrees", "factor_scaled_recorded", "factor_scaled_ours", "rel_diff"]
 
@@ -29,14 +32,14 @@ def factor_scaled(a: torch.Tensor, h: torch.Tensor, tau: torch.Tensor) -> float:
     return (res / (torch.finfo(torch.float32).eps * a.shape[-1] * scale)).max().item()
 
 
-def replay_row(row: dict, control) -> dict:
+def replay_row(row: dict, control, chunk: int = CHUNK) -> dict:
     spec = dict(batch=int(row["batch"]), n=int(row["n"]), cond=int(row["cond"]),
                 seed=int(row["seed"]), case=row["case"])
     a = qr_v2.generate(spec)
     h, tau = control(a)
     oks, fs = [], []
-    for i in range(0, spec["batch"], CHUNK):  # both hard gates are per matrix or a max
-        sl = slice(i, i + CHUNK)
+    for i in range(0, spec["batch"], chunk):  # both hard gates are per matrix or a max
+        sl = slice(i, i + chunk)
         oks.append(qr_v2.check(a[sl], (h[sl], tau[sl]))[0])
         fs.append(factor_scaled(a[sl], h[sl], tau[sl]))
     ours, rec = max(fs), float(row["factor_scaled"])
@@ -48,7 +51,7 @@ def environment() -> list[str]:
     cuda = torch.cuda.is_available()
     return [f"torch {torch.__version__}", f"torch.cuda.is_available() = {cuda}",
             f"device: {torch.cuda.get_device_name(0) if cuda else 'cpu'}",
-            "input stream: " + ("CUDA (the audit's stream, if the GPU and torch match)" if cuda
+            "input stream: " + ("CUDA; replay.md measures whether the draws are the audit's" if cuda
                                 else "CPU: different input stream from the audit's; "
                                      "expect different draws, not the recorded inputs")]
 
@@ -72,7 +75,7 @@ def replay(sweep: Path, target: str, out_dir: Path, sizes=None, log=print) -> No
         log(f"{row['case']} n={row['n']} cond={row['cond']} seed={row['seed']}: {rec['status']}"
             f" ours={rec.get('pass_v2_ours')} recorded={rec['pass_v2_recorded']}")
     with open(out_dir / "replay.csv", "w", newline="") as f:
-        w = csv.DictWriter(f, FIELDS)
+        w = csv.DictWriter(f, FIELDS, lineterminator="\n")
         w.writeheader()
         w.writerows(out)
     by_n = defaultdict(list)
@@ -84,7 +87,13 @@ def replay(sweep: Path, target: str, out_dir: Path, sizes=None, log=print) -> No
              *[f"- {e}" for e in environment() + provenance(qr_v2.REL_PATH)],
              f"- sweep.csv sha256: {hashlib.sha256(sweep.read_bytes()).hexdigest()}",
              f"- rows: {len(out)}, replayed: {sum(map(len, by_n.values()))}, "
-             f"skipped: {len(out) - sum(map(len, by_n.values()))}", "",
+             f"skipped: {len(out) - sum(map(len, by_n.values()))}",
+             f"- inputs, per n: a row matches the record when its factor_scaled equals the "
+             f"recorded one to {MATCH_RTOL:g} relative; \"same inputs\" if all rows match",
+             *[f"- n = {n}: {'same inputs' if k == len(rs) else 'different draws'} "
+               f"({k} of {len(rs)} rows match the record)"
+               for n, rs in sorted(by_n.items())
+               for k in [sum(r["rel_diff"] <= MATCH_RTOL for r in rs)]], "",
              "| n | rows | pass recorded | pass ours | verdicts agree | "
              "factor_scaled rel. diff median | max |", "|---|---|---|---|---|---|---|"]
     for n, rs in sorted(by_n.items()):

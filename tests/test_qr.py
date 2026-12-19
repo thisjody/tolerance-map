@@ -10,7 +10,7 @@ from checker_map.adapters import qr_v2
 from checker_map.adapters.base import load_pinned, provenance
 from checker_map.defects import PRECISION_DIAL, QR_DEFECTS, round_bits
 from checker_map.predict import predict
-from checker_map.replay import factor_scaled, replay
+from checker_map.replay import CONTROLS, factor_scaled, replay, replay_row
 from checker_map.search import measure
 
 SPEC = dict(batch=4, n=64, cond=2, seed=101, case="dense")
@@ -155,3 +155,32 @@ def test_replay_on_cpu_labels_its_stream(tmp_path):
     md = (tmp_path / "out" / "replay.md").read_text()
     assert "torch.cuda.is_available() = False" in md and "different input stream" in md
     assert all(line in md for line in provenance(qr_v2.REL_PATH)), md
+    assert b"\r" not in (tmp_path / "out" / "replay.csv").read_bytes()
+
+
+def write_sweep(path, rows):
+    with open(path, "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["target", "case", "n", "batch", "cond", "seed", "pass_v2", "factor_scaled"])
+        w.writerows(rows)
+
+
+def test_replay_says_per_n_whether_the_inputs_matched_the_record(tmp_path):
+    spec = dict(batch=2, n=8, cond=2, seed=101, case="dense")
+    a = qr_v2.generate(spec)
+    same = factor_scaled(a, *CONTROLS["geqrf_bf16in"](a))
+    write_sweep(tmp_path / "sweep.csv", [
+        ["geqrf_bf16in", "dense", 8, 2, 2, 101, "True", repr(same)],
+        ["geqrf_bf16in", "dense", 16, 2, 2, 101, "True", 1e-3],
+        ["geqrf_bf16in", "dense", 16, 2, 4, 101, "True", 1e-3]])
+    replay(tmp_path / "sweep.csv", "geqrf_bf16in", tmp_path / "out", log=lambda s: None)
+    md = (tmp_path / "out" / "replay.md").read_text()
+    assert "- n = 8: same inputs (1 of 1 rows match the record)" in md, md
+    assert "- n = 16: different draws (0 of 2 rows match the record)" in md, md
+
+
+def test_chunked_and_whole_batch_verdicts_agree():
+    row = dict(case="mixed", n="8", batch="12", cond="2", seed="101", factor_scaled="1")
+    control = CONTROLS["geqrf_bf16in"]
+    whole, chunked = replay_row(row, control, chunk=12), replay_row(row, control, chunk=5)
+    assert whole == chunked
