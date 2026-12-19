@@ -22,17 +22,6 @@ def dense():
     return a, qr_v2.reference(a)
 
 
-def bits_of(x: torch.Tensor) -> torch.Tensor:
-    return x.contiguous().view(torch.int32)
-
-
-@pytest.mark.parametrize("name", QR_DEFECTS)
-def test_t0_is_bit_identical(dense, name):
-    a, (h, tau) = dense
-    h0, tau0 = QR_DEFECTS[name].apply(a, (h, tau), 0.0, SPEC["seed"])
-    assert torch.equal(bits_of(h0), bits_of(h)) and torch.equal(bits_of(tau0), bits_of(tau))
-
-
 @pytest.mark.parametrize("name", QR_DEFECTS)
 def test_first_rejection_is_the_named_test(name):
     d = QR_DEFECTS[name]

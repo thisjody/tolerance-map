@@ -6,21 +6,9 @@ from checker_map.adapters import cholesky
 from checker_map.adapters.base import load_pinned
 from checker_map.defects import CHOLESKY_DEFECTS, PRECISION_DIAL
 from checker_map.predict import predict
-from checker_map.search import identical, measure
+from checker_map.search import measure
 
 SPEC = dict(batch=4, n=64, cond=2, seed=101, case="dense")
-
-
-@pytest.fixture(scope="module")
-def dense():
-    a = cholesky.generate(SPEC)
-    return a, cholesky.reference(a)
-
-
-@pytest.mark.parametrize("name", CHOLESKY_DEFECTS)
-def test_t0_is_bit_identical(dense, name):
-    a, l = dense
-    assert identical(CHOLESKY_DEFECTS[name].apply(a, l, 0.0, SPEC["seed"]), l)
 
 
 @pytest.mark.parametrize("name", CHOLESKY_DEFECTS)

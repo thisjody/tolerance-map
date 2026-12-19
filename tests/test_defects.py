@@ -6,9 +6,52 @@ import torch
 from torch.overrides import TorchFunctionMode
 from torch.utils._pytree import tree_leaves
 
-from checker_map.defects import (CHOLESKY_DEFECTS, EIGH_DEFECTS, PRECISION_DIAL, QR_DEFECTS, bits,
-                                 round_bits)
-from checker_map.search import identical
+from checker_map.adapters import cholesky, qr_v2
+from checker_map.defects import (CHOLESKY_DEFECTS, DEFECTS, EIGH_DEFECTS, PRECISION_DIAL,
+                                 QR_DEFECTS, Defect, bits, round_bits)
+from checker_map.search import FLOOR, identical
+
+
+def test_t0_is_the_output_itself_whatever_the_defect_does():
+    out = torch.ones(2)
+    assert Defect("boom", "continuous", (), lambda *args: 1 / 0).apply(None, out, 0.0, 1) is out
+
+
+def samples():
+    """(input, output) per adapter; the eigh spectrum has an equal pair for order_swap."""
+    gen = torch.Generator().manual_seed(0)
+    a = torch.randn(2, 8, 8, generator=gen)
+    spd = a @ a.mT / 8 + torch.eye(8)
+    q = torch.linalg.qr(torch.randn(2, 8, 8, generator=gen, dtype=torch.float64)).Q
+    w = torch.tensor([-1.0, -1.0, 0.5, 1.0, 2.0, 2.5, 3.0, 4.0], dtype=torch.float64).expand(2, 8)
+    sym = ((q * w.unsqueeze(-2)) @ q.mT).float()
+    return {"qr_v2": (a, qr_v2.reference(a)), "cholesky": (spd, cholesky.reference(spd)),
+            "eigh": (sym, (q.float(), w.float()))}
+
+
+UNTOUCHED = {  # what each defect must leave as it is; it must change something else
+    ("qr_v2", "r_noise"): lambda o: (o[0].tril(-1), o[1]),
+    ("qr_v2", "tau_scale"): lambda o: o[0],
+    ("qr_v2", "reflector_noise"): lambda o: (o[0].triu(), o[1]),
+    ("cholesky", "precision"): lambda o: o.triu(1),
+    ("cholesky", "l_noise"): lambda o: o.triu(1),
+    ("cholesky", "upper_leak"): lambda o: o.tril(),
+    ("cholesky", "input_precision"): lambda o: o.triu(1),
+    ("eigh", "value_noise"): lambda o: o[0],
+    ("eigh", "vector_noise"): lambda o: o[1],
+    ("eigh", "vector_tilt"): lambda o: o[1],
+    ("eigh", "order_swap"): lambda o: o[1],
+}
+
+
+@pytest.mark.parametrize("adapter, name", [(a, d) for a in DEFECTS for d in DEFECTS[a]])
+def test_smallest_dial_value_changes_the_output_where_it_should(adapter, name):
+    d = DEFECTS[adapter][name]
+    inp, out = samples()[adapter]
+    got = d.apply(inp, out, PRECISION_DIAL[0] if d.kind == "discrete" else FLOOR, 1)
+    assert not identical(got, out)
+    keep = UNTOUCHED.get((adapter, name), lambda o: ())
+    assert identical(keep(got), keep(out))
 
 
 @pytest.mark.parametrize("name, region", [("r_noise", torch.triu), ("reflector_noise",

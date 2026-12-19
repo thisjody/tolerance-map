@@ -20,7 +20,11 @@ class Defect:
     name: str
     kind: str  # "continuous" (bisected) or "discrete" (scanned over PRECISION_DIAL)
     expects: tuple[str, ...]  # checker messages it can trip; [0] rejects first on dense input
-    apply: Callable  # (inp, out, t, seed) -> spoiled out
+    fn: Callable  # (inp, out, t, seed) -> spoiled out, for t > 0
+
+    def apply(self, inp, out, t: float, seed: int):
+        """The spoiled output; at t = 0 the output itself, whatever `fn` does."""
+        return out if t == 0 else self.fn(inp, out, t, seed)
 
 
 def round_bits(x: torch.Tensor, k: int) -> torch.Tensor:
@@ -65,8 +69,6 @@ def _ones(x: torch.Tensor) -> torch.Tensor:
 
 def precision(inp, out, t, seed):
     """Round every tensor of the output: (H, tau) for QR, L for Cholesky, (Q, w) for eigh."""
-    if t == 0:
-        return out
     if isinstance(out, tuple):
         return tuple(round_bits(x, bits(t)) for x in out)
     return round_bits(out, bits(t))
@@ -74,57 +76,43 @@ def precision(inp, out, t, seed):
 
 def input_precision(adapter):
     """The audit's kind of control: a correct routine on a reduced-precision input."""
-    def apply(inp, out, t, seed):
-        return out if t == 0 else adapter.reference(round_bits(inp, bits(t)))
-    return apply
+    return lambda inp, out, t, seed: adapter.reference(round_bits(inp, bits(t)))
 
 
 # QR: the output is (H, tau), Householder form.
 def r_noise(inp, out, t, seed):
-    if t == 0:
-        return out
     h, tau = out
     return _relative_noise(h, t, seed, _ones(h).triu()), tau
 
 
 def tau_scale(inp, out, t, seed):
-    if t == 0:
-        return out
     h, tau = out
     return h, (tau.double() * (1 + t)).float()
 
 
 def reflector_noise(inp, out, t, seed):
-    if t == 0:
-        return out
     h, tau = out
     return _relative_noise(h, t, seed, _ones(h).tril(-1)), tau
 
 
 # Cholesky: the output is L, lower triangular.
 def l_noise(inp, out, t, seed):
-    return out if t == 0 else _relative_noise(out, t, seed, _ones(out).tril())
+    return _relative_noise(out, t, seed, _ones(out).tril())
 
 
 def upper_leak(inp, out, t, seed):
     """Entry (i, j) above the diagonal becomes +-t L[j, i], its mirror image's size times t."""
-    if t == 0:
-        return out
     z = _sign_noise(out.shape, seed).to(out.device)
     return (out.double() + (t * z * out.double().mT).triu(1)).float()
 
 
 # eigh: the output is (Q, w), eigenvectors as columns, eigenvalues ascending.
 def value_noise(inp, out, t, seed):
-    if t == 0:
-        return out
     q, w = out
     return q, _relative_noise(w, t, seed, 1)
 
 
 def vector_noise(inp, out, t, seed):
-    if t == 0:
-        return out
     q, w = out
     return _relative_noise(q, t, seed, 1), w
 
@@ -132,8 +120,6 @@ def vector_noise(inp, out, t, seed):
 def vector_tilt(inp, out, t, seed):
     """q_{k+1} += t q_k for the closest pair (k, k+1) of each matrix: Q^T Q - I gets t at
     (k, k+1) and (k+1, k) and t^2 at (k+1, k+1); the eigen residual is t |w_{k+1} - w_k| q_k."""
-    if t == 0:
-        return out
     q, w = out
     k = w.diff().argmin(-1)
     b = torch.arange(q.shape[0], device=q.device)
@@ -145,8 +131,6 @@ def vector_tilt(inp, out, t, seed):
 def order_swap(inp, out, t, seed):
     """Swap eigenpairs (2i, 2i+1) whose gap is under t max(|w|max, 1), the checker's sort scale.
     Q and w are permuted together, so only the order test can see it."""
-    if t == 0:
-        return out
     q, w = out
     m = w.shape[-1] // 2 * 2
     scale = w.abs().amax(-1, keepdim=True).clamp_min(1.0)
