@@ -4,9 +4,13 @@ The qr_v2 checker rejects when ||triu(H) - Q^T A||_1 > 20 n eps32 ||A||_1 (facto
 or ||Q^T Q - I||_1 > 100 n eps32 (orthogonality test), eps32 = 2**-23. Both are MATRIX
 1-norms (max column sum), which is what the orthogonality models below estimate.
 
-Factor test (r_noise, input_precision): an error of relative size t in R (or a backward
-error of relative size t in A) gives a factor residual of about t ||A||_1, taking
-||R||_1 ~ ||A||_1. Threshold: t = 20 n eps32.
+Factor test.
+- r_noise: dR = t Z o R with |z| = 1, and Q is untouched, so the residual is exactly
+  t ||R||_1. Taking ||R||_1 ~ ||A||_1 (equal column scales): threshold t = 20 n eps32.
+- input_precision: (Q, R) is the exact QR of A~ = A + dA, so R - Q^T A = Q^T dA. Rounding to
+  k bits gives dA entries of rms ROUND_RMS t |A_ij|; Q^T spreads each column of dA into
+  Gaussian entries of sd ROUND_RMS t ||a_j||_2 / sqrt(n), whose 1-norm, n sqrt(2/pi) times
+  that, is ROUND_RMS t ||a_j||_1 for a Gaussian column a_j. Threshold: 20 n eps32 / ROUND_RMS.
 
 Orthogonality test. Q = H_1 ... H_n, H_i = I - tau_i v_i v_i^T = I - 2 u_i u_i^T exactly.
 If a defect turns H_i into a symmetric H_i' with H_i'^2 - I = 4 s_i u_i u_i^T, then to first
@@ -36,6 +40,8 @@ The cholesky checker rejects when ||triu(L, 1)||_1 > 8 n eps32 ||A||_1 (triangul
 ||L L^T - A||_1 > 20 n eps32 ||A||_1 (reconstruction test, computed in float32).
 - input_precision: L' is the exact factor of A + dA, dA_ij = d_ij A_ij with d the rounding
   error (below), so the residual is ||dA||_1 = (t / (4 ln 2)) ||A||_1 (mean rounding size).
+  Not QR's slope: here the residual is dA itself, not dA rotated by Q^T, so each column sum
+  is a sum of |d_ij| |A_ij| (mean size ROUND_MEAN), not a Gaussian mix of them (rms ROUND_RMS).
   Assumes A's mantissas spread over [1, 2); it does not hold for exactly representable
   entries (the diagonal case's 1.0).
 The other three use the dense model, the organizers' "dense" case: A = X X^T / n + damping,
@@ -97,7 +103,7 @@ def _dense_l_noise(n):  # ||L dL^T + dL L^T||_1 / (t ||A||_1) in the dense Chole
 
 _SLOPE = {  # (adapter, defect) -> (tolerance factor, d||residual||_1 / dt in units of the scale)
     ("qr_v2", "r_noise"): (FACTOR_RTOL, lambda n: 1.0),
-    ("qr_v2", "input_precision"): (FACTOR_RTOL, lambda n: 1.0),
+    ("qr_v2", "input_precision"): (FACTOR_RTOL, lambda n: ROUND_RMS),
     ("qr_v2", "tau_scale"): (ORTH_RTOL, lambda n: 8 * math.sqrt(n / math.pi)),
     ("qr_v2", "precision"): (ORTH_RTOL, lambda n: 8 * math.sqrt(n / math.pi) / math.sqrt(3)),
     ("qr_v2", "reflector_noise"): (ORTH_RTOL,

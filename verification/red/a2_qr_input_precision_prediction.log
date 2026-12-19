@@ -1,0 +1,21 @@
+....F                                                                    [100%]
+=================================== FAILURES ===================================
+______ test_prediction_within_2x_and_flat_in_n_on_dense[input_precision] _______
+
+name = 'input_precision'
+
+    @pytest.mark.parametrize("name", QR_DEFECTS)
+    def test_prediction_within_2x_and_flat_in_n_on_dense(name):
+        ratios = []
+        for n in (32, 512):
+            r = measure(qr_v2, QR_DEFECTS[name], dict(SPEC, n=n, batch=2, cond=0), PRECISION_DIAL)
+            ratios.append(math.sqrt(r.accepted * r.rejected) / predict("qr_v2", name, n))
+>       assert all(0.5 <= x <= 2 for x in ratios) and max(ratios) / min(ratios) <= 2, ratios
+E       AssertionError: [2.262741699796952, 2.262741699796952]
+E       assert (False)
+E        +  where False = all(<generator object test_prediction_within_2x_and_flat_in_n_on_dense.<locals>.<genexpr> at 0x7ff9fab8edc0>)
+
+tests/test_qr.py:50: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_qr.py::test_prediction_within_2x_and_flat_in_n_on_dense[input_precision]
+1 failed, 4 passed, 86 deselected in 8.12s

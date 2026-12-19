@@ -41,8 +41,8 @@ def test_first_rejection_is_the_named_test(name):
     assert r.reason.split(":")[0] in d.expects, r.reason
 
 
-@pytest.mark.parametrize("name", ["tau_scale", "reflector_noise", "precision"])
-def test_orthogonality_prediction_within_2x_and_flat_in_n(name):
+@pytest.mark.parametrize("name", QR_DEFECTS)
+def test_prediction_within_2x_and_flat_in_n_on_dense(name):
     ratios = []
     for n in (32, 512):
         r = measure(qr_v2, QR_DEFECTS[name], dict(SPEC, n=n, batch=2, cond=0), PRECISION_DIAL)
