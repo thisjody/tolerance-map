@@ -1,0 +1,29 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+__________________ test_replay_states_per_n_what_it_measured ___________________
+tests/test_qr.py:143: in test_replay_states_per_n_what_it_measured
+    assert ("- n = 8: 2 of 3 rows match the record's factor_scaled "
+E   AssertionError: # replay of `exact` from the audit's qr/sweep.csv
+E     
+E     - torch 2.16.0+cpu
+E     - torch.cuda.is_available() = False
+E     - device: cpu
+E     - input stream: CPU: different input stream from the audit's; expect different draws, not the recorded inputs
+E     - code commit: 5dc494be0413ecd6da0511f12fc15f32edd8db8a
+E     - checker problems/linalg/qr_v2/reference.py sha256: 56db6700958f3f0108790a65f6e26a0e37f8494c0b96ecd016f711a31adb57d5
+E     - reference-kernels commit (pinned): 5b8c7e99bf1fb04d20f23cd30e6da324330c33df
+E     - sweep.csv sha256: c8f1567243aad04917e1c1b4ceb226046de48b953bca79b4eaa78bce37969943
+E     - rows: 5, replayed: 5, skipped: 0
+E     - inputs, per n: a row matches the record when its factor_scaled equals the recorded one to 1e-09 relative; "same inputs" if all rows match
+E     - n = 8: different draws (1 of 3 rows match the record)
+E     - n = 16: different draws (0 of 2 rows match the record)
+E     
+E     | n | rows | pass recorded | pass ours | verdicts agree | factor_scaled rel. diff median | max |
+E     |---|---|---|---|---|---|---|
+E     | 8 | 3 | 3 | 3 | 3 | 1 | inf |
+E     | 16 | 2 | 2 | 2 | 2 | 45.6 | 45.6 |
+E     
+E   assert "- n = 8: 2 of 3 rows match the record's factor_scaled (diagonal case: 1 of 1; other cases: 1 of 2)" in "# replay of `exact` from the audit's qr/sweep.csv\n\n- torch 2.16.0+cpu\n- torch.cuda.is_available() = False\n- devic...median | max |\n|---|---|---|---|---|---|---|\n| 8 | 3 | 3 | 3 | 3 | 1 | inf |\n| 16 | 2 | 2 | 2 | 2 | 45.6 | 45.6 |\n"
+=========================== short test summary info ============================
+FAILED tests/test_qr.py::test_replay_states_per_n_what_it_measured - Assertio...
+1 failed, 22 deselected in 2.17s

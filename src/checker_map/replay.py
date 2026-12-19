@@ -1,9 +1,12 @@
 """Re-run the audit's recorded qr_v2 evaluations of a control and compare row by row.
 
 The organizers' generator draws from the CUDA stream when a GPU is present; the audit's
-inputs exist only there, and a GPU other than the audit's can draw different matrices. So
-replay.md says, per n, whether the inputs matched the record: a row matches when our
-factor_scaled equals the recorded one to MATCH_RTOL relative.
+inputs exist only there, and a GPU other than the audit's can draw different matrices.
+replay.md counts, per n, the rows whose factor_scaled equals the recorded one to MATCH_RTOL
+relative, the diagonal case apart (its residual does not depend on the draws). A match shows
+the same input; a mismatch can be a different input or the same input through a different
+build of the vendor routine, except in the upper case, where Q = diag(+-1) and the residual
+depends on the input alone.
 """
 import csv
 import hashlib
@@ -44,7 +47,11 @@ def replay_row(row: dict, control, chunk: int = CHUNK) -> dict:
         fs.append(factor_scaled(a[sl], h[sl], tau[sl]))
     ours, rec = max(fs), float(row["factor_scaled"])
     return dict(status="replayed", pass_v2_ours=all(oks), factor_scaled_ours=ours,
-                rel_diff=abs(ours - rec) / rec if rec else math.inf)
+                rel_diff=0.0 if ours == rec else abs(ours - rec) / rec if rec else math.inf)
+
+
+def _matched(rs) -> str:
+    return f"{sum(r['rel_diff'] <= MATCH_RTOL for r in rs)} of {len(rs)}"
 
 
 def environment() -> list[str]:
@@ -83,18 +90,23 @@ def replay(sweep: Path, target: str, out_dir: Path, sizes=None, log=print) -> No
     for r in out:
         if r["status"] == "replayed":
             by_n[int(r["n"])].append(r)
+    upper = sum(r["case"] == "upper" and r["rel_diff"] > MATCH_RTOL
+                for rs in by_n.values() for r in rs)
     lines = [f"# replay of `{target}` from the audit's qr/sweep.csv"
              + (f", n in {sorted(sizes)}" if sizes else ""), "",
              *[f"- {e}" for e in environment() + sampled],
              f"- sweep.csv sha256: {hashlib.sha256(sweep.read_bytes()).hexdigest()}",
              f"- rows: {len(out)}, replayed: {sum(map(len, by_n.values()))}, "
              f"skipped: {len(out) - sum(map(len, by_n.values()))}",
-             f"- inputs, per n: a row matches the record when its factor_scaled equals the "
-             f"recorded one to {MATCH_RTOL:g} relative; \"same inputs\" if all rows match",
-             *[f"- n = {n}: {'same inputs' if k == len(rs) else 'different draws'} "
-               f"({k} of {len(rs)} rows match the record)"
-               for n, rs in sorted(by_n.items())
-               for k in [sum(r["rel_diff"] <= MATCH_RTOL for r in rs)]], "",
+             f"- a row matches the record when its factor_scaled equals the recorded one to "
+             f"{MATCH_RTOL:g} relative",
+             *[f"- n = {n}: {_matched(rs)} rows match the record's factor_scaled "
+               f"(diagonal case: {_matched([r for r in rs if r['case'] == 'diagonal'])}; "
+               f"other cases: {_matched([r for r in rs if r['case'] != 'diagonal'])})"
+               for n, rs in sorted(by_n.items())],
+             "- An `upper`-case row that differs proves a different input (Q is diag(+-1) for a "
+             "triangular matrix, so its residual depends on the input alone): "
+             f"{upper} such row{'' if upper == 1 else 's'}.", "",
              "| n | rows | pass recorded | pass ours | verdicts agree | "
              "factor_scaled rel. diff median | max |", "|---|---|---|---|---|---|---|"]
     for n, rs in sorted(by_n.items()):

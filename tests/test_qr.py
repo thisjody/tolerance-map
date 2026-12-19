@@ -126,18 +126,27 @@ def write_sweep(path, rows):
         w.writerows(rows)
 
 
-def test_replay_says_per_n_whether_the_inputs_matched_the_record(tmp_path):
-    spec = dict(batch=2, n=8, cond=2, seed=101, case="dense")
-    a = qr_v2.generate(spec)
-    same = factor_scaled(a, *CONTROLS["geqrf_bf16in"](a))
+def test_replay_states_per_n_what_it_measured(tmp_path, monkeypatch):
+    """Counts of matching rows, the diagonal case apart; a recorded 0 that we also get matches.
+    The exact routine on a diagonal or upper input has factor_scaled 0."""
+    monkeypatch.setitem(CONTROLS, "exact", qr_v2.reference)
+    a = qr_v2.generate(dict(batch=2, n=8, cond=2, seed=101, case="dense"))
+    same = factor_scaled(a, *qr_v2.reference(a))
     write_sweep(tmp_path / "sweep.csv", [
-        ["geqrf_bf16in", "dense", 8, 2, 2, 101, "True", repr(same)],
-        ["geqrf_bf16in", "dense", 16, 2, 2, 101, "True", 1e-3],
-        ["geqrf_bf16in", "dense", 16, 2, 4, 101, "True", 1e-3]])
-    replay(tmp_path / "sweep.csv", "geqrf_bf16in", tmp_path / "out", log=lambda s: None)
+        ["exact", "dense", 8, 2, 2, 101, "True", repr(same)],
+        ["exact", "diagonal", 8, 2, 0, 101, "True", 0.0],
+        ["exact", "upper", 8, 2, 0, 101, "True", 1e-3],
+        ["exact", "dense", 16, 2, 2, 101, "True", 1e-3],
+        ["exact", "diagonal", 16, 2, 0, 101, "True", 1e-3]])
+    replay(tmp_path / "sweep.csv", "exact", tmp_path / "out", log=lambda s: None)
     md = (tmp_path / "out" / "replay.md").read_text()
-    assert "- n = 8: same inputs (1 of 1 rows match the record)" in md, md
-    assert "- n = 16: different draws (0 of 2 rows match the record)" in md, md
+    assert ("- n = 8: 2 of 3 rows match the record's factor_scaled "
+            "(diagonal case: 1 of 1; other cases: 1 of 2)") in md, md
+    assert ("- n = 16: 0 of 2 rows match the record's factor_scaled "
+            "(diagonal case: 0 of 1; other cases: 0 of 1)") in md, md
+    assert ("- An `upper`-case row that differs proves a different input (Q is diag(+-1) for a "
+            "triangular matrix, so its residual depends on the input alone): 1 such row.") in md
+    assert ": same inputs" not in md and ": different draws" not in md, md
 
 
 def test_chunked_and_whole_batch_verdicts_agree():
