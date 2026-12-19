@@ -12,7 +12,7 @@ import torch
 
 from checker_map.adapters import cholesky, eigh, qr_v2
 
-PRECISION_DIAL = tuple(2.0**-k for k in range(23, 0, -1))  # increasing t, 23..1 bits
+PRECISION_DIAL = tuple(2.0**-k for k in range(23, 1, -1))  # increasing t, 23..2 bits
 
 
 @dataclass(frozen=True)
@@ -24,9 +24,19 @@ class Defect:
 
 
 def round_bits(x: torch.Tensor, k: int) -> torch.Tensor:
-    """Round float32 to k significand bits, nearest-even, on the integer bits (no narrow dtype)."""
+    """Round float32 to k >= 2 significand bits, ties to even, on the integer bits (no narrow
+    dtype). Subnormals keep k significant bits too (moved into the normal range by 2**24 and
+    back, both exact), so the relative error is at most 2**-k; overflow rounds to inf. k = 1 is
+    refused: the bit its tie would round to even is the exponent's lowest, not a significand bit."""
+    if k < 2:
+        raise ValueError(f"round_bits needs k >= 2 significand bits, got {k}")
     if k >= 24:
         return x
+    tiny = x.abs() < torch.finfo(torch.float32).tiny
+    return torch.where(tiny, _round_normal(x * 2.0**24, k) * 2.0**-24, _round_normal(x, k))
+
+
+def _round_normal(x: torch.Tensor, k: int) -> torch.Tensor:
     drop = 24 - k
     i = x.contiguous().view(torch.int32)
     lsb = (i >> drop) & 1

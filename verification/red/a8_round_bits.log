@@ -1,0 +1,455 @@
+FFFFFFFFFFFFFFFFFFFFFF.F..s..s                                           [100%]
+=================================== FAILURES ===================================
+________________ test_round_bits_matches_the_slow_reference[2] _________________
+
+k = 2
+
+    @pytest.mark.parametrize("k", range(2, 24))
+    def test_round_bits_matches_the_slow_reference(k):
+        """Random bit patterns over every finite float32, subnormals included."""
+        raw = torch.randint(-2**31, 2**31, (4000,), dtype=torch.int64,
+                            generator=torch.Generator().manual_seed(k)).to(torch.int32)
+        x = raw.view(torch.float32)
+        x = x[torch.isfinite(x)]
+        x = torch.cat([x, x[:200].abs() * 2.0**-126 * 2.0**-20])  # more subnormals
+        want = f32([slow_round(v, k) for v in x.tolist()])
+>       assert same_bits(round_bits(x, k), want)
+E       assert False
+E        +  where False = same_bits(tensor([-2.3283e-10,  1.9807e+28,  5.0706e+30,  ...,  7.1054e-15,\n         1.2117e-27,  4.9631e-24]), tensor([-2.3283e-10,  1.9807e+28,  5.0706e+30,  ...,  7.1054e-15,\n         1.2117e-27,  4.9631e-24]))
+E        +    where tensor([-2.3283e-10,  1.9807e+28,  5.0706e+30,  ...,  7.1054e-15,\n         1.2117e-27,  4.9631e-24]) = round_bits(tensor([-2.0513e-10,  1.9301e+28,  6.2778e+30,  ...,  7.0734e-15,\n         1.2406e-27,  4.6694e-24]), 2)
+
+tests/test_defects.py:37: AssertionError
+________________ test_round_bits_matches_the_slow_reference[3] _________________
+
+k = 3
+
+    @pytest.mark.parametrize("k", range(2, 24))
+    def test_round_bits_matches_the_slow_reference(k):
+        """Random bit patterns over every finite float32, subnormals included."""
+        raw = torch.randint(-2**31, 2**31, (4000,), dtype=torch.int64,
+                            generator=torch.Generator().manual_seed(k)).to(torch.int32)
+        x = raw.view(torch.float32)
+        x = x[torch.isfinite(x)]
+        x = torch.cat([x, x[:200].abs() * 2.0**-126 * 2.0**-20])  # more subnormals
+        want = f32([slow_round(v, k) for v in x.tolist()])
+>       assert same_bits(round_bits(x, k), want)
+E       assert False
+E        +  where False = same_bits(tensor([-5.0487e-28,  1.4074e+14, -2.7105e-20,  ...,  1.0532e-35,\n         2.9387e-39,  0.0000e+00]), tensor([-5.0487e-28,  1.4074e+14, -2.7105e-20,  ...,  1.0532e-35,\n         3.6734e-39,  0.0000e+00]))
+E        +    where tensor([-5.0487e-28,  1.4074e+14, -2.7105e-20,  ...,  1.0532e-35,\n         2.9387e-39,  0.0000e+00]) = round_bits(tensor([-4.8918e-28,  1.4832e+14, -3.0364e-20,  ...,  1.0455e-35,\n         3.6705e-39,  0.0000e+00]), 3)
+
+tests/test_defects.py:37: AssertionError
+________________ test_round_bits_matches_the_slow_reference[4] _________________
+
+k = 4
+
+    @pytest.mark.parametrize("k", range(2, 24))
+    def test_round_bits_matches_the_slow_reference(k):
+        """Random bit patterns over every finite float32, subnormals included."""
+        raw = torch.randint(-2**31, 2**31, (4000,), dtype=torch.int64,
+                            generator=torch.Generator().manual_seed(k)).to(torch.int32)
+        x = raw.view(torch.float32)
+        x = x[torch.isfinite(x)]
+        x = torch.cat([x, x[:200].abs() * 2.0**-126 * 2.0**-20])  # more subnormals
+        want = f32([slow_round(v, k) for v in x.tolist()])
+>       assert same_bits(round_bits(x, k), want)
+E       assert False
+E        +  where False = same_bits(tensor([ 3.4001e+23, -2.5011e-12,  4.0532e+16,  ...,  2.3717e-20,\n         3.4925e-10,  0.0000e+00]), tensor([ 3.4001e+23, -2.5011e-12,  4.0532e+16,  ...,  2.3717e-20,\n         3.4925e-10,  0.0000e+00]))
+E        +    where tensor([ 3.4001e+23, -2.5011e-12,  4.0532e+16,  ...,  2.3717e-20,\n         3.4925e-10,  0.0000e+00]) = round_bits(tensor([ 3.3795e+23, -2.5830e-12,  3.8836e+16,  ...,  2.3700e-20,\n         3.5206e-10,  0.0000e+00]), 4)
+
+tests/test_defects.py:37: AssertionError
+________________ test_round_bits_matches_the_slow_reference[5] _________________
+
+k = 5
+
+    @pytest.mark.parametrize("k", range(2, 24))
+    def test_round_bits_matches_the_slow_reference(k):
+        """Random bit patterns over every finite float32, subnormals included."""
+        raw = torch.randint(-2**31, 2**31, (4000,), dtype=torch.int64,
+                            generator=torch.Generator().manual_seed(k)).to(torch.int32)
+        x = raw.view(torch.float32)
+        x = x[torch.isfinite(x)]
+        x = torch.cat([x, x[:200].abs() * 2.0**-126 * 2.0**-20])  # more subnormals
+        want = f32([slow_round(v, k) for v in x.tolist()])
+>       assert same_bits(round_bits(x, k), want)
+E       assert False
+E        +  where False = same_bits(tensor([-1.9722e-30,  7.1468e+12, -7.2058e+17,  ...,  0.0000e+00,\n         0.0000e+00,  1.2369e-10]), tensor([-1.9722e-30,  7.1468e+12, -7.2058e+17,  ...,  0.0000e+00,\n         0.0000e+00,  1.2369e-10]))
+E        +    where tensor([-1.9722e-30,  7.1468e+12, -7.2058e+17,  ...,  0.0000e+00,\n         0.0000e+00,  1.2369e-10]) = round_bits(tensor([-1.9757e-30,  7.2122e+12, -7.1094e+17,  ...,  0.0000e+00,\n         0.0000e+00,  1.2600e-10]), 5)
+
+tests/test_defects.py:37: AssertionError
+________________ test_round_bits_matches_the_slow_reference[6] _________________
+
+k = 6
+
+    @pytest.mark.parametrize("k", range(2, 24))
+    def test_round_bits_matches_the_slow_reference(k):
+        """Random bit patterns over every finite float32, subnormals included."""
+        raw = torch.randint(-2**31, 2**31, (4000,), dtype=torch.int64,
+                            generator=torch.Generator().manual_seed(k)).to(torch.int32)
+        x = raw.view(torch.float32)
+        x = x[torch.isfinite(x)]
+        x = torch.cat([x, x[:200].abs() * 2.0**-126 * 2.0**-20])  # more subnormals
+        want = f32([slow_round(v, k) for v in x.tolist()])
+>       assert same_bits(round_bits(x, k), want)
+E       assert False
+E        +  where False = same_bits(tensor([ 5.5460e+30, -1.1623e-06, -4.8121e-29,  ...,  7.8160e-13,\n         1.1020e-38,  2.3111e-33]), tensor([ 5.5460e+30, -1.1623e-06, -4.8121e-29,  ...,  7.8160e-13,\n         1.1020e-38,  2.3111e-33]))
+E        +    where tensor([ 5.5460e+30, -1.1623e-06, -4.8121e-29,  ...,  7.8160e-13,\n         1.1020e-38,  2.3111e-33]) = round_bits(tensor([ 5.6170e+30, -1.1597e-06, -4.7921e-29,  ...,  7.8597e-13,\n         1.0972e-38,  2.2921e-33]), 6)
+
+tests/test_defects.py:37: AssertionError
+________________ test_round_bits_matches_the_slow_reference[7] _________________
+
+k = 7
+
+    @pytest.mark.parametrize("k", range(2, 24))
+    def test_round_bits_matches_the_slow_reference(k):
+        """Random bit patterns over every finite float32, subnormals included."""
+        raw = torch.randint(-2**31, 2**31, (4000,), dtype=torch.int64,
+                            generator=torch.Generator().manual_seed(k)).to(torch.int32)
+        x = raw.view(torch.float32)
+        x = x[torch.isfinite(x)]
+        x = torch.cat([x, x[:200].abs() * 2.0**-126 * 2.0**-20])  # more subnormals
+        want = f32([slow_round(v, k) for v in x.tolist()])
+>       assert same_bits(round_bits(x, k), want)
+E       assert False
+E        +  where False = same_bits(tensor([-6.7902e-04, -9.0194e+10,  3.0635e+35,  ...,  0.0000e+00,\n         0.0000e+00,  0.0000e+00]), tensor([-6.7902e-04, -9.0194e+10,  3.0635e+35,  ...,  0.0000e+00,\n         0.0000e+00,  0.0000e+00]))
+E        +    where tensor([-6.7902e-04, -9.0194e+10,  3.0635e+35,  ...,  0.0000e+00,\n         0.0000e+00,  0.0000e+00]) = round_bits(tensor([-6.8242e-04, -9.0282e+10,  3.0740e+35,  ...,  0.0000e+00,\n         0.0000e+00,  0.0000e+00]), 7)
+
+tests/test_defects.py:37: AssertionError
+________________ test_round_bits_matches_the_slow_reference[8] _________________
+
+k = 8
+
+    @pytest.mark.parametrize("k", range(2, 24))
+    def test_round_bits_matches_the_slow_reference(k):
+        """Random bit patterns over every finite float32, subnormals included."""
+        raw = torch.randint(-2**31, 2**31, (4000,), dtype=torch.int64,
+                            generator=torch.Generator().manual_seed(k)).to(torch.int32)
+        x = raw.view(torch.float32)
+        x = x[torch.isfinite(x)]
+        x = torch.cat([x, x[:200].abs() * 2.0**-126 * 2.0**-20])  # more subnormals
+        want = f32([slow_round(v, k) for v in x.tolist()])
+>       assert same_bits(round_bits(x, k), want)
+E       assert False
+E        +  where False = same_bits(tensor([-3.1738e-37, -4.9805e-02, -9.5116e+19,  ...,  0.0000e+00,\n         0.0000e+00,  1.9845e-15]), tensor([-3.1738e-37, -4.9805e-02, -9.5116e+19,  ...,  0.0000e+00,\n         0.0000e+00,  1.9845e-15]))
+E        +    where tensor([-3.1738e-37, -4.9805e-02, -9.5116e+19,  ...,  0.0000e+00,\n         0.0000e+00,  1.9845e-15]) = round_bits(tensor([-3.1797e-37, -4.9783e-02, -9.5089e+19,  ...,  0.0000e+00,\n         0.0000e+00,  1.9899e-15]), 8)
+
+tests/test_defects.py:37: AssertionError
+________________ test_round_bits_matches_the_slow_reference[9] _________________
+
+k = 9
+
+    @pytest.mark.parametrize("k", range(2, 24))
+    def test_round_bits_matches_the_slow_reference(k):
+        """Random bit patterns over every finite float32, subnormals included."""
+        raw = torch.randint(-2**31, 2**31, (4000,), dtype=torch.int64,
+                            generator=torch.Generator().manual_seed(k)).to(torch.int32)
+        x = raw.view(torch.float32)
+        x = x[torch.isfinite(x)]
+        x = torch.cat([x, x[:200].abs() * 2.0**-126 * 2.0**-20])  # more subnormals
+        want = f32([slow_round(v, k) for v in x.tolist()])
+>       assert same_bits(round_bits(x, k), want)
+E       assert False
+E        +  where False = same_bits(tensor([-9.2549e+17, -8.7611e-38, -3.2749e+10,  ...,  2.9340e-35,\n         3.9209e-07,  0.0000e+00]), tensor([-9.2549e+17, -8.7611e-38, -3.2749e+10,  ...,  2.9340e-35,\n         3.9209e-07,  0.0000e+00]))
+E        +    where tensor([-9.2549e+17, -8.7611e-38, -3.2749e+10,  ...,  2.9340e-35,\n         3.9209e-07,  0.0000e+00]) = round_bits(tensor([-9.2467e+17, -8.7554e-38, -3.2759e+10,  ...,  2.9350e-35,\n         3.9196e-07,  0.0000e+00]), 9)
+
+tests/test_defects.py:37: AssertionError
+________________ test_round_bits_matches_the_slow_reference[10] ________________
+
+k = 10
+
+    @pytest.mark.parametrize("k", range(2, 24))
+    def test_round_bits_matches_the_slow_reference(k):
+        """Random bit patterns over every finite float32, subnormals included."""
+        raw = torch.randint(-2**31, 2**31, (4000,), dtype=torch.int64,
+                            generator=torch.Generator().manual_seed(k)).to(torch.int32)
+        x = raw.view(torch.float32)
+        x = x[torch.isfinite(x)]
+        x = torch.cat([x, x[:200].abs() * 2.0**-126 * 2.0**-20])  # more subnormals
+        want = f32([slow_round(v, k) for v in x.tolist()])
+>       assert same_bits(round_bits(x, k), want)
+E       assert False
+E        +  where False = same_bits(tensor([-6.5929e+07, -1.0468e+38, -1.1562e+30,  ...,  6.6407e-19,\n         0.0000e+00,  7.7507e-22]), tensor([-6.5929e+07, -1.0468e+38, -1.1562e+30,  ...,  6.6407e-19,\n         0.0000e+00,  7.7507e-22]))
+E        +    where tensor([-6.5929e+07, -1.0468e+38, -1.1562e+30,  ...,  6.6407e-19,\n         0.0000e+00,  7.7507e-22]) = round_bits(tensor([-6.5958e+07, -1.0464e+38, -1.1559e+30,  ...,  6.6387e-19,\n         0.0000e+00,  7.7523e-22]), 10)
+
+tests/test_defects.py:37: AssertionError
+________________ test_round_bits_matches_the_slow_reference[11] ________________
+
+k = 11
+
+    @pytest.mark.parametrize("k", range(2, 24))
+    def test_round_bits_matches_the_slow_reference(k):
+        """Random bit patterns over every finite float32, subnormals included."""
+        raw = torch.randint(-2**31, 2**31, (4000,), dtype=torch.int64,
+                            generator=torch.Generator().manual_seed(k)).to(torch.int32)
+        x = raw.view(torch.float32)
+        x = x[torch.isfinite(x)]
+        x = torch.cat([x, x[:200].abs() * 2.0**-126 * 2.0**-20])  # more subnormals
+        want = f32([slow_round(v, k) for v in x.tolist()])
+>       assert same_bits(round_bits(x, k), want)
+E       assert False
+E        +  where False = same_bits(tensor([-1.9919e-28,  1.5199e-13, -5.1659e-09,  ...,  0.0000e+00,\n         0.0000e+00,  0.0000e+00]), tensor([-1.9919e-28,  1.5199e-13, -5.1659e-09,  ...,  0.0000e+00,\n         0.0000e+00,  0.0000e+00]))
+E        +    where tensor([-1.9919e-28,  1.5199e-13, -5.1659e-09,  ...,  0.0000e+00,\n         0.0000e+00,  0.0000e+00]) = round_bits(tensor([-1.9923e-28,  1.5198e-13, -5.1677e-09,  ...,  0.0000e+00,\n         0.0000e+00,  0.0000e+00]), 11)
+
+tests/test_defects.py:37: AssertionError
+________________ test_round_bits_matches_the_slow_reference[12] ________________
+
+k = 12
+
+    @pytest.mark.parametrize("k", range(2, 24))
+    def test_round_bits_matches_the_slow_reference(k):
+        """Random bit patterns over every finite float32, subnormals included."""
+        raw = torch.randint(-2**31, 2**31, (4000,), dtype=torch.int64,
+                            generator=torch.Generator().manual_seed(k)).to(torch.int32)
+        x = raw.view(torch.float32)
+        x = x[torch.isfinite(x)]
+        x = torch.cat([x, x[:200].abs() * 2.0**-126 * 2.0**-20])  # more subnormals
+        want = f32([slow_round(v, k) for v in x.tolist()])
+>       assert same_bits(round_bits(x, k), want)
+E       assert False
+E        +  where False = same_bits(tensor([-3.7151e+30,  2.1662e+19, -1.2970e-25,  ...,  0.0000e+00,\n         0.0000e+00,  0.0000e+00]), tensor([-3.7151e+30,  2.1662e+19, -1.2970e-25,  ...,  0.0000e+00,\n         2.6765e-43,  0.0000e+00]))
+E        +    where tensor([-3.7151e+30,  2.1662e+19, -1.2970e-25,  ...,  0.0000e+00,\n         0.0000e+00,  0.0000e+00]) = round_bits(tensor([-3.7156e+30,  2.1661e+19, -1.2970e-25,  ...,  0.0000e+00,\n         2.6765e-43,  0.0000e+00]), 12)
+
+tests/test_defects.py:37: AssertionError
+________________ test_round_bits_matches_the_slow_reference[13] ________________
+
+k = 13
+
+    @pytest.mark.parametrize("k", range(2, 24))
+    def test_round_bits_matches_the_slow_reference(k):
+        """Random bit patterns over every finite float32, subnormals included."""
+        raw = torch.randint(-2**31, 2**31, (4000,), dtype=torch.int64,
+                            generator=torch.Generator().manual_seed(k)).to(torch.int32)
+        x = raw.view(torch.float32)
+        x = x[torch.isfinite(x)]
+        x = torch.cat([x, x[:200].abs() * 2.0**-126 * 2.0**-20])  # more subnormals
+        want = f32([slow_round(v, k) for v in x.tolist()])
+>       assert same_bits(round_bits(x, k), want)
+E       assert False
+E        +  where False = same_bits(tensor([2.0739e-22, 1.4848e+17, 2.2800e+22,  ..., 0.0000e+00, 0.0000e+00,\n        0.0000e+00]), tensor([2.0739e-22, 1.4848e+17, 2.2800e+22,  ..., 0.0000e+00, 0.0000e+00,\n        0.0000e+00]))
+E        +    where tensor([2.0739e-22, 1.4848e+17, 2.2800e+22,  ..., 0.0000e+00, 0.0000e+00,\n        0.0000e+00]) = round_bits(tensor([2.0739e-22, 1.4847e+17, 2.2802e+22,  ..., 0.0000e+00, 0.0000e+00,\n        0.0000e+00]), 13)
+
+tests/test_defects.py:37: AssertionError
+________________ test_round_bits_matches_the_slow_reference[14] ________________
+
+k = 14
+
+    @pytest.mark.parametrize("k", range(2, 24))
+    def test_round_bits_matches_the_slow_reference(k):
+        """Random bit patterns over every finite float32, subnormals included."""
+        raw = torch.randint(-2**31, 2**31, (4000,), dtype=torch.int64,
+                            generator=torch.Generator().manual_seed(k)).to(torch.int32)
+        x = raw.view(torch.float32)
+        x = x[torch.isfinite(x)]
+        x = torch.cat([x, x[:200].abs() * 2.0**-126 * 2.0**-20])  # more subnormals
+        want = f32([slow_round(v, k) for v in x.tolist()])
+>       assert same_bits(round_bits(x, k), want)
+E       assert False
+E        +  where False = same_bits(tensor([ 6.2479e+26,  2.0626e-14, -1.7716e+18,  ...,  1.0631e-28,\n         3.0682e-09,  0.0000e+00]), tensor([ 6.2479e+26,  2.0626e-14, -1.7716e+18,  ...,  1.0631e-28,\n         3.0682e-09,  0.0000e+00]))
+E        +    where tensor([ 6.2479e+26,  2.0626e-14, -1.7716e+18,  ...,  1.0631e-28,\n         3.0682e-09,  0.0000e+00]) = round_bits(tensor([ 6.2481e+26,  2.0627e-14, -1.7716e+18,  ...,  1.0631e-28,\n         3.0681e-09,  0.0000e+00]), 14)
+
+tests/test_defects.py:37: AssertionError
+________________ test_round_bits_matches_the_slow_reference[15] ________________
+
+k = 15
+
+    @pytest.mark.parametrize("k", range(2, 24))
+    def test_round_bits_matches_the_slow_reference(k):
+        """Random bit patterns over every finite float32, subnormals included."""
+        raw = torch.randint(-2**31, 2**31, (4000,), dtype=torch.int64,
+                            generator=torch.Generator().manual_seed(k)).to(torch.int32)
+        x = raw.view(torch.float32)
+        x = x[torch.isfinite(x)]
+        x = torch.cat([x, x[:200].abs() * 2.0**-126 * 2.0**-20])  # more subnormals
+        want = f32([slow_round(v, k) for v in x.tolist()])
+>       assert same_bits(round_bits(x, k), want)
+E       assert False
+E        +  where False = same_bits(tensor([ 1.3342e+10,  7.3360e-25, -7.7292e-22,  ...,  0.0000e+00,\n         1.2565e-23,  3.9152e-39]), tensor([ 1.3342e+10,  7.3360e-25, -7.7292e-22,  ...,  0.0000e+00,\n         1.2565e-23,  3.9154e-39]))
+E        +    where tensor([ 1.3342e+10,  7.3360e-25, -7.7292e-22,  ...,  0.0000e+00,\n         1.2565e-23,  3.9152e-39]) = round_bits(tensor([ 1.3342e+10,  7.3361e-25, -7.7292e-22,  ...,  0.0000e+00,\n         1.2565e-23,  3.9154e-39]), 15)
+
+tests/test_defects.py:37: AssertionError
+________________ test_round_bits_matches_the_slow_reference[16] ________________
+
+k = 16
+
+    @pytest.mark.parametrize("k", range(2, 24))
+    def test_round_bits_matches_the_slow_reference(k):
+        """Random bit patterns over every finite float32, subnormals included."""
+        raw = torch.randint(-2**31, 2**31, (4000,), dtype=torch.int64,
+                            generator=torch.Generator().manual_seed(k)).to(torch.int32)
+        x = raw.view(torch.float32)
+        x = x[torch.isfinite(x)]
+        x = torch.cat([x, x[:200].abs() * 2.0**-126 * 2.0**-20])  # more subnormals
+        want = f32([slow_round(v, k) for v in x.tolist()])
+>       assert same_bits(round_bits(x, k), want)
+E       assert False
+E        +  where False = same_bits(tensor([-1.3721e+12, -2.3852e-30, -2.1728e+09,  ...,  0.0000e+00,\n         1.0309e-11,  7.4215e-17]), tensor([-1.3721e+12, -2.3852e-30, -2.1728e+09,  ...,  0.0000e+00,\n         1.0309e-11,  7.4215e-17]))
+E        +    where tensor([-1.3721e+12, -2.3852e-30, -2.1728e+09,  ...,  0.0000e+00,\n         1.0309e-11,  7.4215e-17]) = round_bits(tensor([-1.3721e+12, -2.3852e-30, -2.1728e+09,  ...,  0.0000e+00,\n         1.0309e-11,  7.4215e-17]), 16)
+
+tests/test_defects.py:37: AssertionError
+________________ test_round_bits_matches_the_slow_reference[17] ________________
+
+k = 17
+
+    @pytest.mark.parametrize("k", range(2, 24))
+    def test_round_bits_matches_the_slow_reference(k):
+        """Random bit patterns over every finite float32, subnormals included."""
+        raw = torch.randint(-2**31, 2**31, (4000,), dtype=torch.int64,
+                            generator=torch.Generator().manual_seed(k)).to(torch.int32)
+        x = raw.view(torch.float32)
+        x = x[torch.isfinite(x)]
+        x = torch.cat([x, x[:200].abs() * 2.0**-126 * 2.0**-20])  # more subnormals
+        want = f32([slow_round(v, k) for v in x.tolist()])
+>       assert same_bits(round_bits(x, k), want)
+E       assert False
+E        +  where False = same_bits(tensor([-6.2295e-11,  7.0241e+14,  5.1889e+21,  ...,  1.1481e-30,\n         5.0154e-10,  0.0000e+00]), tensor([-6.2295e-11,  7.0241e+14,  5.1889e+21,  ...,  1.1481e-30,\n         5.0154e-10,  0.0000e+00]))
+E        +    where tensor([-6.2295e-11,  7.0241e+14,  5.1889e+21,  ...,  1.1481e-30,\n         5.0154e-10,  0.0000e+00]) = round_bits(tensor([-6.2295e-11,  7.0241e+14,  5.1889e+21,  ...,  1.1481e-30,\n         5.0154e-10,  0.0000e+00]), 17)
+
+tests/test_defects.py:37: AssertionError
+________________ test_round_bits_matches_the_slow_reference[18] ________________
+
+k = 18
+
+    @pytest.mark.parametrize("k", range(2, 24))
+    def test_round_bits_matches_the_slow_reference(k):
+        """Random bit patterns over every finite float32, subnormals included."""
+        raw = torch.randint(-2**31, 2**31, (4000,), dtype=torch.int64,
+                            generator=torch.Generator().manual_seed(k)).to(torch.int32)
+        x = raw.view(torch.float32)
+        x = x[torch.isfinite(x)]
+        x = torch.cat([x, x[:200].abs() * 2.0**-126 * 2.0**-20])  # more subnormals
+        want = f32([slow_round(v, k) for v in x.tolist()])
+>       assert same_bits(round_bits(x, k), want)
+E       assert False
+E        +  where False = same_bits(tensor([-3.0979e-27, -2.9795e+28, -3.0224e-01,  ...,  9.1816e-10,\n         0.0000e+00,  0.0000e+00]), tensor([-3.0979e-27, -2.9795e+28, -3.0224e-01,  ...,  9.1816e-10,\n         0.0000e+00,  0.0000e+00]))
+E        +    where tensor([-3.0979e-27, -2.9795e+28, -3.0224e-01,  ...,  9.1816e-10,\n         0.0000e+00,  0.0000e+00]) = round_bits(tensor([-3.0979e-27, -2.9795e+28, -3.0224e-01,  ...,  9.1815e-10,\n         0.0000e+00,  0.0000e+00]), 18)
+
+tests/test_defects.py:37: AssertionError
+________________ test_round_bits_matches_the_slow_reference[19] ________________
+
+k = 19
+
+    @pytest.mark.parametrize("k", range(2, 24))
+    def test_round_bits_matches_the_slow_reference(k):
+        """Random bit patterns over every finite float32, subnormals included."""
+        raw = torch.randint(-2**31, 2**31, (4000,), dtype=torch.int64,
+                            generator=torch.Generator().manual_seed(k)).to(torch.int32)
+        x = raw.view(torch.float32)
+        x = x[torch.isfinite(x)]
+        x = torch.cat([x, x[:200].abs() * 2.0**-126 * 2.0**-20])  # more subnormals
+        want = f32([slow_round(v, k) for v in x.tolist()])
+>       assert same_bits(round_bits(x, k), want)
+E       assert False
+E        +  where False = same_bits(tensor([-1.3862e+28, -2.5617e+25,  9.4483e-06,  ...,  0.0000e+00,\n         1.1918e-39,  0.0000e+00]), tensor([-1.3862e+28, -2.5617e+25,  9.4483e-06,  ...,  0.0000e+00,\n         1.1918e-39,  0.0000e+00]))
+E        +    where tensor([-1.3862e+28, -2.5617e+25,  9.4483e-06,  ...,  0.0000e+00,\n         1.1918e-39,  0.0000e+00]) = round_bits(tensor([-1.3862e+28, -2.5617e+25,  9.4483e-06,  ...,  0.0000e+00,\n         1.1918e-39,  0.0000e+00]), 19)
+
+tests/test_defects.py:37: AssertionError
+________________ test_round_bits_matches_the_slow_reference[20] ________________
+
+k = 20
+
+    @pytest.mark.parametrize("k", range(2, 24))
+    def test_round_bits_matches_the_slow_reference(k):
+        """Random bit patterns over every finite float32, subnormals included."""
+        raw = torch.randint(-2**31, 2**31, (4000,), dtype=torch.int64,
+                            generator=torch.Generator().manual_seed(k)).to(torch.int32)
+        x = raw.view(torch.float32)
+        x = x[torch.isfinite(x)]
+        x = torch.cat([x, x[:200].abs() * 2.0**-126 * 2.0**-20])  # more subnormals
+        want = f32([slow_round(v, k) for v in x.tolist()])
+>       assert same_bits(round_bits(x, k), want)
+E       assert False
+E        +  where False = same_bits(tensor([3.1989e+21, 6.7300e+31, 3.1769e+31,  ..., 8.3804e-19, 3.3177e-11,\n        0.0000e+00]), tensor([3.1989e+21, 6.7300e+31, 3.1769e+31,  ..., 8.3804e-19, 3.3177e-11,\n        0.0000e+00]))
+E        +    where tensor([3.1989e+21, 6.7300e+31, 3.1769e+31,  ..., 8.3804e-19, 3.3177e-11,\n        0.0000e+00]) = round_bits(tensor([3.1989e+21, 6.7300e+31, 3.1769e+31,  ..., 8.3804e-19, 3.3177e-11,\n        0.0000e+00]), 20)
+
+tests/test_defects.py:37: AssertionError
+________________ test_round_bits_matches_the_slow_reference[21] ________________
+
+k = 21
+
+    @pytest.mark.parametrize("k", range(2, 24))
+    def test_round_bits_matches_the_slow_reference(k):
+        """Random bit patterns over every finite float32, subnormals included."""
+        raw = torch.randint(-2**31, 2**31, (4000,), dtype=torch.int64,
+                            generator=torch.Generator().manual_seed(k)).to(torch.int32)
+        x = raw.view(torch.float32)
+        x = x[torch.isfinite(x)]
+        x = torch.cat([x, x[:200].abs() * 2.0**-126 * 2.0**-20])  # more subnormals
+        want = f32([slow_round(v, k) for v in x.tolist()])
+>       assert same_bits(round_bits(x, k), want)
+E       assert False
+E        +  where False = same_bits(tensor([ 8.2356e+07,  3.1409e-11, -2.3228e-33,  ...,  8.3377e-40,\n         4.6523e-42,  0.0000e+00]), tensor([ 8.2356e+07,  3.1409e-11, -2.3228e-33,  ...,  8.3378e-40,\n         4.6537e-42,  0.0000e+00]))
+E        +    where tensor([ 8.2356e+07,  3.1409e-11, -2.3228e-33,  ...,  8.3377e-40,\n         4.6523e-42,  0.0000e+00]) = round_bits(tensor([ 8.2356e+07,  3.1409e-11, -2.3228e-33,  ...,  8.3378e-40,\n         4.6537e-42,  0.0000e+00]), 21)
+
+tests/test_defects.py:37: AssertionError
+________________ test_round_bits_matches_the_slow_reference[22] ________________
+
+k = 22
+
+    @pytest.mark.parametrize("k", range(2, 24))
+    def test_round_bits_matches_the_slow_reference(k):
+        """Random bit patterns over every finite float32, subnormals included."""
+        raw = torch.randint(-2**31, 2**31, (4000,), dtype=torch.int64,
+                            generator=torch.Generator().manual_seed(k)).to(torch.int32)
+        x = raw.view(torch.float32)
+        x = x[torch.isfinite(x)]
+        x = torch.cat([x, x[:200].abs() * 2.0**-126 * 2.0**-20])  # more subnormals
+        want = f32([slow_round(v, k) for v in x.tolist()])
+>       assert same_bits(round_bits(x, k), want)
+E       assert False
+E        +  where False = same_bits(tensor([8.3747e-08, 1.9910e-03, 9.6404e-18,  ..., 2.3060e-41, 0.0000e+00,\n        7.0627e-27]), tensor([8.3747e-08, 1.9910e-03, 9.6404e-18,  ..., 2.3058e-41, 0.0000e+00,\n        7.0627e-27]))
+E        +    where tensor([8.3747e-08, 1.9910e-03, 9.6404e-18,  ..., 2.3060e-41, 0.0000e+00,\n        7.0627e-27]) = round_bits(tensor([8.3747e-08, 1.9910e-03, 9.6404e-18,  ..., 2.3058e-41, 0.0000e+00,\n        7.0627e-27]), 22)
+
+tests/test_defects.py:37: AssertionError
+________________ test_round_bits_matches_the_slow_reference[23] ________________
+
+k = 23
+
+    @pytest.mark.parametrize("k", range(2, 24))
+    def test_round_bits_matches_the_slow_reference(k):
+        """Random bit patterns over every finite float32, subnormals included."""
+        raw = torch.randint(-2**31, 2**31, (4000,), dtype=torch.int64,
+                            generator=torch.Generator().manual_seed(k)).to(torch.int32)
+        x = raw.view(torch.float32)
+        x = x[torch.isfinite(x)]
+        x = torch.cat([x, x[:200].abs() * 2.0**-126 * 2.0**-20])  # more subnormals
+        want = f32([slow_round(v, k) for v in x.tolist()])
+>       assert same_bits(round_bits(x, k), want)
+E       assert False
+E        +  where False = same_bits(tensor([ 7.1747e-13, -1.9955e-10,  1.5990e+05,  ...,  0.0000e+00,\n         2.4630e-33,  1.0295e-27]), tensor([ 7.1747e-13, -1.9955e-10,  1.5990e+05,  ...,  0.0000e+00,\n         2.4630e-33,  1.0295e-27]))
+E        +    where tensor([ 7.1747e-13, -1.9955e-10,  1.5990e+05,  ...,  0.0000e+00,\n         2.4630e-33,  1.0295e-27]) = round_bits(tensor([ 7.1747e-13, -1.9955e-10,  1.5990e+05,  ...,  0.0000e+00,\n         2.4630e-33,  1.0295e-27]), 23)
+
+tests/test_defects.py:37: AssertionError
+_____________________ test_precision_dial_stops_at_2_bits ______________________
+
+    def test_precision_dial_stops_at_2_bits():
+>       assert [bits(t) for t in PRECISION_DIAL] == list(range(23, 1, -1))
+E       assert [23, 22, 21, 20, 19, 18, ...] == [23, 22, 21, 20, 19, 18, ...]
+E         
+E         Left contains one more item: 1
+E         Use -v to get more diff
+
+tests/test_defects.py:50: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_defects.py::test_round_bits_matches_the_slow_reference[2]
+FAILED tests/test_defects.py::test_round_bits_matches_the_slow_reference[3]
+FAILED tests/test_defects.py::test_round_bits_matches_the_slow_reference[4]
+FAILED tests/test_defects.py::test_round_bits_matches_the_slow_reference[5]
+FAILED tests/test_defects.py::test_round_bits_matches_the_slow_reference[6]
+FAILED tests/test_defects.py::test_round_bits_matches_the_slow_reference[7]
+FAILED tests/test_defects.py::test_round_bits_matches_the_slow_reference[8]
+FAILED tests/test_defects.py::test_round_bits_matches_the_slow_reference[9]
+FAILED tests/test_defects.py::test_round_bits_matches_the_slow_reference[10]
+FAILED tests/test_defects.py::test_round_bits_matches_the_slow_reference[11]
+FAILED tests/test_defects.py::test_round_bits_matches_the_slow_reference[12]
+FAILED tests/test_defects.py::test_round_bits_matches_the_slow_reference[13]
+FAILED tests/test_defects.py::test_round_bits_matches_the_slow_reference[14]
+FAILED tests/test_defects.py::test_round_bits_matches_the_slow_reference[15]
+FAILED tests/test_defects.py::test_round_bits_matches_the_slow_reference[16]
+FAILED tests/test_defects.py::test_round_bits_matches_the_slow_reference[17]
+FAILED tests/test_defects.py::test_round_bits_matches_the_slow_reference[18]
+FAILED tests/test_defects.py::test_round_bits_matches_the_slow_reference[19]
+FAILED tests/test_defects.py::test_round_bits_matches_the_slow_reference[20]
+FAILED tests/test_defects.py::test_round_bits_matches_the_slow_reference[21]
+FAILED tests/test_defects.py::test_round_bits_matches_the_slow_reference[22]
+FAILED tests/test_defects.py::test_round_bits_matches_the_slow_reference[23]
+FAILED tests/test_defects.py::test_precision_dial_stops_at_2_bits - assert [2...
+23 failed, 5 passed, 2 skipped in 4.06s

@@ -94,7 +94,7 @@ def test_map_predicts_only_on_the_cases_its_model_covers(tmp_path):
 @pytest.mark.parametrize("name", QR_DEFECTS)
 def test_large_t_is_rejected_by_the_factor_test_which_runs_first(dense, name):
     a, out = dense
-    ok, msg = qr_v2.check(a, QR_DEFECTS[name].apply(a, out, 0.5, SPEC["seed"]))
+    ok, msg = qr_v2.check(a, QR_DEFECTS[name].apply(a, out, 0.25, SPEC["seed"]))
     assert not ok and msg.startswith(qr_v2.FACTOR_MSG), msg
 
 

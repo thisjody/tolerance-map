@@ -1,10 +1,55 @@
 """Defects and the k-bit rounding, independent of any checker."""
+import math
+
 import pytest
 import torch
 from torch.overrides import TorchFunctionMode
 from torch.utils._pytree import tree_leaves
 
-from checker_map.defects import EIGH_DEFECTS
+from checker_map.defects import EIGH_DEFECTS, PRECISION_DIAL, bits, round_bits
+
+
+def slow_round(x: float, k: int) -> float:
+    """x to k significant bits, ties to even, exponent unbounded (subnormals included)."""
+    if x == 0 or not math.isfinite(x):
+        return x
+    m, e = math.frexp(x)  # x = m 2**e, 0.5 <= |m| < 1, so m 2**k has k integer bits
+    return math.ldexp(round(m * 2**k), e - k)  # round() is half to even
+
+
+def f32(xs) -> torch.Tensor:
+    return torch.tensor(xs, dtype=torch.float32)
+
+
+def same_bits(a: torch.Tensor, b: torch.Tensor) -> bool:
+    return torch.equal(a.view(torch.int32), b.view(torch.int32))
+
+
+@pytest.mark.parametrize("k", range(2, 24))
+def test_round_bits_matches_the_slow_reference(k):
+    """Random bit patterns over every finite float32, subnormals included."""
+    raw = torch.randint(-2**31, 2**31, (4000,), dtype=torch.int64,
+                        generator=torch.Generator().manual_seed(k)).to(torch.int32)
+    x = raw.view(torch.float32)
+    x = x[torch.isfinite(x)]
+    x = torch.cat([x, x[:200].abs() * 2.0**-126 * 2.0**-20])  # more subnormals
+    want = f32([slow_round(v, k) for v in x.tolist()])
+    assert same_bits(round_bits(x, k), want)
+
+
+def test_round_bits_ties_signs_zeros_carry_and_overflow():
+    assert same_bits(round_bits(f32([1.25, 1.75, 2.5, -1.25, -1.75]), 2),
+                     f32([1.0, 2.0, 2.0, -1.0, -2.0]))  # ties to even
+    assert same_bits(round_bits(f32([0.0, -0.0]), 5), f32([0.0, -0.0]))
+    assert same_bits(round_bits(f32([1.9999999, -1.9999999]), 4), f32([2.0, -2.0]))  # carry
+    top = torch.finfo(torch.float32).max
+    assert same_bits(round_bits(f32([top, -top]), 8), f32([math.inf, -math.inf]))
+
+
+def test_precision_dial_stops_at_2_bits():
+    assert [bits(t) for t in PRECISION_DIAL] == list(range(23, 1, -1))
+    with pytest.raises(ValueError, match="2"):
+        round_bits(f32([1.0]), 1)
 
 
 class SameDevice(TorchFunctionMode):
