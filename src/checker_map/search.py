@@ -70,13 +70,19 @@ def bisect(verdict: Verdict, floor: float = FLOOR, ceiling: float = CEILING) -> 
     return res
 
 
-def measure(adapter, defect, spec: dict, dial: Sequence[float] = ()) -> Result:
-    """Threshold of one defect on one spec; `dial` is required for a discrete defect."""
-    if defect.kind == "discrete" and not dial:
-        raise ValueError(f"discrete defect {defect.name!r} needs a dial")
+def prepare(adapter, spec: dict) -> tuple:
+    """The spec's input, its reference output, and the checker's verdict on the reference."""
     inp = adapter.generate(spec)
     ref = adapter.reference(inp)
-    ok, msg = adapter.check(inp, ref)
+    return inp, ref, adapter.check(inp, ref)
+
+
+def measure(adapter, defect, spec: dict, dial: Sequence[float] = (), prepared=None) -> Result:
+    """Threshold of one defect on one spec; `dial` is required for a discrete defect.
+    `prepared` is prepare(adapter, spec), to share one input among several defects."""
+    if defect.kind == "discrete" and not dial:
+        raise ValueError(f"discrete defect {defect.name!r} needs a dial")
+    inp, ref, (ok, msg) = prepared or prepare(adapter, spec)
     if not ok:
         return Result("reference-rejected", reason=msg, evals=1)
     seed = spec.get("seed", 0)

@@ -3,37 +3,33 @@ import csv
 import math
 import statistics
 from collections import Counter, defaultdict
+from itertools import product
 from pathlib import Path
 
 from checker_map.defects import PRECISION_DIAL
 from checker_map.predict import coverage, covers, predict
-from checker_map.search import measure
+from checker_map.search import measure, prepare
 
 FIELDS = ["adapter", "defect", "case", "n", "cond", "seed", "batch", "status", "accepted",
           "rejected", "predicted", "ratio", "expected_test", "rejected_by", "reason", "evals"]
 
 
 def map_rows(adapter, defects, cases, sizes, batches, conds, seeds, log=print):
-    for n, batch in zip(sizes, batches):
-        for case in cases:
-            for cond in conds:
-                for seed in seeds:
-                    spec = dict(batch=batch, n=n, cond=cond, seed=seed, case=case)
-                    for d in defects:
-                        r = measure(adapter, d, spec, PRECISION_DIAL)
-                        pred = (predict(adapter.name, d.name, n)
-                                if covers(adapter.name, d.name, case, cond) else None)
-                        ratio = (math.sqrt(r.accepted * r.rejected) / pred
-                                 if r.status == "threshold" and pred else None)
-                        row = dict(adapter=adapter.name, defect=d.name, **spec,
-                                   status=r.status, accepted=r.accepted, rejected=r.rejected,
-                                   predicted=pred, ratio=ratio,
-                                   expected_test=" | ".join(d.expects),
-                                   rejected_by=r.reason.split(":")[0] if r.rejected else "",
-                                   reason=r.reason, evals=r.evals)
-                        log(f"{d.name} {case} n={n} cond={cond} seed={seed}: {r.status} "
-                            f"{r.accepted} {r.rejected} {row['rejected_by']}")
-                        yield row
+    for (n, batch), case, cond, seed in product(zip(sizes, batches), cases, conds, seeds):
+        spec = dict(batch=batch, n=n, cond=cond, seed=seed, case=case)
+        prepared = prepare(adapter, spec)
+        for d in defects:
+            r = measure(adapter, d, spec, PRECISION_DIAL, prepared)
+            pred = predict(adapter.name, d.name, n) if covers(adapter.name, d.name, case, cond) else None
+            ratio = math.sqrt(r.accepted * r.rejected) / pred if r.status == "threshold" and pred else None
+            row = dict(adapter=adapter.name, defect=d.name, **spec, status=r.status,
+                       accepted=r.accepted, rejected=r.rejected, predicted=pred, ratio=ratio,
+                       expected_test=" | ".join(d.expects),
+                       rejected_by=r.reason.split(":")[0] if r.rejected else "",
+                       reason=r.reason, evals=r.evals)
+            log(f"{d.name} {case} n={n} cond={cond} seed={seed}: {r.status} "
+                f"{r.accepted} {r.rejected} {row['rejected_by']}")
+            yield row
 
 
 def write_map(rows, out_dir: Path, header: str) -> None:
