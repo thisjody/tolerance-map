@@ -126,7 +126,7 @@ def vector_tilt(inp, out, t, seed):
         return out
     q, w = out
     k = w.diff().argmin(-1)
-    b = torch.arange(q.shape[0])
+    b = torch.arange(q.shape[0], device=q.device)
     q = q.double()
     q[b, :, k + 1] += t * q[b, :, k]
     return q.float(), w
@@ -141,7 +141,7 @@ def order_swap(inp, out, t, seed):
     m = w.shape[-1] // 2 * 2
     scale = w.abs().amax(-1, keepdim=True).clamp_min(1.0)
     swap = (w[..., 1:m:2] - w[..., 0:m:2] < t * scale).long()
-    perm = torch.arange(w.shape[-1]).expand(w.shape).clone()
+    perm = torch.arange(w.shape[-1], device=w.device).expand(w.shape).clone()
     perm[..., 0:m:2] += swap
     perm[..., 1:m:2] -= swap
     return q.gather(-1, perm.unsqueeze(-2).expand(q.shape)), w.gather(-1, perm)

@@ -1,0 +1,75 @@
+.Fs.Fs                                                                   [100%]
+=================================== FAILURES ===================================
+________ test_index_tensors_live_on_the_output_device[vector_tilt-meta] ________
+
+name = 'vector_tilt', device = 'meta'
+
+    @pytest.mark.parametrize("device", DEVICES)
+    @pytest.mark.parametrize("name", ["vector_tilt", "order_swap"])
+    def test_index_tensors_live_on_the_output_device(name, device):
+        gen = torch.Generator().manual_seed(0)
+        w = torch.randn(3, 16, generator=gen).sort().values
+        q = torch.linalg.qr(torch.randn(3, 16, 16, generator=gen)).Q
+        want = EIGH_DEFECTS[name].apply(None, (q, w), 0.3, 1)
+        with SameDevice():
+>           got = EIGH_DEFECTS[name].apply(None, (q.to(device), w.to(device)), 0.3, 1)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_defects.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/checker_map/defects.py:131: in vector_tilt
+    q[b, :, k + 1] += t * q[b, :, k]
+    ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_defects.SameDevice object at 0x7f1156a2c680>
+func = <slot wrapper '__getitem__' of 'torch._C.TensorBase' objects>, types = ()
+args = (tensor(..., device='meta', size=(3, 16, 16), dtype=torch.float64), (tensor([0, 1, 2]), slice(None, None, None), tensor(..., device='meta', size=(3,), dtype=torch.int64)))
+kwargs = None
+
+    def __torch_function__(self, func, types, args=(), kwargs=None):
+        devices = {x.device for x in tree_leaves((args, kwargs)) if isinstance(x, torch.Tensor)}
+        if len(devices) > 1:
+>           raise RuntimeError(f"{func.__name__} mixes devices {devices}")
+E           RuntimeError: __getitem__ mixes devices {device(type='cpu'), device(type='meta')}
+
+tests/test_defects.py:16: RuntimeError
+________ test_index_tensors_live_on_the_output_device[order_swap-meta] _________
+
+name = 'order_swap', device = 'meta'
+
+    @pytest.mark.parametrize("device", DEVICES)
+    @pytest.mark.parametrize("name", ["vector_tilt", "order_swap"])
+    def test_index_tensors_live_on_the_output_device(name, device):
+        gen = torch.Generator().manual_seed(0)
+        w = torch.randn(3, 16, generator=gen).sort().values
+        q = torch.linalg.qr(torch.randn(3, 16, 16, generator=gen)).Q
+        want = EIGH_DEFECTS[name].apply(None, (q, w), 0.3, 1)
+        with SameDevice():
+>           got = EIGH_DEFECTS[name].apply(None, (q.to(device), w.to(device)), 0.3, 1)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_defects.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/checker_map/defects.py:145: in order_swap
+    perm[..., 0:m:2] += swap
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <test_defects.SameDevice object at 0x7f11525e1970>
+func = <method 'add_' of 'torch._C.TensorBase' objects>, types = ()
+args = (tensor([[ 0,  2,  4,  6,  8, 10, 12, 14],
+        [ 0,  2,  4,  6,  8, 10, 12, 14],
+        [ 0,  2,  4,  6,  8, 10, 12, 14]]), tensor(..., device='meta', size=(3, 8), dtype=torch.int64))
+kwargs = None
+
+    def __torch_function__(self, func, types, args=(), kwargs=None):
+        devices = {x.device for x in tree_leaves((args, kwargs)) if isinstance(x, torch.Tensor)}
+        if len(devices) > 1:
+>           raise RuntimeError(f"{func.__name__} mixes devices {devices}")
+E           RuntimeError: add_ mixes devices {device(type='meta'), device(type='cpu')}
+
+tests/test_defects.py:16: RuntimeError
+=========================== short test summary info ============================
+FAILED tests/test_defects.py::test_index_tensors_live_on_the_output_device[vector_tilt-meta]
+FAILED tests/test_defects.py::test_index_tensors_live_on_the_output_device[order_swap-meta]
+2 failed, 2 passed, 2 skipped in 3.66s
