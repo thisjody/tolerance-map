@@ -7,7 +7,7 @@ import torch
 
 from checker_map.__main__ import main
 from checker_map.adapters import qr_v2
-from checker_map.adapters.base import load_pinned, provenance
+from checker_map.adapters.base import provenance
 from checker_map.defects import PRECISION_DIAL, QR_DEFECTS, round_bits
 from checker_map.predict import predict
 from checker_map.replay import CONTROLS, factor_scaled, replay, replay_row
@@ -20,14 +20,6 @@ SPEC = dict(batch=4, n=64, cond=2, seed=101, case="dense")
 def dense():
     a = qr_v2.generate(SPEC)
     return a, qr_v2.reference(a)
-
-
-@pytest.mark.parametrize("name", QR_DEFECTS)
-def test_first_rejection_is_the_named_test(name):
-    d = QR_DEFECTS[name]
-    r = measure(qr_v2, d, SPEC, PRECISION_DIAL)
-    assert r.status == "threshold", r
-    assert r.reason.split(":")[0] == d.expects[0], r.reason
 
 
 @pytest.mark.parametrize("name", QR_DEFECTS)
@@ -94,31 +86,11 @@ CASE_SPECS = [dict(batch=4, n=n, cond=c, seed=101, case=case)
               for case in qr_v2.CASES for n in (32, 176) for c in (0, 2, 4)]
 
 
-@pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
-def test_reference_passes(spec):
-    a = qr_v2.generate(spec)
-    ok, msg = qr_v2.check(a, qr_v2.reference(a))
-    assert ok, msg
-
-
 def test_round_bits_matches_bfloat16_and_float16():
     x = torch.randn(4096, generator=torch.Generator().manual_seed(0)) * 100
     assert torch.equal(round_bits(x, 8), x.bfloat16().float())
     assert torch.equal(round_bits(x, 11), x.half().float())  # inside float16's range
     assert torch.equal(round_bits(x, 24), x)
-
-
-def test_refuses_checker_with_wrong_sha256(tmp_path, monkeypatch):
-    fake = tmp_path / qr_v2.REL_PATH
-    fake.parent.mkdir(parents=True)
-    fake.write_text("raise SystemExit('must not run')\n")
-    monkeypatch.setenv("CHECKER_MAP_REFKERNELS", str(tmp_path))
-    load_pinned.cache_clear()
-    try:
-        with pytest.raises(RuntimeError, match="refusing"):
-            qr_v2.organizers()
-    finally:
-        load_pinned.cache_clear()
 
 
 def test_factor_scaled_matches_the_checker(dense):

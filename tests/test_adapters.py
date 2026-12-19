@@ -1,4 +1,5 @@
-"""The pinned loader and the provenance of results, shared by every adapter."""
+"""What every adapter shares: its defects' first rejection, the reference passing, the pinned
+loader, and the provenance of results. Each adapter's own specs live in its test file."""
 import hashlib
 import os
 import subprocess
@@ -9,8 +10,16 @@ from typing import TypeVar
 
 import pytest
 
-from checker_map.adapters import cholesky, qr_v2
+import test_cholesky
+import test_eigh
+import test_qr
+from checker_map.adapters import cholesky, eigh, qr_v2
 from checker_map.adapters.base import load_pinned, provenance
+from checker_map.defects import DEFECTS, PRECISION_DIAL
+from checker_map.search import measure
+
+ADAPTERS = {"qr_v2": (qr_v2, test_qr), "cholesky": (cholesky, test_cholesky),
+            "eigh": (eigh, test_eigh)}
 
 
 @pytest.fixture
@@ -18,6 +27,36 @@ def fresh_loader():
     load_pinned.cache_clear()
     yield
     load_pinned.cache_clear()
+
+
+@pytest.mark.parametrize("adapter, name", [(a, d) for a in ADAPTERS for d in DEFECTS[a]])
+def test_first_rejection_is_the_named_test(adapter, name):
+    module, tests = ADAPTERS[adapter]
+    d = DEFECTS[adapter][name]
+    r = measure(module, d, tests.SPEC, PRECISION_DIAL)
+    assert r.status == "threshold", r
+    assert r.reason.split(":")[0] == d.expects[0], r.reason
+
+
+@pytest.mark.parametrize("adapter, spec", [(a, s) for a, (_, tests) in ADAPTERS.items()
+                                           for s in tests.ORGANIZER_SPECS + tests.CASE_SPECS],
+                         ids=str)
+def test_reference_passes(adapter, spec):
+    module = ADAPTERS[adapter][0]
+    a = module.generate(spec)
+    ok, msg = module.check(a, module.reference(a))
+    assert ok, msg
+
+
+@pytest.mark.parametrize("adapter", ADAPTERS)
+def test_refuses_checker_with_wrong_sha256(adapter, tmp_path, monkeypatch, fresh_loader):
+    module = ADAPTERS[adapter][0]
+    fake = tmp_path / module.REL_PATH
+    fake.parent.mkdir(parents=True)
+    fake.write_text("raise SystemExit('must not run')\n")
+    monkeypatch.setenv("CHECKER_MAP_REFKERNELS", str(tmp_path))
+    with pytest.raises(RuntimeError, match="refusing"):
+        module.organizers()
 
 
 @pytest.fixture

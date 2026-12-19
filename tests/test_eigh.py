@@ -7,20 +7,11 @@ if not os.environ.get("CHECKER_MAP_REFKERNELS"):  # the LAPACK case list below n
     pytest.skip("CHECKER_MAP_REFKERNELS is not set", allow_module_level=True)
 
 from checker_map.adapters import eigh
-from checker_map.adapters.base import load_pinned
 from checker_map.defects import EIGH_DEFECTS, PRECISION_DIAL
 from checker_map.predict import predict
 from checker_map.search import measure
 
 SPEC = dict(batch=4, n=64, cond=0, seed=101, case="dense")
-
-
-@pytest.mark.parametrize("name", EIGH_DEFECTS)
-def test_first_rejection_is_the_named_test(name):
-    d = EIGH_DEFECTS[name]
-    r = measure(eigh, d, SPEC, PRECISION_DIAL)
-    assert r.status == "threshold", r
-    assert r.reason.split(":")[0] == d.expects[0], r.reason
 
 
 def test_value_noise_on_repeated_eigenvalues_is_rejected_by_a_test_it_names():
@@ -50,23 +41,3 @@ CASE_SPECS = [dict(batch=4, n=n, cond=c, seed=101, case=case)
               for case in eigh.CASES for n in (32, 176) for c in (0, 2, 4)]
 CASE_SPECS += [dict(batch=4, n=n, cond=0, seed=101, case=case)
                for case in LAPACK_CASES for n in (32, 176)]
-
-
-@pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
-def test_reference_passes(spec):
-    a = eigh.generate(spec)
-    ok, msg = eigh.check(a, eigh.reference(a))
-    assert ok, msg
-
-
-def test_refuses_checker_with_wrong_sha256(tmp_path, monkeypatch):
-    fake = tmp_path / eigh.REL_PATH
-    fake.parent.mkdir(parents=True)
-    fake.write_text("raise SystemExit('must not run')\n")
-    monkeypatch.setenv("CHECKER_MAP_REFKERNELS", str(tmp_path))
-    load_pinned.cache_clear()
-    try:
-        with pytest.raises(RuntimeError, match="refusing"):
-            eigh.organizers()
-    finally:
-        load_pinned.cache_clear()
