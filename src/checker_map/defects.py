@@ -175,7 +175,7 @@ CHOLESKY_DEFECTS = {d.name: d for d in (
 EIGEN, EORTH, SORT = eigh.EIGEN_MSG, eigh.ORTH_MSG, eigh.SORT_MSG
 EIGH_DEFECTS = {d.name: d for d in (
     Defect("precision", "discrete", (EORTH,), precision),
-    Defect("value_noise", "continuous", (EIGEN,), value_noise),
+    Defect("value_noise", "continuous", (EIGEN, SORT), value_noise),  # SORT: equal eigenvalues
     Defect("vector_noise", "continuous", (EORTH,), vector_noise),
     Defect("vector_tilt", "continuous", (EORTH,), vector_tilt),
     Defect("order_swap", "continuous", (SORT,), order_swap),

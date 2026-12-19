@@ -1,0 +1,72 @@
+FF......                                                                 [100%]
+=================================== FAILURES ===================================
+________________ test_discrete_defect_without_a_dial_is_refused ________________
+
+    def test_discrete_defect_without_a_dial_is_refused():
+        shift = Defect("shift", "discrete", ("error",), fake.SHIFT.apply)
+        with pytest.raises(ValueError, match="dial"):
+>           measure(fake.Fake(1.0), shift, {})
+
+tests/test_search.py:50: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+adapter = Fake(threshold=1.0, band_lo=0.0, band_hi=0.0, name='fake')
+defect = Defect(name='shift', kind='discrete', expects=('error',), apply=<function <lambda> at 0x7efea0085a80>)
+spec = {}, dial = ()
+
+    def measure(adapter, defect, spec: dict, dial: Sequence[float] = ()) -> Result:
+        """Threshold of one defect on one spec; `dial` is required for a discrete defect."""
+        inp = adapter.generate(spec)
+        ref = adapter.reference(inp)
+        ok, msg = adapter.check(inp, ref)
+        if not ok:
+            return Result("reference-rejected", reason=msg, evals=1)
+        seed = spec.get("seed", 0)
+    
+        def verdict(t: float) -> tuple[bool, str]:
+            return adapter.check(inp, defect.apply(inp, ref, t, seed))
+    
+        res = scan(verdict, dial) if defect.kind == "discrete" else bisect(verdict)
+>       top = dial[-1] if defect.kind == "discrete" else CEILING
+              ^^^^^^^^
+E       IndexError: tuple index out of range
+
+src/checker_map/search.py:85: IndexError
+___ test_value_noise_on_repeated_eigenvalues_is_rejected_by_a_test_it_names ____
+
+    def test_value_noise_on_repeated_eigenvalues_is_rejected_by_a_test_it_names():
+        """Noise reorders eigenvalues that are equal, so the sort test can reject first."""
+        d = EIGH_DEFECTS["value_noise"]
+        r = measure(eigh, d, dict(SPEC, case="repeated", n=32))
+>       assert r.status == "threshold" and r.reason.split(":")[0] in d.expects, r
+E       AssertionError: Result(status='threshold', accepted=0.0001882581573984303, rejected=0.0001923804742563338, reason='eigenvalues must be sorted in ascending order: matrix=0, index=3, left=-1, right=-1', evals=18)
+E       assert ('threshold' == 'threshold'
+E         
+E           threshold and 'eigenvalues must be sorted in ascending order' in ('A @ Q - Q @ diag(L) is too large',))
+E        +  where ('A @ Q - Q @ diag(L) is too large',) = Defect(name='value_noise', kind='continuous', expects=('A @ Q - Q @ diag(L) is too large',), apply=<function value_noise at 0x7efea0084f40>).expects
+
+tests/test_eigh.py:37: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_search.py::test_discrete_defect_without_a_dial_is_refused
+FAILED tests/test_eigh.py::test_value_noise_on_repeated_eigenvalues_is_rejected_by_a_test_it_names
+2 failed, 6 passed, 136 deselected in 2.61s
+=== CHECKER_MAP_REFKERNELS unset: collect tests/test_eigh.py
+
+==================================== ERRORS ====================================
+_____________________ ERROR collecting tests/test_eigh.py ______________________
+tests/test_eigh.py:55: in <module>
+    LAPACK_CASES = tuple(eigh.organizers()._LAPACK_CASE_TYPES)
+                         ^^^^^^^^^^^^^^^^^
+src/checker_map/adapters/eigh.py:24: in organizers
+    return load_pinned(REL_PATH)
+           ^^^^^^^^^^^^^^^^^^^^^
+src/checker_map/adapters/base.py:50: in load_pinned
+    raise RuntimeError("set CHECKER_MAP_REFKERNELS to a reference-kernels checkout")
+E   RuntimeError: set CHECKER_MAP_REFKERNELS to a reference-kernels checkout
+------------------------------- Captured stderr --------------------------------
+/home/jodyNew/scratch/ca-fix/src/.venv/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:82.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+=========================== short test summary info ============================
+ERROR tests/test_eigh.py - RuntimeError: set CHECKER_MAP_REFKERNELS to a refe...
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 2.10s

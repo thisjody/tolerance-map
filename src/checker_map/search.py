@@ -2,8 +2,9 @@
 
 Continuous dials are searched on log2 t between FLOOR and CEILING:
 - FLOOR = 2**-24 is half an ulp of float32 relative to 1: a relative defect this small is
-  at or below the rounding of the float32 answer itself, so a checker that rejects it
-  rejects the correct answer too ("always-fail").
+  at or below the rounding of the float32 answer itself. The reference has already passed,
+  so a checker that rejects even this is reported "always-fail": it admits no defect larger
+  than float32 rounding.
 - CEILING = 2**16: the defect is 65536 times the answer it spoils, nothing of the answer is
   left; a checker still accepting there is reported "always-pass".
 A coarse grid (every GRID_OCTAVES octaves) is evaluated first; its verdicts must be
@@ -71,6 +72,8 @@ def bisect(verdict: Verdict, floor: float = FLOOR, ceiling: float = CEILING) -> 
 
 def measure(adapter, defect, spec: dict, dial: Sequence[float] = ()) -> Result:
     """Threshold of one defect on one spec; `dial` is required for a discrete defect."""
+    if defect.kind == "discrete" and not dial:
+        raise ValueError(f"discrete defect {defect.name!r} needs a dial")
     inp = adapter.generate(spec)
     ref = adapter.reference(inp)
     ok, msg = adapter.check(inp, ref)

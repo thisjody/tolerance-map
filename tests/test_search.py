@@ -44,6 +44,12 @@ def test_defect_that_changes_nothing_is_no_effect(make, kind):
     assert measure(make(), noop, {}, PRECISION_DIAL).status == "no-effect"
 
 
+def test_discrete_defect_without_a_dial_is_refused():
+    shift = Defect("shift", "discrete", ("error",), fake.SHIFT.apply)
+    with pytest.raises(ValueError, match="dial"):
+        measure(fake.Fake(1.0), shift, {})
+
+
 def test_rejected_reference_is_not_searched():
     r = measure(fake.Fake(threshold=0.0), fake.SHIFT, {})  # rejects even the exact answer
     assert r.status == "reference-rejected" and r.evals == 1

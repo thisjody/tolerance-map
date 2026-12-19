@@ -1,5 +1,10 @@
 """Row b for eigh: the adapter, its six defects, and their predicted thresholds."""
+import os
+
 import pytest
+
+if not os.environ.get("CHECKER_MAP_REFKERNELS"):  # the LAPACK case list below needs the checker
+    pytest.skip("CHECKER_MAP_REFKERNELS is not set", allow_module_level=True)
 
 from checker_map.adapters import eigh
 from checker_map.adapters.base import load_pinned
@@ -28,6 +33,13 @@ def test_first_rejection_is_the_named_test(name):
     r = measure(eigh, d, SPEC, PRECISION_DIAL)
     assert r.status == "threshold", r
     assert r.reason.split(":")[0] in d.expects, r.reason
+
+
+def test_value_noise_on_repeated_eigenvalues_is_rejected_by_a_test_it_names():
+    """Noise reorders eigenvalues that are equal, so the sort test can reject first."""
+    d = EIGH_DEFECTS["value_noise"]
+    r = measure(eigh, d, dict(SPEC, case="repeated", n=32))
+    assert r.status == "threshold" and r.reason.split(":")[0] in d.expects, r
 
 
 @pytest.mark.parametrize("name", EIGH_DEFECTS)
