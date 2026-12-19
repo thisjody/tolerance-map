@@ -1,6 +1,6 @@
 # cholesky acceptance map
 
-- torch 2.16.0+cpu, threads 1
+- torch 2.16.0+cpu, threads 2
 - torch.cuda.is_available() = False
 - device: cpu
 - input stream: CPU: different input stream from the audit's; expect different draws, not the recorded inputs
