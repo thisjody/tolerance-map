@@ -50,6 +50,18 @@ def test_prediction_within_2x_and_flat_in_n_on_dense(name):
     assert all(0.5 <= x <= 2 for x in ratios) and max(ratios) / min(ratios) <= 2, ratios
 
 
+def test_tau_scale_closed_form_is_the_models_sum():
+    """Under A1-A3 (predict.py) entry k = n - m of E's last column has sd
+    2 t sqrt(1/m + sum_{j=m+1}^{n-1} 1/j^2); the closed form replaces the sum over k by an
+    integral. Here the sum itself, at n = 1024."""
+    n, tail, total = 1024, 0.0, 0.0
+    for m in range(n - 1, 0, -1):
+        total += math.sqrt(2 / math.pi) * 2 * math.sqrt(1 / m + tail)
+        tail += 1 / m**2
+    slope = 100 * n * 2.0**-23 / predict("qr_v2", "tau_scale", n)
+    assert abs(total / slope - 1) < 0.05, (total, slope)
+
+
 @pytest.mark.parametrize("case", ["diagonal", "upper"])
 @pytest.mark.parametrize("name", ["tau_scale", "reflector_noise"])
 def test_zero_reflectors_are_no_effect_not_always_pass(case, name):

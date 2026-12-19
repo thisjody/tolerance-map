@@ -1,5 +1,6 @@
 """Row b for Cholesky: the adapter, its four defects, and their predicted thresholds."""
 import pytest
+import torch
 
 from checker_map.adapters import cholesky
 from checker_map.adapters.base import load_pinned
@@ -41,6 +42,18 @@ def test_prediction_within_2x_and_flat_in_n_on_dense(name):
         lo.append(r.accepted / p)
         hi.append(r.rejected / p)
     assert max(lo) <= 2 and min(hi) >= 0.5 and max(lo) <= 2 * min(hi), (lo, hi)
+
+
+@pytest.mark.parametrize("n", [256, 512])
+def test_l_noise_residual_slope_matches_the_model(n):
+    """||L' L'^T - A||_1 / (t ||A||_1) per matrix, batch mean, at small t on dense: the model
+    leaves out the max over columns and overstates entries that one term dominates."""
+    t, spec = 1e-3, dict(SPEC, n=n, batch=16, cond=0)
+    a = cholesky.generate(spec).double()
+    out = CHOLESKY_DEFECTS["l_noise"].apply(a, cholesky.reference(a.float()), t, 7).double()
+    res = torch.linalg.matrix_norm(out @ out.mT - a, ord=1) / torch.linalg.matrix_norm(a, ord=1)
+    slope = 20 * n * 2.0**-23 / predict("cholesky", "l_noise", n)
+    assert abs(res.mean().item() / t / slope - 1) < 0.1, (res.mean().item() / t, slope)
 
 
 # The organizers' test specs with n <= 176 (problems/linalg/cholesky_py/task.yml at the pin),

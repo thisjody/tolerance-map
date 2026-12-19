@@ -24,8 +24,11 @@ Assumptions (the random-reflector model):
   A3. The largest column sum of |E| is that of the last column (it sees every r_i), and each
       entry of it is Gaussian, so E|entry| = sqrt(2 / pi) * sd. Sums -> integrals.
 Under A1-A3, entry k of E's last column is 2 [s_k r_k[n] + sum_{i<k} s_i r_i[k] r_i[n]].
-- tau_scale: tau -> (1 + t) tau gives s_i = t (tau v^T v = 2). The entry's sd is
-  2 t sqrt(2 / m), m = n - k, so ||E||_1 = sum_m sqrt(2/pi) 2 t sqrt(2/m) = (8 / sqrt(pi)) sqrt(n) t.
+- tau_scale: tau -> (1 + t) tau gives s_i = t (tau v^T v = 2). With m = n - k, the entry's
+  variance is 4 t^2 [1/m + sum_{j=m+1}^{n-1} 1/j^2] ~ 4 t^2 (2/m - 1/n), so ||E||_1 =
+  sqrt(2/pi) 2 t sum_m sqrt(2/m - 1/n) -> sqrt(2/pi) 2 t sqrt(n) int_0^1 sqrt(2/u - 1) du
+  = 2 sqrt(2/pi) (pi/2 + 1) sqrt(n) t. The sum is below the integral by O(1/sqrt(n))
+  relative (within 5% at n = 1024, tests/test_qr.py).
 - precision: rounding tau (in [1, 2)) to k bits is a relative error uniform on (-t, t),
   t = 2**-k: s_i of random sign with rms t / sqrt(3), the tau_scale estimate divided by
   sqrt(3). The rounding of v adds a reflector_noise-sized term, O(log n) not O(sqrt n), and is
@@ -50,9 +53,15 @@ L_jj^2 ~ chi^2_{n-j+1} / n, A_jj ~ 1, off-diagonal A_ij ~ N(0, 1/n), damping <= 
 Then ||A||_1 = 1 + sqrt(2n/pi) (expected column sums; the max over columns is left out).
 - upper_leak: entry (i, j), i < j, is +-t L_ji, so ||triu||_1 = t max_j sum_{i<j} |L_ji|
   = t sqrt(2n/pi) (the last row of L). Exact and linear in t; the dense model gives the norms.
-- l_noise: dL = t Z o L. Residual entry (i, j) is t sum_k (z_ik + z_jk) L_ik L_jk, of sd
-  t sqrt(2/n) off the diagonal (sum_k L_ik^2 L_jk^2 = 1/n), and 2 t L_11^2 ~ 2t on the first
-  diagonal entry: ||residual||_1 = 2t (1 + sqrt(n/pi)).
+- l_noise: dL = t Z o L. Residual entry (i, j) is t sum_{k <= min(i, j)} (z_ik + z_jk) L_ik L_jk.
+  Column 1 has one term: its diagonal is 2 t L_11^2 ~ 2t, and entry i > 1 is t (z_i1 + z_11)
+  A_i1, zero or 2 t |A_i1| with probability 1/2 each, so its column sum is t (2 + sqrt(2n/pi)).
+  A late column sums many terms of size 1/n: Gaussian entries of sd t sqrt(2/n)
+  (sum_k L_ik^2 L_jk^2 = 1/n), column sum 2 t sqrt(n/pi); its diagonal, of sd 2 t sqrt(3/n),
+  is left out. ||residual||_1 = t max(2 + sqrt(2n/pi), 2 sqrt(n/pi)), the late column from
+  n = 37 on. Also left out: the max over columns (raises the norm), and in the late column the
+  entries that one term dominates (small i, L_ii ~ 1), whose mean size is below the Gaussian's
+  by up to sqrt(2) (lowers it); net within 10% at n = 256, 512 (tests/test_cholesky.py).
 - precision: the same with z replaced by the rounding error, rms t sqrt(1 / (8 ln 2)).
 The float32 residual of the correct L (its rounding and the checker's float32 product) is
 left out of every model: it uses part of the tolerance, so measured / predicted < 1 by that.
@@ -98,14 +107,18 @@ def _dense_a1(n):  # ||A||_1 / A_jj of the dense Cholesky model
 
 
 def _dense_l_noise(n):  # ||L dL^T + dL L^T||_1 / (t ||A||_1) in the dense Cholesky model
-    return 2 * (1 + math.sqrt(n / math.pi)) / _dense_a1(n)
+    return max(2 + math.sqrt(2 * n / math.pi), 2 * math.sqrt(n / math.pi)) / _dense_a1(n)
+
+
+def _tau_scale(n):  # ||Q'^T Q' - I||_1 / t for tau -> (1 + t) tau
+    return 2 * math.sqrt(2 / math.pi) * (math.pi / 2 + 1) * math.sqrt(n)
 
 
 _SLOPE = {  # (adapter, defect) -> (tolerance factor, d||residual||_1 / dt in units of the scale)
     ("qr_v2", "r_noise"): (FACTOR_RTOL, lambda n: 1.0),
     ("qr_v2", "input_precision"): (FACTOR_RTOL, lambda n: ROUND_RMS),
-    ("qr_v2", "tau_scale"): (ORTH_RTOL, lambda n: 8 * math.sqrt(n / math.pi)),
-    ("qr_v2", "precision"): (ORTH_RTOL, lambda n: 8 * math.sqrt(n / math.pi) / math.sqrt(3)),
+    ("qr_v2", "tau_scale"): (ORTH_RTOL, _tau_scale),
+    ("qr_v2", "precision"): (ORTH_RTOL, lambda n: _tau_scale(n) / math.sqrt(3)),
     ("qr_v2", "reflector_noise"): (ORTH_RTOL,
                                    lambda n: 6 / math.sqrt(math.pi) * (math.log(n) + EULER_GAMMA)),
     ("cholesky", "upper_leak"): (TRI_RTOL, lambda n: (_dense_a1(n) - 1) / _dense_a1(n)),
