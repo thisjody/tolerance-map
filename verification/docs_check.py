@@ -1,4 +1,9 @@
-"""Recompute every number README.md states from the files in results/ and check the README says it.
+"""Recompute the numbers README.md states from the files in results/ and check the README says them.
+
+Covered: both tables as whole rows, the fractions and bit counts in the text, the status counts and
+which problem each status belongs to, the replay table and its row counts, that every result's .md names
+the code commit, and that no code changed after it. Not covered: prose that is not a number, the
+citations, and whether a map.csv was produced by the run its map.md describes.
 
 Run from the repo root of a fresh clone: `python verification/docs_check.py`. No torch needed.
 Exits non-zero and lists each mismatch.
@@ -47,28 +52,43 @@ def median_ratio(rel, defect, n):
                              if r["defect"] == defect and r["n"] == str(n) and r["ratio"])
 
 
-# Table 1: accepted up to.
-need(f"{median_mid('cholesky/map.csv', 'l_noise', 32):.2e}", "Cholesky l_noise n=32")
-need(f"{median_mid('cholesky/map.csv', 'l_noise', 1024):.2e}", "Cholesky l_noise n=1024")
-need(f"{median_mid('eigh/map.csv', 'vector_tilt', 32):.2e}", "eigh vector_tilt n=32")
-need(f"{median_mid('eigh_1024/map.csv', 'vector_tilt', 1024):.2e}", "eigh vector_tilt n=1024")
-for defect, n, bits in (("precision", 32, 16), ("precision", 1024, 13),
-                        ("input_precision", 32, 13), ("input_precision", 1024, 8)):
-    got = median_accepted_bits("qr_v2/map.csv", defect, n)
-    if got != bits:
-        bad.append(f"QR {defect} n={n}: README says {bits} bits kept, results give {got}")
-    need(f"{bits} bits kept", f"QR {defect} n={n}")
-for defect, n in (("precision", 32), ("precision", 1024), ("input_precision", 1024)):
-    need(f"{median_mid('qr_v2/map.csv', defect, n):.2e}", f"QR {defect} middle at n={n}")
+def median_accepted(rel, defect, n):
+    return statistics.median(float(r["accepted"]) for r in rows(rel)
+                             if r["defect"] == defect and r["n"] == str(n) and r["status"] == "threshold")
 
-# Table 2: measured / predicted on covered rows.
-for rel, defect, n in (("qr_v2/map.csv", "r_noise", 32), ("qr_v2/map.csv", "r_noise", 1024),
-                       ("qr_v2/map.csv", "tau_scale", 32), ("qr_v2/map.csv", "tau_scale", 1024),
-                       ("qr_v2/map.csv", "input_precision", 32), ("qr_v2/map.csv", "input_precision", 1024),
-                       ("cholesky/map.csv", "l_noise", 32), ("cholesky/map.csv", "l_noise", 1024),
-                       ("cholesky/map.csv", "upper_leak", 32), ("cholesky/map.csv", "upper_leak", 1024),
-                       ("eigh/map.csv", "vector_tilt", 32), ("eigh_1024/map.csv", "vector_tilt", 1024)):
-    need(f"| {median_ratio(rel, defect, n):.3g} |", f"ratio {rel} {defect} n={n}")
+
+def ratio_cell(rel, defect, n):
+    v = [float(r["ratio"]) for r in rows(rel) if r["defect"] == defect and r["n"] == str(n) and r["ratio"]]
+    return f"{statistics.median(v):.3g} [{min(v):.3g}, {max(v):.3g}] ({len(v)})", statistics.median(v)
+
+
+# Table 1: the largest defect accepted, as whole table rows (so a number in the wrong cell fails).
+need(f"| Cholesky | relative noise on the factor L | {median_accepted('cholesky/map.csv', 'l_noise', 32):.2e} | "
+     f"{median_accepted('cholesky/map.csv', 'l_noise', 1024):.2e} |", "Cholesky l_noise row")
+need(f"| eigh | a fraction of one eigenvector mixed into its neighbour | "
+     f"{median_accepted('eigh/map.csv', 'vector_tilt', 32):.2e} | "
+     f"{median_accepted('eigh_1024/map.csv', 'vector_tilt', 1024):.2e} |", "eigh vector_tilt row")
+need(f"| {median_accepted_bits('qr_v2/map.csv', 'precision', 32)} bits | "
+     f"{median_accepted_bits('qr_v2/map.csv', 'precision', 1024)} bits |\n| QR | a correct routine run on an "
+     f"input rounded to k bits | {median_accepted_bits('qr_v2/map.csv', 'input_precision', 32)} bits | "
+     f"{median_accepted_bits('qr_v2/map.csv', 'input_precision', 1024)} bits |", "the two QR rounding rows")
+need(f"read {median_accepted_bits('qr_v2_2048/map.csv', 'precision', 2048)} bits\nand "
+     f"{median_accepted_bits('qr_v2_2048/map.csv', 'input_precision', 2048)} bits", "QR at n = 2048")
+need(f"about one part in {round(1 / median_accepted('cholesky/map.csv', 'l_noise', 32), -3):,.0f}",
+     "Cholesky n=32 as a fraction")
+need(f"about one part in {round(1 / median_accepted('cholesky/map.csv', 'l_noise', 1024), -1):.0f}",
+     "Cholesky n=1024 as a fraction")
+
+# Table 2: every modelled (problem, defect) pair, as whole rows: median [min, max] (rows).
+medians = []
+for prob, small, big in (("QR", "qr_v2/map.csv", "qr_v2/map.csv"),
+                         ("Cholesky", "cholesky/map.csv", "cholesky/map.csv"),
+                         ("eigh", "eigh/map.csv", "eigh_1024/map.csv")):
+    for defect in dict.fromkeys(r["defect"] for r in rows(small)):
+        (c32, m32), (c1024, m1024) = ratio_cell(small, defect, 32), ratio_cell(big, defect, 1024)
+        medians += [m32, m1024]
+        need(f"| {prob} | {defect} | {c32} | {c1024} |", f"ratio row {prob} {defect}")
+need(f"Every median is between {min(medians):.3g} and {max(medians):.3g}", "range of the ratio medians")
 
 # Statuses.
 status = Counter()
@@ -77,6 +97,14 @@ for rel in ("qr_v2/map.csv", "cholesky/map.csv", "eigh/map.csv", "eigh_1024/map.
         status[(rel.split("/")[0].replace("_1024", ""), r["status"])] += 1
 no_effect = status[("qr_v2", "no-effect")] + status[("cholesky", "no-effect")]
 need(f"`no-effect`, {no_effect} rows", "no-effect total")
+big_qr = Counter(r["status"] for r in rows("qr_v2_2048/map.csv"))
+need(f"adds {big_qr['no-effect']} more of the first kind", "no-effect rows in the n = 2048 QR map")
+if set(big_qr) - {"threshold", "no-effect"}:
+    bad.append(f"n = 2048 QR map has statuses the README does not mention: {dict(big_qr)}")
+for (adapter, st_), n_ in status.items():
+    if (st_ == "always-pass" and adapter != "eigh") or (st_ == "non-monotone" and adapter != "cholesky") \
+            or (st_ == "no-effect" and adapter == "eigh"):
+        bad.append(f"status {st_} appears for {adapter} ({n_} rows); the README says otherwise")
 need(f"QR, {status[('qr_v2', 'no-effect')]} rows", "QR no-effect")
 need(f"Cholesky, {status[('cholesky', 'no-effect')]} rows", "Cholesky no-effect")
 need(f"`always-pass`, {status[('eigh', 'always-pass')]} rows", "always-pass total")
@@ -98,6 +126,10 @@ need(f"all {sum(r['n'] == '32' for r in match)} rows reproduce", "n=32 exact row
 differ = [r for r in rep if float(r["rel_diff"]) > 1e-9]
 need(f"the other {len(differ)} rows differ", "rows that differ")
 need(f"{sum(r['case'] == 'upper' for r in differ)} of them are upper-triangular", "upper rows that differ")
+need(f"the {sum(r['case'] == 'upper' and r['n'] == '32' for r in match)} upper-triangular rows at\nn = 32 match",
+     "upper rows that match at n = 32")
+skipped = sum(r["status"] != "replayed" for r in rows("replay_t4/replay.csv"))
+need({4: "The four rows skipped"}.get(skipped, f"The {skipped} rows skipped"), "skipped rows")
 flips = sum(r["verdict_agrees"] != "True" for r in rep)
 need({9: "Nine"}.get(flips, str(flips)) + " verdicts at", "verdict flips")
 if {r["n"] for r in rep if r["verdict_agrees"] != "True"} != {"2048"}:

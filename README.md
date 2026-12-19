@@ -10,55 +10,77 @@ size, the largest defect the checker still accepts.
 It is run here on the three linear-algebra checkers of the 2026 GPU MODE kernel competitions: batched
 QR, Cholesky and symmetric eigendecomposition.
 
-This is a measurement of what each checker admits. It is not a bug report. The organizers chose these
-tolerances on purpose, and say so: reduced-precision arithmetic inside a kernel "is legitimately admitted
-by these tolerances" (reference-kernels issue #148). The map shows how much room that leaves at each size.
-No entry and no entrant is examined or named.
+This is a measurement of what each checker admits. It is not a bug report. The tolerances are a design
+choice, stated in the organizers' own files: the eigh checker's gates are "intentionally broad,
+dimension-scaled", to "admit reasonable approximate or low-bit internal strategies"
+(`eigh_py/reference.py`), and the QR task allows low-bit work inside a kernel while "the target tolerance
+is still FP32 accuracy" (`qr_v2/task.yml`). A contributor's review in their tracker reads the QR
+tolerances the same way (issue #148). The map shows how much room those gates leave at each size. No
+entry and no entrant is examined or named.
 
 ## What it found
 
-All numbers below are from the files in `results/`, each of which names the commit that produced it.
+All numbers below are from the files in `results/`, each of which names the commit that produced it. The
+maps were run on a CPU: the organizers' generator then draws the same matrix families as the competition
+but not its exact matrices, in batches of 4 (2 at n = 1024), with one or two seeds per setting.
 
 **The room grows with the matrix size, as the tolerances say it should.** Every tolerance is a constant
-times n times float32's rounding unit, so the Cholesky checker, which rejects noise on the factor above
-about one part in 20,000 for a 32 x 32 matrix, accepts it up to about one part in 570 for 1024 x 1024.
-Median over every matrix family tested:
-
-| problem | defect | accepted up to, n = 32 | n = 1024 |
-|---|---|---|---|
-| Cholesky | relative noise on the factor L | 4.89e-05 | 1.75e-03 |
-| eigh | a fraction of one eigenvector mixed into its neighbour | 3.81e-04 | 1.22e-02 |
-| QR | the output `(H, tau)` rounded to k significant bits | 16 bits kept | 13 bits kept |
-| QR | a correct routine run on an input rounded to k bits | 13 bits kept | 8 bits kept |
-
-(Sources: `results/cholesky/map.md`, `results/eigh/map.md`, `results/eigh_1024/map.md`,
-`results/qr_v2/map.md`. For the two rounding rows the map gives the middle of the last accepted and first
-rejected dial values: 2.16e-05 and 1.73e-04 for the output, 1.73e-04 and 5.52e-03 for the input.)
-
-The last row is the control an earlier audit used: bfloat16 keeps 8 significant bits. At n = 1024 the
-median case accepts it.
-
-**Where a formula can be derived from the tolerance, the measurement follows it.** `predict.py` derives a
-threshold for each defect from the checker's own tolerances, states its assumptions, and names the inputs
-the model covers. Nothing is fitted. On the covered inputs, measured divided by predicted:
+times n times float32's machine epsilon, so the Cholesky checker, which still accepts noise on the factor
+at about one part in 21,000 for a 32 x 32 matrix, accepts it at about one part in 580 for 1024 x 1024.
+The largest defect accepted, median over every matrix family tested:
 
 | problem | defect | n = 32 | n = 1024 |
 |---|---|---|---|
-| QR | noise on R | 1.11 | 1.02 |
-| QR | tau scaled by (1 + t) | 0.752 | 0.908 |
-| QR | input rounded to k bits | 0.961 | 0.961 |
-| Cholesky | noise on L | 0.757 | 0.999 |
-| Cholesky | noise above the diagonal | 1.18 | 1.09 |
-| eigh | eigenvector mixed into its neighbour | 0.998 | 0.998 |
+| Cholesky | relative noise on the factor L | 4.81e-05 | 1.72e-03 |
+| eigh | a fraction of one eigenvector mixed into its neighbour | 3.77e-04 | 1.20e-02 |
+| QR | the output `(H, tau)` rounded to k significant bits | 16 bits | 13 bits |
+| QR | a correct routine run on an input rounded to k bits | 13 bits | 8 bits |
 
-The predictions cover dense, well-conditioned inputs (each map's header lists exactly which). For the
-other matrix families the map gives the measurement alone.
+(Sources: `results/cholesky/map.csv`, `results/eigh/map.csv`, `results/eigh_1024/map.csv`,
+`results/qr_v2/map.csv`, column `accepted`. The first rejected value is one search step above: at most
+4.4% for the two noise rows, one bit fewer for the two rounding rows.)
+
+The last row is the kind of control an earlier audit used: bfloat16 keeps 8 significant bits. At n = 1024
+the median case accepts it. At n = 2048 (`results/qr_v2_2048/`, batch 1) the same two rows read 12 bits
+and 7 bits.
+
+**Where a formula can be derived from the tolerance, the measurement follows it within a factor of two
+in the median, and not always row by row.** `predict.py` derives a threshold for each defect from the
+checker's own tolerances, states its assumptions, and names the inputs the model covers. Nothing is
+fitted. Measured divided by predicted on the covered inputs, as median [min, max] (rows):
+
+| problem | defect | n = 32 | n = 1024 |
+|---|---|---|---|
+| QR | precision | 0.758 [0.758, 0.758] (6) | 1.07 [1.07, 1.07] (6) |
+| QR | r_noise | 1.11 [1.11, 1.11] (2) | 1.02 [1.02, 1.02] (2) |
+| QR | tau_scale | 0.752 [0.739, 0.764] (6) | 0.908 [0.908, 0.908] (6) |
+| QR | reflector_noise | 1.19 [0.941, 1.44] (6) | 1.2 [1.17, 1.24] (6) |
+| QR | input_precision | 0.961 [0.961, 0.961] (6) | 0.961 [0.961, 0.961] (6) |
+| Cholesky | precision | 0.568 [0.568, 0.568] (8) | 0.654 [0.654, 0.654] (8) |
+| Cholesky | l_noise | 0.757 [0.737, 0.812] (8) | 0.999 [0.977, 1.05] (8) |
+| Cholesky | upper_leak | 1.18 [1.13, 1.28] (8) | 1.09 [1.07, 1.13] (8) |
+| Cholesky | input_precision | 0.816 [0.816, 0.816] (7) | 0.51 [0.0255, 0.816] (8) |
+| eigh | precision | 0.613 [0.613, 0.613] (2) | 0.867 [0.867, 0.867] (1) |
+| eigh | value_noise | 1.19 [1.15, 1.24] (2) | 0.62 [0.62, 0.62] (1) |
+| eigh | vector_noise | 0.796 [0.796, 0.796] (2) | 0.947 [0.947, 0.947] (1) |
+| eigh | vector_tilt | 0.998 [0.998, 0.998] (66) | 0.998 [0.998, 0.998] (22) |
+| eigh | order_swap | 1.43 [1.02, 44.2] (54) | 1.15 [0.998, 162] (12) |
+| eigh | input_precision | 0.769 [0.769, 0.769] (2) | 0.769 [0.769, 0.769] (1) |
+
+Every median is between 0.51 and 1.43. Two rows need reading with care. For Cholesky `input_precision`
+the model covers dense inputs at every conditioning setting, and at n = 1024 the worst covered row is at
+0.0255 of the prediction: rounding a poorly conditioned input can make it indefinite long before the
+residual model says the checker should object. For eigh `order_swap` the prediction is a lower bound, so
+its ratio runs high by design. The rows counted are those that produced a threshold. Which inputs each
+model covers is listed in each map's header: dense inputs only, and for some defects one conditioning
+setting only. For every other matrix family the map gives the measurement alone.
 
 **Three things the search reports as what they are, not as a number:**
 
 - `no-effect`, 160 rows: the defect cannot change that output. QR, 120 rows: for a triangular or diagonal
   input the Householder reflectors are zero, so scaling or noise on them does nothing. Cholesky, 40 rows:
-  the factor of a diagonal matrix has nothing below the diagonal to mirror above it.
+  the factor of a diagonal matrix has nothing below the diagonal to mirror above it. (The n = 2048 QR map
+  adds 24 more of the first kind.)
 - `always-pass`, 50 rows, all one eigh defect: swapping two neighbouring eigenpairs cannot be seen by the
   ordering test when their eigenvalues are equal or closer than its tolerance, at any setting of the dial.
 - `non-monotone`, 1 row (Cholesky, n = 32): rounding the input to 14 bits makes one nearly singular
@@ -86,8 +108,11 @@ Run on one NVIDIA T4 with the audit's torch build (`results/replay_t4/replay.md`
 
 Read this table with care. **It is an exact replay only at n = 32.** There, all 150 rows reproduce the
 record's residual to every digit. From n = 176 up, only the `diagonal` family matches (its residual does
-not depend on the random draws); the other 810 rows differ, and 90 of them are upper-triangular inputs,
-for which a different residual can only mean a different input. The organizers' generator draws on the
+not depend on the random draws); the other 810 rows differ, and 90 of them are upper-triangular inputs.
+A QR routine that leaves a triangular input unreflected, as LAPACK's does, gives such an input a residual
+that depends on the input alone, so those rows point to different inputs; the 15 upper-triangular rows at
+n = 32 match the record exactly. That the GPU routine behaves this way at larger n is assumed, not
+checked. The organizers' generator draws on the
 GPU, and a T4 does not produce the B200's draws. So above n = 32 the table compares the same families,
 checker, control and torch build on different matrices. The counts agree to within one. Nine verdicts at
 n = 2048 differ row by row; those are different draws near the tolerance. The record's own README says a
@@ -122,10 +147,11 @@ uv run python -m checker_map map --adapter cholesky --cases dense --sizes 32 176
 ```
 
 Each checker file is loaded only if its sha256 matches `pins.toml`, and nothing else from the checkout is
-executed. Their code is under the June 9 Researcher Reciprocity License; none of it is copied here.
+executed. Their code is under the June 9 Researcher Reciprocity License. No file of theirs is copied here;
+the adapters name their checkers' messages, case names and tolerance constants.
 
-`python -m checker_map replay` needs the audit record's `qr/sweep.csv` and, to draw the recorded inputs,
-a GPU. `vertex/` holds the container and job used for the T4 run.
+`python -m checker_map replay` needs the audit record's `qr/sweep.csv` and a CUDA GPU. Any CUDA GPU draws
+the recorded inputs at n = 32; above that, as far as this work can tell, only the audit's model does. `vertex/` holds the container and job used for the T4 run.
 
 ## Layout
 

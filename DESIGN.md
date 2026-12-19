@@ -6,21 +6,22 @@ Working name. Private until its gate passes.
 
 A competition checker accepts an answer when a computed error is under a tolerance. checker-map measures
 how wrong an answer can be before the checker rejects it, and reports that as a map: for each problem,
-matrix family and size, the smallest planted defect the checker still accepts.
+matrix family and size, the largest planted defect the checker still accepts.
 
 It is a measurement of what a checker admits. It is not a bug report: GPU MODE's tolerances are deliberate
 (reference-kernels issue #148: reduced-precision inner math "is legitimately admitted by these tolerances").
 
 ## Prior work (cite, never claim the method)
 
-- Fountoulakis, Mahoney et al., arXiv 2611.21570, and its record repo
+- Fountoulakis, Melnichenko et al. (nine authors), arXiv 2611.21570, and its record repo
   the-numerical-proving-ground/gpumode-kernel-audit-2026: one degraded control per problem
-  (vendor routine on reduced-precision INPUT), 1,054 QR evaluations. The search code is not released.
+  (vendor routine on reduced-precision INPUT), 1,054 QR evaluations. The record ships its replay and
+  build scripts; the software that searched for failing inputs is not in it.
 - "Measuring the Checker", arXiv 2609.22220: checker scoring by planted faults, the "tolerance blind band",
   for allclose-style checkers on ML operators.
 - Demmel et al., "How to grade the accuracy of the BLAS", arXiv 2609.12307: tests built to resist gaming.
 
-What is new here is narrow: residual-based linear-algebra checkers, defects planted in the OUTPUT on a
+What differs here is narrow: residual-based linear-algebra checkers, defects planted in the OUTPUT on a
 dial, and the per-size acceptance threshold.
 
 ## Parts (each replaceable without touching the others)
