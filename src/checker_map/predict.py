@@ -1,4 +1,4 @@
-"""Closed-form thresholds from each checker's two tolerances, to first order in t.
+"""Closed-form thresholds from each checker's tolerances, to first order in t.
 
 The qr_v2 checker rejects when ||triu(H) - Q^T A||_1 > 20 n eps32 ||A||_1 (factor test)
 or ||Q^T Q - I||_1 > 100 n eps32 (orthogonality test), eps32 = 2**-23. Both are MATRIX
@@ -50,6 +50,28 @@ Then ||A||_1 = 1 + sqrt(2n/pi) (expected column sums; the max over columns is le
 - precision: the same with z replaced by the rounding error, rms t sqrt(1 / (8 ln 2)).
 The float32 residual of the correct L (its rounding and the checker's float32 product) is
 left out of every model: it uses part of the tolerance, so measured / predicted < 1 by that.
+
+The eigh checker (adapters/eigh.py) has four tolerances: sort 100, eigen 200, orth 100 and
+recon 400, each times n eps32. Recon is never the first to reject a defect here. Dense model, the
+organizers' "dense" case at cond 0: A = (X + X^T) / 2, X Gaussian, so off-diagonal entries are
+N(0, 1/2), ||A||_1 = n / sqrt(pi), |w|max = sqrt(2n) (semicircle edge), and the entries of Q are N(0, 1/n),
+so ||q_j||_1 = sqrt(2n / pi).
+- vector_tilt (orth): Q^T Q - I is t at (k, k+1) and (k+1, k) and t^2 at (k+1, k+1), so
+  ||.||_1 = t + t^2. Exact for any input; t^2 is left out.
+- order_swap (sort): a swapped pair of gap g fails iff g > 100 n eps32 scale, and pairs of gap
+  under t scale are swapped. The threshold is the smallest pair gap above the tolerance, so
+  100 n eps32 is a LOWER bound, reached only where such a gap exists (ratio >= 1).
+- value_noise (eigen): the residual's column j is t z_j w_j q_j, so ||.||_1 = t |w|max ||q||_1
+  = 2 n t / sqrt(pi), which is 2 t ||A||_1.
+- vector_noise (orth): entry (i, j) of Q^T dQ + dQ^T Q is t sum_k q_ki q_kj (z_ki + z_kj), with
+  sd t sqrt(2 / n). The column sum is n sqrt(2/pi) t sqrt(2/n) = 2 t sqrt(n / pi). Its eigen
+  residual is about sqrt(5) t ||A||_1, which is larger than the orth threshold for every n.
+- precision (orth): vector_noise with z replaced by the rounding error, of rms ROUND_RMS t. Rounding
+  w is a value_noise of the same rms, whose threshold is larger.
+- input_precision (eigen): Q', w' are exact for A + dA, so A Q' - Q' diag(w') = -dA Q'. Its
+  entries have sd ROUND_RMS t / sqrt(2), so ||.||_1 = n ROUND_RMS t / sqrt(pi) = ROUND_RMS t ||A||_1.
+  The recon residual is ||dA||_1 = ROUND_MEAN t ||A||_1 against a tolerance twice as large.
+The maxima over columns and over the batch are left out, as above.
 The measured / predicted ratio is what these first-order models leave out.
 """
 import math
@@ -57,6 +79,7 @@ import math
 EPS32 = 2.0**-23
 FACTOR_RTOL, ORTH_RTOL = 20.0, 100.0
 TRI_RTOL, RECON_RTOL = 8.0, 20.0
+SORT_RTOL, EIGEN_RTOL, EIGH_ORTH_RTOL = 100.0, 200.0, 100.0
 EULER_GAMMA = 0.5772156649015329
 # Rounding to k significand bits, t = 2**-k, mantissa log-uniform on [1, 2): the relative
 # error is t U / M, U uniform on (-1, 1). Its rms is t sqrt(E[1/M^2] / 3) = t sqrt(1 / (8 ln 2)),
@@ -83,6 +106,12 @@ _SLOPE = {  # (adapter, defect) -> (tolerance factor, d||residual||_1 / dt in un
     ("cholesky", "l_noise"): (RECON_RTOL, _dense_l_noise),
     ("cholesky", "precision"): (RECON_RTOL, lambda n: ROUND_RMS * _dense_l_noise(n)),
     ("cholesky", "input_precision"): (RECON_RTOL, lambda n: ROUND_MEAN),
+    ("eigh", "vector_tilt"): (EIGH_ORTH_RTOL, lambda n: 1.0),
+    ("eigh", "order_swap"): (SORT_RTOL, lambda n: 1.0),
+    ("eigh", "value_noise"): (EIGEN_RTOL, lambda n: 2.0),
+    ("eigh", "vector_noise"): (EIGH_ORTH_RTOL, lambda n: 2 * math.sqrt(n / math.pi)),
+    ("eigh", "precision"): (EIGH_ORTH_RTOL, lambda n: ROUND_RMS * 2 * math.sqrt(n / math.pi)),
+    ("eigh", "input_precision"): (EIGEN_RTOL, lambda n: ROUND_RMS),
 }
 
 

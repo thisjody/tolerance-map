@@ -10,7 +10,7 @@ from typing import Callable
 
 import torch
 
-from checker_map.adapters import cholesky, qr_v2
+from checker_map.adapters import cholesky, eigh, qr_v2
 
 PRECISION_DIAL = tuple(2.0**-k for k in range(23, 0, -1))  # increasing t, 23..1 bits
 
@@ -54,7 +54,7 @@ def _ones(x: torch.Tensor) -> torch.Tensor:
 
 
 def precision(inp, out, t, seed):
-    """Round every tensor of the output: (H, tau) for QR, L for Cholesky."""
+    """Round every tensor of the output: (H, tau) for QR, L for Cholesky, (Q, w) for eigh."""
     if t == 0:
         return out
     if isinstance(out, tuple):
@@ -104,6 +104,49 @@ def upper_leak(inp, out, t, seed):
     return (out.double() + (t * z * out.double().mT).triu(1)).float()
 
 
+# eigh: the output is (Q, w), eigenvectors as columns, eigenvalues ascending.
+def value_noise(inp, out, t, seed):
+    if t == 0:
+        return out
+    q, w = out
+    return q, _relative_noise(w, t, seed, 1)
+
+
+def vector_noise(inp, out, t, seed):
+    if t == 0:
+        return out
+    q, w = out
+    return _relative_noise(q, t, seed, 1), w
+
+
+def vector_tilt(inp, out, t, seed):
+    """q_{k+1} += t q_k for the closest pair (k, k+1) of each matrix: Q^T Q - I gets t at
+    (k, k+1) and (k+1, k) and t^2 at (k+1, k+1); the eigen residual is t |w_{k+1} - w_k| q_k."""
+    if t == 0:
+        return out
+    q, w = out
+    k = w.diff().argmin(-1)
+    b = torch.arange(q.shape[0])
+    q = q.double()
+    q[b, :, k + 1] += t * q[b, :, k]
+    return q.float(), w
+
+
+def order_swap(inp, out, t, seed):
+    """Swap eigenpairs (2i, 2i+1) whose gap is under t max(|w|max, 1), the checker's sort scale.
+    Q and w are permuted together, so only the order test can see it."""
+    if t == 0:
+        return out
+    q, w = out
+    m = w.shape[-1] // 2 * 2
+    scale = w.abs().amax(-1, keepdim=True).clamp_min(1.0)
+    swap = (w[..., 1:m:2] - w[..., 0:m:2] < t * scale).long()
+    perm = torch.arange(w.shape[-1]).expand(w.shape).clone()
+    perm[..., 0:m:2] += swap
+    perm[..., 1:m:2] -= swap
+    return q.gather(-1, perm.unsqueeze(-2).expand(q.shape)), w.gather(-1, perm)
+
+
 F, O = qr_v2.FACTOR_MSG, qr_v2.ORTH_MSG
 QR_DEFECTS = {d.name: d for d in (
     Defect("precision", "discrete", (O,), precision),
@@ -119,4 +162,13 @@ CHOLESKY_DEFECTS = {d.name: d for d in (
     Defect("upper_leak", "continuous", (TRI,), upper_leak),
     Defect("input_precision", "discrete", (RECON,), input_precision(cholesky)),
 )}
-DEFECTS = {"qr_v2": QR_DEFECTS, "cholesky": CHOLESKY_DEFECTS}
+EIGEN, EORTH, SORT = eigh.EIGEN_MSG, eigh.ORTH_MSG, eigh.SORT_MSG
+EIGH_DEFECTS = {d.name: d for d in (
+    Defect("precision", "discrete", (EORTH,), precision),
+    Defect("value_noise", "continuous", (EIGEN,), value_noise),
+    Defect("vector_noise", "continuous", (EORTH,), vector_noise),
+    Defect("vector_tilt", "continuous", (EORTH,), vector_tilt),
+    Defect("order_swap", "continuous", (SORT,), order_swap),
+    Defect("input_precision", "discrete", (EIGEN,), input_precision(eigh)),
+)}
+DEFECTS = {"qr_v2": QR_DEFECTS, "cholesky": CHOLESKY_DEFECTS, "eigh": EIGH_DEFECTS}

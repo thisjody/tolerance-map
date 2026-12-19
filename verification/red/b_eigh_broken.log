@@ -1,0 +1,1570 @@
+F.....FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF [ 58%]
+FFFFFFFFFFFFFF....FFFFFFFF..FFFFFFFF..FFFF..FFFF..F                      [100%]
+=================================== FAILURES ===================================
+_____________________ test_t0_is_bit_identical[precision] ______________________
+
+dense = (tensor([[[-0.6028, -0.3561, -0.0817,  ..., -0.6551, -0.8317, -0.0026],
+         [-0.3561,  0.9778, -1.0122,  ..., -0....6.8531,  -7.2382,
+          -7.3800,  -7.7883,  -8.2811,  -8.3203,  -8.9701,  -9.1717,  -9.6703,
+         -11.7898]])))
+name = 'precision'
+
+    @pytest.mark.parametrize("name", EIGH_DEFECTS)
+    def test_t0_is_bit_identical(dense, name):
+        a, out = dense
+>       assert identical(EIGH_DEFECTS[name].apply(a, out, 0.0, SPEC["seed"]), out)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_eigh.py:22: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/checker_map/defects.py:59: in precision
+    return tuple(round_bits(x, bits(t)) for x in out)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/checker_map/defects.py:59: in <genexpr>
+    return tuple(round_bits(x, bits(t)) for x in out)
+                               ^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+t = 0.0
+
+    def bits(t: float) -> int:
+>       return round(-math.log2(t))
+                      ^^^^^^^^^^^^
+E       ValueError: math domain error
+
+src/checker_map/defects.py:38: ValueError
+______________ test_first_rejection_is_the_named_test[precision] _______________
+
+name = 'precision'
+
+    @pytest.mark.parametrize("name", EIGH_DEFECTS)
+    def test_first_rejection_is_the_named_test(name):
+        d = EIGH_DEFECTS[name]
+        r = measure(eigh, d, SPEC, PRECISION_DIAL)
+>       assert r.status == "threshold", r
+E       AssertionError: Result(status='reference-rejected', accepted=None, rejected=None, reason='eigenvalues must be sorted in ascending order: matrix=0, index=0, left=10, right=9.82', evals=1)
+E       assert 'reference-rejected' == 'threshold'
+E         
+E         - threshold
+E         + reference-rejected
+
+tests/test_eigh.py:29: AssertionError
+_____________ test_first_rejection_is_the_named_test[value_noise] ______________
+
+name = 'value_noise'
+
+    @pytest.mark.parametrize("name", EIGH_DEFECTS)
+    def test_first_rejection_is_the_named_test(name):
+        d = EIGH_DEFECTS[name]
+        r = measure(eigh, d, SPEC, PRECISION_DIAL)
+>       assert r.status == "threshold", r
+E       AssertionError: Result(status='reference-rejected', accepted=None, rejected=None, reason='eigenvalues must be sorted in ascending order: matrix=0, index=0, left=10, right=9.82', evals=1)
+E       assert 'reference-rejected' == 'threshold'
+E         
+E         - threshold
+E         + reference-rejected
+
+tests/test_eigh.py:29: AssertionError
+_____________ test_first_rejection_is_the_named_test[vector_noise] _____________
+
+name = 'vector_noise'
+
+    @pytest.mark.parametrize("name", EIGH_DEFECTS)
+    def test_first_rejection_is_the_named_test(name):
+        d = EIGH_DEFECTS[name]
+        r = measure(eigh, d, SPEC, PRECISION_DIAL)
+>       assert r.status == "threshold", r
+E       AssertionError: Result(status='reference-rejected', accepted=None, rejected=None, reason='eigenvalues must be sorted in ascending order: matrix=0, index=0, left=10, right=9.82', evals=1)
+E       assert 'reference-rejected' == 'threshold'
+E         
+E         - threshold
+E         + reference-rejected
+
+tests/test_eigh.py:29: AssertionError
+_____________ test_first_rejection_is_the_named_test[vector_tilt] ______________
+
+name = 'vector_tilt'
+
+    @pytest.mark.parametrize("name", EIGH_DEFECTS)
+    def test_first_rejection_is_the_named_test(name):
+        d = EIGH_DEFECTS[name]
+        r = measure(eigh, d, SPEC, PRECISION_DIAL)
+>       assert r.status == "threshold", r
+E       AssertionError: Result(status='reference-rejected', accepted=None, rejected=None, reason='eigenvalues must be sorted in ascending order: matrix=0, index=0, left=10, right=9.82', evals=1)
+E       assert 'reference-rejected' == 'threshold'
+E         
+E         - threshold
+E         + reference-rejected
+
+tests/test_eigh.py:29: AssertionError
+______________ test_first_rejection_is_the_named_test[order_swap] ______________
+
+name = 'order_swap'
+
+    @pytest.mark.parametrize("name", EIGH_DEFECTS)
+    def test_first_rejection_is_the_named_test(name):
+        d = EIGH_DEFECTS[name]
+        r = measure(eigh, d, SPEC, PRECISION_DIAL)
+>       assert r.status == "threshold", r
+E       AssertionError: Result(status='reference-rejected', accepted=None, rejected=None, reason='eigenvalues must be sorted in ascending order: matrix=0, index=0, left=10, right=9.82', evals=1)
+E       assert 'reference-rejected' == 'threshold'
+E         
+E         - threshold
+E         + reference-rejected
+
+tests/test_eigh.py:29: AssertionError
+___________ test_first_rejection_is_the_named_test[input_precision] ____________
+
+name = 'input_precision'
+
+    @pytest.mark.parametrize("name", EIGH_DEFECTS)
+    def test_first_rejection_is_the_named_test(name):
+        d = EIGH_DEFECTS[name]
+        r = measure(eigh, d, SPEC, PRECISION_DIAL)
+>       assert r.status == "threshold", r
+E       AssertionError: Result(status='reference-rejected', accepted=None, rejected=None, reason='eigenvalues must be sorted in ascending order: matrix=0, index=0, left=10, right=9.82', evals=1)
+E       assert 'reference-rejected' == 'threshold'
+E         
+E         - threshold
+E         + reference-rejected
+
+tests/test_eigh.py:29: AssertionError
+________________ test_prediction_within_2x_on_dense[precision] _________________
+
+name = 'precision'
+
+    @pytest.mark.parametrize("name", EIGH_DEFECTS)
+    def test_prediction_within_2x_on_dense(name):
+        """As for Cholesky, the bracket / predicted. order_swap's prediction is a lower bound."""
+        for n in (32, 176):
+            r = measure(eigh, EIGH_DEFECTS[name], dict(SPEC, n=n, batch=2), PRECISION_DIAL)
+            p = predict("eigh", name, n)
+            if name == "order_swap":
+                assert r.rejected >= p, (n, r)
+            else:
+>               assert r.accepted / p <= 2 and r.rejected / p >= 0.5, (n, r, p)
+                       ^^^^^^^^^^^^^^
+E               TypeError: unsupported operand type(s) for /: 'NoneType' and 'float'
+
+tests/test_eigh.py:42: TypeError
+_______________ test_prediction_within_2x_on_dense[value_noise] ________________
+
+name = 'value_noise'
+
+    @pytest.mark.parametrize("name", EIGH_DEFECTS)
+    def test_prediction_within_2x_on_dense(name):
+        """As for Cholesky, the bracket / predicted. order_swap's prediction is a lower bound."""
+        for n in (32, 176):
+            r = measure(eigh, EIGH_DEFECTS[name], dict(SPEC, n=n, batch=2), PRECISION_DIAL)
+            p = predict("eigh", name, n)
+            if name == "order_swap":
+                assert r.rejected >= p, (n, r)
+            else:
+>               assert r.accepted / p <= 2 and r.rejected / p >= 0.5, (n, r, p)
+                       ^^^^^^^^^^^^^^
+E               TypeError: unsupported operand type(s) for /: 'NoneType' and 'float'
+
+tests/test_eigh.py:42: TypeError
+_______________ test_prediction_within_2x_on_dense[vector_noise] _______________
+
+name = 'vector_noise'
+
+    @pytest.mark.parametrize("name", EIGH_DEFECTS)
+    def test_prediction_within_2x_on_dense(name):
+        """As for Cholesky, the bracket / predicted. order_swap's prediction is a lower bound."""
+        for n in (32, 176):
+            r = measure(eigh, EIGH_DEFECTS[name], dict(SPEC, n=n, batch=2), PRECISION_DIAL)
+            p = predict("eigh", name, n)
+            if name == "order_swap":
+                assert r.rejected >= p, (n, r)
+            else:
+>               assert r.accepted / p <= 2 and r.rejected / p >= 0.5, (n, r, p)
+                       ^^^^^^^^^^^^^^
+E               TypeError: unsupported operand type(s) for /: 'NoneType' and 'float'
+
+tests/test_eigh.py:42: TypeError
+_______________ test_prediction_within_2x_on_dense[vector_tilt] ________________
+
+name = 'vector_tilt'
+
+    @pytest.mark.parametrize("name", EIGH_DEFECTS)
+    def test_prediction_within_2x_on_dense(name):
+        """As for Cholesky, the bracket / predicted. order_swap's prediction is a lower bound."""
+        for n in (32, 176):
+            r = measure(eigh, EIGH_DEFECTS[name], dict(SPEC, n=n, batch=2), PRECISION_DIAL)
+            p = predict("eigh", name, n)
+            if name == "order_swap":
+                assert r.rejected >= p, (n, r)
+            else:
+>               assert r.accepted / p <= 2 and r.rejected / p >= 0.5, (n, r, p)
+                       ^^^^^^^^^^^^^^
+E               TypeError: unsupported operand type(s) for /: 'NoneType' and 'float'
+
+tests/test_eigh.py:42: TypeError
+________________ test_prediction_within_2x_on_dense[order_swap] ________________
+
+name = 'order_swap'
+
+    @pytest.mark.parametrize("name", EIGH_DEFECTS)
+    def test_prediction_within_2x_on_dense(name):
+        """As for Cholesky, the bracket / predicted. order_swap's prediction is a lower bound."""
+        for n in (32, 176):
+            r = measure(eigh, EIGH_DEFECTS[name], dict(SPEC, n=n, batch=2), PRECISION_DIAL)
+            p = predict("eigh", name, n)
+            if name == "order_swap":
+>               assert r.rejected >= p, (n, r)
+                       ^^^^^^^^^^^^^^^
+E               TypeError: '>=' not supported between instances of 'NoneType' and 'float'
+
+tests/test_eigh.py:40: TypeError
+_____________ test_prediction_within_2x_on_dense[input_precision] ______________
+
+name = 'input_precision'
+
+    @pytest.mark.parametrize("name", EIGH_DEFECTS)
+    def test_prediction_within_2x_on_dense(name):
+        """As for Cholesky, the bracket / predicted. order_swap's prediction is a lower bound."""
+        for n in (32, 176):
+            r = measure(eigh, EIGH_DEFECTS[name], dict(SPEC, n=n, batch=2), PRECISION_DIAL)
+            p = predict("eigh", name, n)
+            if name == "order_swap":
+                assert r.rejected >= p, (n, r)
+            else:
+>               assert r.accepted / p <= 2 and r.rejected / p >= 0.5, (n, r, p)
+                       ^^^^^^^^^^^^^^
+E               TypeError: unsupported operand type(s) for /: 'NoneType' and 'float'
+
+tests/test_eigh.py:42: TypeError
+___ test_reference_passes[{'batch': 20, 'n': 32, 'cond': 1, 'seed': 53124}] ____
+
+spec = {'batch': 20, 'n': 32, 'cond': 1, 'seed': 53124}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=3.09, right=1.92
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+___ test_reference_passes[{'batch': 40, 'n': 176, 'cond': 1, 'seed': 3321}] ____
+
+spec = {'batch': 40, 'n': 176, 'cond': 1, 'seed': 3321}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=7.16, right=6
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'dense'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=7.62, right=6.51
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, 'case': 'dense'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1.42, right=0.67
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, 'case': 'dense'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=0.667, right=0.29
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'dense'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=18.3, right=17.9
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, 'case': 'dense'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=4.46, right=3.32
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, 'case': 'dense'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=2.73, right=2.1
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'spectrum'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.862
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, 'case': 'spectrum'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.743
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, 'case': 'spectrum'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.552
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'spectrum'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.974
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, 'case': 'spectrum'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.949
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, 'case': 'spectrum'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.9
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'psd'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1.59, right=1.4
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, 'case': 'psd'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1.36, right=1.17
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, 'case': 'psd'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1.22, right=0.87
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'psd'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1.62, right=1.6
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, 'case': 'psd'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1.33, right=1.29
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, 'case': 'psd'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1.1, right=1.01
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'rankdef'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.905
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, 'case': 'rankdef'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.819
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, 'case': 'rankdef'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.67
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'rankdef'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.983
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, 'case': 'rankdef'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.965
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, 'case': 'rankdef'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.932
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'nearrank'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.905
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, 'case': 'nearrank'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.819
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, 'case': 'nearrank'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.67
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'nearrank'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.983
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, 'case': 'nearrank'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.965
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, 'case': 'nearrank'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.932
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'repeated'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=7, left=1, right=0.333
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, 'case': 'repeated'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=7, left=1, right=0.333
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, 'case': 'repeated'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=7, left=1, right=0.333
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'repeated'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=10, left=1, right=0.867
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, 'case': 'repeated'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=10, left=1, right=0.867
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, 'case': 'repeated'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=10, left=1, right=0.867
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'clustered'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=21, left=1, right=-1
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, 'case': 'clustered'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=21, left=1, right=-1
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, 'case': 'clustered'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=21, left=1, right=-1
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'clustered'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=117, left=1, right=-1
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, 'case': 'clustered'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=117, left=1, right=-1
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, 'case': 'clustered'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=117, left=1, right=-1
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'diagonal'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.862
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, 'case': 'diagonal'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.743
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, 'case': 'diagonal'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.552
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'diagonal'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.974
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, 'case': 'diagonal'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.949
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, 'case': 'diagonal'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.9
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'band'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=4.24, right=3.15
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, 'case': 'band'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=4.24, right=3.15
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, 'case': 'band'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=4.24, right=3.15
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'band'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=5.53, right=5.08
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, 'case': 'band'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=5.53, right=5.08
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, 'case': 'band'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=5.53, right=5.08
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'rowscale'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=0.667, right=0.29
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, 'case': 'rowscale'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=0.667, right=0.29
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, 'case': 'rowscale'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=0.667, right=0.29
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'rowscale'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=2.73, right=2.1
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, 'case': 'rowscale'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=2.73, right=2.1
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, 'case': 'rowscale'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=2.73, right=2.1
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'mixed'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=7.62, right=6.51
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, 'case': 'mixed'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1.42, right=0.67
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, 'case': 'mixed'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=0.667, right=0.29
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'mixed'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.983
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, 'case': 'mixed'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.965
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, 'case': 'mixed'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.932
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'lapack_diag_even_spectrum'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.968
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'lapack_diag_even_spectrum'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.994
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'lapack_diag_geometric_spectrum'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.611
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'lapack_diag_geometric_spectrum'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.917
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'lapack_diag_clustered_spectrum'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=2.38e-07
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'lapack_diag_clustered_spectrum'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=2.38e-07
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'lapack_diag_geometric_high_magnitude'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1.84e+19, right=1.13e+19
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'lapack_diag_geometric_high_magnitude'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1.84e+19, right=1.69e+19
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'lapack_dense_even_spectrum'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.968
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'lapack_dense_even_spectrum'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.994
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'lapack_dense_geometric_spectrum'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.611
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'lapack_dense_geometric_spectrum'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.917
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'lapack_dense_clustered_spectrum'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=2.69e-07
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'lapack_dense_clustered_spectrum'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=2.89e-07
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'lapack_dense_even_high_magnitude'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1.84e+19, right=1.79e+19
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'lapack_dense_even_high_magnitude'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1.84e+19, right=1.83e+19
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'lapack_random_symmetric'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=3.77, right=3.53
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'lapack_random_symmetric'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=10.6, right=10.4
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'lapack_random_symmetric_high_magnitude'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=6.96e+19, right=6.51e+19
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'lapack_random_symmetric_high_magnitude'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1.96e+20, right=1.92e+20
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'lapack_band_even_spectrum'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1, right=0.944
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'lapack_band_even_spectrum'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1.01, right=1.01
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'lapack_band_even_high_magnitude'}] _
+
+spec = {'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1.85e+19, right=1.74e+19
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+_ test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'lapack_band_even_high_magnitude'}] _
+
+spec = {'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, ...}
+
+    @pytest.mark.parametrize("spec", ORGANIZER_SPECS + CASE_SPECS, ids=str)
+    def test_reference_passes(spec):
+        a = eigh.generate(spec)
+        ok, msg = eigh.check(a, eigh.reference(a))
+>       assert ok, msg
+E       AssertionError: eigenvalues must be sorted in ascending order: matrix=0, index=0, left=1.87e+19, right=1.86e+19
+E       assert False
+
+tests/test_eigh.py:59: AssertionError
+____________________ test_refuses_checker_with_wrong_sha256 ____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-discobox/pytest-5/test_refuses_checker_with_wron0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f053c3ba150>
+
+    def test_refuses_checker_with_wrong_sha256(tmp_path, monkeypatch):
+        fake = tmp_path / eigh.REL_PATH
+        fake.parent.mkdir(parents=True)
+        fake.write_text("raise SystemExit('must not run')\n")
+        monkeypatch.setenv("CHECKER_MAP_REFKERNELS", str(tmp_path))
+        load_pinned.cache_clear()
+        try:
+            with pytest.raises(RuntimeError, match="refusing"):
+>               eigh.organizers()
+
+tests/test_eigh.py:70: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/checker_map/adapters/eigh.py:24: in organizers
+    return load_pinned(REL_PATH)
+           ^^^^^^^^^^^^^^^^^^^^^
+src/checker_map/adapters/base.py:45: in load_pinned
+    exec(compile(source, str(path), "exec"), module.__dict__)  # the bytes just hashed
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+>   raise SystemExit('must not run')
+E   SystemExit: must not run
+
+/tmp/pytest-of-discobox/pytest-5/test_refuses_checker_with_wron0/problems/linalg/eigh_py/reference.py:1: SystemExit
+=========================== short test summary info ============================
+FAILED tests/test_eigh.py::test_t0_is_bit_identical[precision] - ValueError: ...
+FAILED tests/test_eigh.py::test_first_rejection_is_the_named_test[precision]
+FAILED tests/test_eigh.py::test_first_rejection_is_the_named_test[value_noise]
+FAILED tests/test_eigh.py::test_first_rejection_is_the_named_test[vector_noise]
+FAILED tests/test_eigh.py::test_first_rejection_is_the_named_test[vector_tilt]
+FAILED tests/test_eigh.py::test_first_rejection_is_the_named_test[order_swap]
+FAILED tests/test_eigh.py::test_first_rejection_is_the_named_test[input_precision]
+FAILED tests/test_eigh.py::test_prediction_within_2x_on_dense[precision] - Ty...
+FAILED tests/test_eigh.py::test_prediction_within_2x_on_dense[value_noise] - ...
+FAILED tests/test_eigh.py::test_prediction_within_2x_on_dense[vector_noise]
+FAILED tests/test_eigh.py::test_prediction_within_2x_on_dense[vector_tilt] - ...
+FAILED tests/test_eigh.py::test_prediction_within_2x_on_dense[order_swap] - T...
+FAILED tests/test_eigh.py::test_prediction_within_2x_on_dense[input_precision]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 20, 'n': 32, 'cond': 1, 'seed': 53124}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 40, 'n': 176, 'cond': 1, 'seed': 3321}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'dense'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, 'case': 'dense'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, 'case': 'dense'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'dense'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, 'case': 'dense'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, 'case': 'dense'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'spectrum'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, 'case': 'spectrum'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, 'case': 'spectrum'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'spectrum'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, 'case': 'spectrum'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, 'case': 'spectrum'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'psd'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, 'case': 'psd'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, 'case': 'psd'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'psd'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, 'case': 'psd'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, 'case': 'psd'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'rankdef'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, 'case': 'rankdef'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, 'case': 'rankdef'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'rankdef'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, 'case': 'rankdef'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, 'case': 'rankdef'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'nearrank'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, 'case': 'nearrank'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, 'case': 'nearrank'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'nearrank'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, 'case': 'nearrank'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, 'case': 'nearrank'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'repeated'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, 'case': 'repeated'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, 'case': 'repeated'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'repeated'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, 'case': 'repeated'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, 'case': 'repeated'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'clustered'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, 'case': 'clustered'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, 'case': 'clustered'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'clustered'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, 'case': 'clustered'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, 'case': 'clustered'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'diagonal'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, 'case': 'diagonal'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, 'case': 'diagonal'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'diagonal'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, 'case': 'diagonal'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, 'case': 'diagonal'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'band'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, 'case': 'band'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, 'case': 'band'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'band'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, 'case': 'band'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, 'case': 'band'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'rowscale'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, 'case': 'rowscale'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, 'case': 'rowscale'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'rowscale'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, 'case': 'rowscale'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, 'case': 'rowscale'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'mixed'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 2, 'seed': 101, 'case': 'mixed'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 4, 'seed': 101, 'case': 'mixed'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'mixed'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 2, 'seed': 101, 'case': 'mixed'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 4, 'seed': 101, 'case': 'mixed'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'lapack_diag_even_spectrum'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'lapack_diag_even_spectrum'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'lapack_diag_geometric_spectrum'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'lapack_diag_geometric_spectrum'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'lapack_diag_clustered_spectrum'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'lapack_diag_clustered_spectrum'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'lapack_diag_geometric_high_magnitude'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'lapack_diag_geometric_high_magnitude'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'lapack_dense_even_spectrum'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'lapack_dense_even_spectrum'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'lapack_dense_geometric_spectrum'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'lapack_dense_geometric_spectrum'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'lapack_dense_clustered_spectrum'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'lapack_dense_clustered_spectrum'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'lapack_dense_even_high_magnitude'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'lapack_dense_even_high_magnitude'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'lapack_random_symmetric'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'lapack_random_symmetric'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'lapack_random_symmetric_high_magnitude'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'lapack_random_symmetric_high_magnitude'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'lapack_band_even_spectrum'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'lapack_band_even_spectrum'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 32, 'cond': 0, 'seed': 101, 'case': 'lapack_band_even_high_magnitude'}]
+FAILED tests/test_eigh.py::test_reference_passes[{'batch': 4, 'n': 176, 'cond': 0, 'seed': 101, 'case': 'lapack_band_even_high_magnitude'}]
+FAILED tests/test_eigh.py::test_refuses_checker_with_wrong_sha256 - SystemExi...
+106 failed, 17 passed in 32.98s
