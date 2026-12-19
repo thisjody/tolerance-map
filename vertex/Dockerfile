@@ -3,7 +3,7 @@
 # (environment/qr_b200.txt: torch 2.12.1+cu130), because the organizers' generator draws
 # from the CUDA random stream and the vendor QR is a CUDA routine.
 # The two inputs are cloned at their pinned commits into the image, never into this repo.
-#   gcloud builds submit --config vertex/cloudbuild.yaml --substitutions=_IMAGE=<image> <git archive of the commit>
+#   gcloud builds submit --config vertex/cloudbuild.yaml --substitutions=_IMAGE=<image>,_COMMIT=<sha> <git archive of the commit>
 FROM python:3.12-slim
 ARG UV_VERSION=0.8.9
 ARG TORCH_VERSION=2.12.1
@@ -23,6 +23,10 @@ RUN git clone -q https://github.com/gpu-mode/reference-kernels /opt/refkernels \
     && git clone -q https://github.com/the-numerical-proving-ground/gpumode-kernel-audit-2026 /opt/audit \
     && git -C /opt/audit checkout -q "${AUDIT_COMMIT}"
 ENV CHECKER_MAP_REFKERNELS=/opt/refkernels
+# The image has no .git: the build passes the commit it was built from, and result headers report it.
+ARG CODE_COMMIT
+RUN test -n "${CODE_COMMIT}"
+ENV CHECKER_MAP_CODE_COMMIT=${CODE_COMMIT}
 # Vertex mounts the host's NVIDIA driver at /usr/local/nvidia; a plain Python base image
 # does not put it on the library path, and torch then finds no driver.
 ENV LD_LIBRARY_PATH=/usr/local/nvidia/lib64:/usr/local/nvidia/lib PATH=/usr/local/nvidia/bin:$PATH
