@@ -6,11 +6,9 @@ The output is L, lower triangular with a positive diagonal. The checker's tests,
 The same directory's validation.py is not wrapped: it judges factors of its own training
 matrices (natural-gradient Fisher matrices, CUDA only), not the output for these inputs.
 """
-from functools import partial
-
 import torch
 
-from checker_map.adapters.base import bind, load_pinned
+from checker_map.adapters.base import bind
 
 name = "cholesky"
 REL_PATH = "problems/linalg/cholesky_py/reference.py"
@@ -19,7 +17,6 @@ TRI_MSG = "output is not lower triangular enough"
 DIAG_MSG = "output diagonal must be strictly positive"
 RECON_MSG = "L @ L.T does not reconstruct A"
 generate, check = bind(REL_PATH)
-organizers = partial(load_pinned, REL_PATH)
 
 
 def reference(a: torch.Tensor) -> torch.Tensor:

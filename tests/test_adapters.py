@@ -61,7 +61,7 @@ def test_refuses_checker_with_wrong_sha256(adapter, tmp_path, monkeypatch, fresh
     fake.write_text("raise SystemExit('must not run')\n")
     monkeypatch.setenv("CHECKER_MAP_REFKERNELS", str(tmp_path))
     with pytest.raises(RuntimeError, match="refusing"):
-        module.organizers()
+        load_pinned(module.REL_PATH)
 
 
 def test_wrong_sha256_tests_run_without_the_variable():
@@ -87,7 +87,7 @@ def checkout(tmp_path, monkeypatch, fresh_loader):
 @needs_checkout
 def test_unhashed_task_py_is_not_executed(checkout):
     path_before = list(sys.path)
-    module = qr_v2.organizers()
+    module = load_pinned(qr_v2.REL_PATH)
     assert isinstance(module.input_t, TypeVar) and isinstance(module.output_t, TypeVar)
     assert sys.path == path_before
 
@@ -97,7 +97,7 @@ def test_existing_task_module_is_neither_used_nor_changed(checkout, monkeypatch)
     planted = types.ModuleType("task")
     planted.input_t = planted.output_t = "planted"
     monkeypatch.setitem(sys.modules, "task", planted)
-    module = qr_v2.organizers()
+    module = load_pinned(qr_v2.REL_PATH)
     assert sys.modules["task"] is planted
     assert module.input_t != "planted" and module.output_t != "planted"
 
@@ -105,7 +105,7 @@ def test_existing_task_module_is_neither_used_nor_changed(checkout, monkeypatch)
 @needs_checkout
 def test_two_adapters_load_in_one_process_and_each_checks_with_its_own_module(fresh_loader):
     task_before = sys.modules.get("task")
-    q, c = qr_v2.organizers(), cholesky.organizers()
+    q, c = load_pinned(qr_v2.REL_PATH), load_pinned(cholesky.REL_PATH)
     assert q is not c
     assert q.__file__.endswith(qr_v2.REL_PATH) and c.__file__.endswith(cholesky.REL_PATH)
     assert q.check_implementation.__globals__ is vars(q)
@@ -129,7 +129,7 @@ def test_executes_the_bytes_it_hashed(monkeypatch, fresh_loader):
         return real_read(self) if len(reads) == 1 else b"raise RuntimeError('second read ran')\n"
 
     monkeypatch.setattr(Path, "read_bytes", read_bytes)
-    assert hasattr(qr_v2.organizers(), "check_implementation")
+    assert hasattr(load_pinned(qr_v2.REL_PATH), "check_implementation")
 
 
 @needs_checkout
