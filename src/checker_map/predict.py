@@ -1,4 +1,4 @@
-"""Closed-form QR thresholds from the checker's two tolerances, to first order in t.
+"""Closed-form thresholds from each checker's two tolerances, to first order in t.
 
 The qr_v2 checker rejects when ||triu(H) - Q^T A||_1 > 20 n eps32 ||A||_1 (factor test)
 or ||Q^T Q - I||_1 > 100 n eps32 (orthogonality test), eps32 = 2**-23. Both are MATRIX
@@ -31,23 +31,64 @@ Under A1-A3, entry k of E's last column is 2 [s_k r_k[n] + sum_{i<k} s_i r_i[k] 
   ||E||_1 = (6 / sqrt(pi)) t (ln n + gamma), gamma = Euler's constant (harmonic sum).
 Where A1-A2 fail the estimate does not apply: upper and diagonal inputs (no reflectors: the
 defect has no effect) and band inputs (short reflectors).
+
+The cholesky checker rejects when ||triu(L, 1)||_1 > 8 n eps32 ||A||_1 (triangular test) or
+||L L^T - A||_1 > 20 n eps32 ||A||_1 (reconstruction test, computed in float32).
+- input_precision: L' is the exact factor of A + dA, dA_ij = d_ij A_ij with d the rounding
+  error (below), so the residual is ||dA||_1 = (t / (4 ln 2)) ||A||_1 (mean rounding size).
+  Assumes A's mantissas spread over [1, 2); it does not hold for exactly representable
+  entries (the diagonal case's 1.0).
+The other three use the dense model, the organizers' "dense" case: A = X X^T / n + damping,
+X Gaussian, so L = R^T / sqrt(n) with X^T = Q R: strictly lower entries N(0, 1/n),
+L_jj^2 ~ chi^2_{n-j+1} / n, A_jj ~ 1, off-diagonal A_ij ~ N(0, 1/n), damping <= 0.01 left out.
+Then ||A||_1 = 1 + sqrt(2n/pi) (expected column sums; the max over columns is left out).
+- upper_leak: entry (i, j), i < j, is +-t L_ji, so ||triu||_1 = t max_j sum_{i<j} |L_ji|
+  = t sqrt(2n/pi) (the last row of L). Exact and linear in t; the dense model gives the norms.
+- l_noise: dL = t Z o L. Residual entry (i, j) is t sum_k (z_ik + z_jk) L_ik L_jk, of sd
+  t sqrt(2/n) off the diagonal (sum_k L_ik^2 L_jk^2 = 1/n), and 2 t L_11^2 ~ 2t on the first
+  diagonal entry: ||residual||_1 = 2t (1 + sqrt(n/pi)).
+- precision: the same with z replaced by the rounding error, rms t sqrt(1 / (8 ln 2)).
+The float32 residual of the correct L (its rounding and the checker's float32 product) is
+left out of every model: it uses part of the tolerance, so measured / predicted < 1 by that.
 The measured / predicted ratio is what these first-order models leave out.
 """
 import math
 
 EPS32 = 2.0**-23
 FACTOR_RTOL, ORTH_RTOL = 20.0, 100.0
+TRI_RTOL, RECON_RTOL = 8.0, 20.0
 EULER_GAMMA = 0.5772156649015329
+# Rounding to k significand bits, t = 2**-k, mantissa log-uniform on [1, 2): the relative
+# error is t U / M, U uniform on (-1, 1). Its rms is t sqrt(E[1/M^2] / 3) = t sqrt(1 / (8 ln 2)),
+# its mean size t E[1/M] / 2 = t / (4 ln 2).
+ROUND_RMS, ROUND_MEAN = math.sqrt(1 / (8 * math.log(2))), 1 / (4 * math.log(2))
 
-_SLOPE = {  # defect -> (tolerance factor, d||residual||_1 / dt for that test, in units of the scale)
-    "r_noise": (FACTOR_RTOL, lambda n: 1.0),
-    "input_precision": (FACTOR_RTOL, lambda n: 1.0),
-    "tau_scale": (ORTH_RTOL, lambda n: 8 * math.sqrt(n / math.pi)),
-    "precision": (ORTH_RTOL, lambda n: 8 * math.sqrt(n / math.pi) / math.sqrt(3)),
-    "reflector_noise": (ORTH_RTOL, lambda n: 6 / math.sqrt(math.pi) * (math.log(n) + EULER_GAMMA)),
+
+def _dense_a1(n):  # ||A||_1 / A_jj of the dense Cholesky model
+    return 1 + math.sqrt(2 * n / math.pi)
+
+
+def _dense_l_noise(n):  # ||L dL^T + dL L^T||_1 / (t ||A||_1) in the dense Cholesky model
+    return 2 * (1 + math.sqrt(n / math.pi)) / _dense_a1(n)
+
+
+_SLOPE = {  # (adapter, defect) -> (tolerance factor, d||residual||_1 / dt in units of the scale)
+    ("qr_v2", "r_noise"): (FACTOR_RTOL, lambda n: 1.0),
+    ("qr_v2", "input_precision"): (FACTOR_RTOL, lambda n: 1.0),
+    ("qr_v2", "tau_scale"): (ORTH_RTOL, lambda n: 8 * math.sqrt(n / math.pi)),
+    ("qr_v2", "precision"): (ORTH_RTOL, lambda n: 8 * math.sqrt(n / math.pi) / math.sqrt(3)),
+    ("qr_v2", "reflector_noise"): (ORTH_RTOL,
+                                   lambda n: 6 / math.sqrt(math.pi) * (math.log(n) + EULER_GAMMA)),
+    ("cholesky", "upper_leak"): (TRI_RTOL, lambda n: (_dense_a1(n) - 1) / _dense_a1(n)),
+    ("cholesky", "l_noise"): (RECON_RTOL, _dense_l_noise),
+    ("cholesky", "precision"): (RECON_RTOL, lambda n: ROUND_RMS * _dense_l_noise(n)),
+    ("cholesky", "input_precision"): (RECON_RTOL, lambda n: ROUND_MEAN),
 }
 
 
-def predict(defect: str, n: int) -> float:
-    rtol, slope = _SLOPE[defect]
+def predict(adapter: str, defect: str, n: int) -> float | None:
+    """The threshold t, or None where there is no closed form."""
+    if (adapter, defect) not in _SLOPE:
+        return None
+    rtol, slope = _SLOPE[adapter, defect]
     return rtol * n * EPS32 / slope(n)
