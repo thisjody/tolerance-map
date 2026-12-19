@@ -40,11 +40,12 @@ def main(argv=None) -> None:
     if not set(a.defects or ()) <= set(defects):
         p.error(f"--defects for {a.adapter}: choose from {list(defects)}")
     adapter = importlib.import_module(f"checker_map.adapters.{a.adapter}")
+    sampled = provenance(adapter.REL_PATH)  # before the work, not after a long run
     rows = list(map_rows(adapter, [defects[d] for d in a.defects or defects], a.cases, a.sizes,
                          batches, a.conds, a.seeds))
     header = "\n".join([f"# {a.adapter} acceptance map", "",
                         f"- torch {torch.__version__}, threads {torch.get_num_threads()}",
-                        *[f"- {e}" for e in environment()[1:] + provenance(adapter.REL_PATH)],
+                        *[f"- {e}" for e in environment()[1:] + sampled],
                         f"- sizes {a.sizes}, batch {batches}, cases {len(a.cases)}, "
                         f"cond {a.conds}, seeds {a.seeds}"])
     write_map(rows, a.out / a.adapter, header)

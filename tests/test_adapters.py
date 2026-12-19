@@ -13,6 +13,8 @@ import pytest
 import test_cholesky
 import test_eigh
 import test_qr
+import checker_map.__main__
+import checker_map.replay
 from checker_map.adapters import cholesky, eigh, qr_v2
 from checker_map.adapters.base import load_pinned, provenance
 from checker_map.defects import DEFECTS, PRECISION_DIAL
@@ -126,14 +128,91 @@ def test_provenance_names_commit_checker_hash_and_pin(adapter):
     assert "reference-kernels commit (pinned): 5b8c7e99bf1fb04d20f23cd30e6da324330c33df" in lines
 
 
-def test_provenance_outside_git_and_on_a_dirty_tree(tmp_path):
-    assert "code commit: not a git checkout" in provenance(qr_v2.REL_PATH, root=tmp_path)
+def code_commit(root):
+    return provenance(qr_v2.REL_PATH, root=root)[0]
+
+
+@pytest.fixture
+def repo(tmp_path, monkeypatch):
+    """A one-commit repository holding src/f, and its HEAD."""
+    monkeypatch.delenv("CHECKER_MAP_CODE_COMMIT", raising=False)
     git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", str(tmp_path)]
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "f").write_text("1")
     subprocess.run([*git, "init", "-q"], check=True)
-    (tmp_path / "f").write_text("1")
-    subprocess.run([*git, "add", "f"], check=True)
+    subprocess.run([*git, "add", "src"], check=True)
     subprocess.run([*git, "commit", "-qm", "c"], check=True)
-    head = subprocess.run([*git, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-    assert f"code commit: {head}" in provenance(qr_v2.REL_PATH, root=tmp_path)
-    (tmp_path / "f").write_text("2")
-    assert f"code commit: {head} dirty" in provenance(qr_v2.REL_PATH, root=tmp_path)
+    head = subprocess.run([*git, "rev-parse", "HEAD"], capture_output=True, text=True)
+    return tmp_path, head.stdout.strip()
+
+
+def test_provenance_is_dirty_only_when_code_changes(repo):
+    root, head = repo
+    assert code_commit(root) == f"code commit: {head}"
+    (root / "results").mkdir()
+    (root / "results" / "map.md").write_text("the tool's own output")
+    assert code_commit(root) == f"code commit: {head}"
+    (root / "src" / "f").write_text("2")
+    assert code_commit(root) == f"code commit: {head} dirty"
+
+
+def test_provenance_ignores_an_enclosing_repository(repo):
+    root, _ = repo
+    (root / "inner").mkdir()
+    assert code_commit(root / "inner") == "code commit: not a git checkout"
+
+
+def test_provenance_without_a_git_binary(repo, monkeypatch):
+    monkeypatch.setenv("PATH", "")
+    assert code_commit(repo[0]) == "code commit: not a git checkout"
+
+
+def test_provenance_outside_git_takes_the_commit_from_the_environment(tmp_path, monkeypatch):
+    monkeypatch.delenv("CHECKER_MAP_CODE_COMMIT", raising=False)
+    assert code_commit(tmp_path) == "code commit: not a git checkout"
+    monkeypatch.setenv("CHECKER_MAP_CODE_COMMIT", "abc123")
+    assert code_commit(tmp_path) == "code commit: abc123 (from CHECKER_MAP_CODE_COMMIT)"
+
+
+def test_provenance_reports_the_pin_of_the_file_that_ran(monkeypatch, fresh_loader):
+    """The checker file changes on disk after it was loaded: the header gives the enforced pin."""
+    load_pinned(qr_v2.REL_PATH)
+    monkeypatch.setattr(Path, "read_bytes", lambda self: b"changed after the run\n")
+    pin = "56db6700958f3f0108790a65f6e26a0e37f8494c0b96ecd016f711a31adb57d5"
+    assert f"checker {qr_v2.REL_PATH} sha256: {pin}" in provenance(qr_v2.REL_PATH)
+
+
+@pytest.fixture
+def events(monkeypatch):
+    """Calls to provenance (each returns a new commit line) and to the work, in order."""
+    events = []
+
+    def sampled(rel_path):
+        events.append("provenance")
+        return [f"code commit: sampled-{len(events)}"]
+
+    for module in (checker_map.__main__, checker_map.replay):
+        monkeypatch.setattr(module, "provenance", sampled)
+    return events
+
+
+def test_map_samples_provenance_before_any_work(tmp_path, monkeypatch, events):
+    monkeypatch.setattr(checker_map.__main__, "map_rows",
+                        lambda *args: events.append("work") or [])
+    checker_map.__main__.main(["map", "--adapter", "qr_v2", "--cases", "dense", "--sizes", "8",
+                               "--seeds", "1", "--out", str(tmp_path)])
+    assert events == ["provenance", "work"]
+    assert "code commit: sampled-1" in (tmp_path / "qr_v2" / "map.md").read_text()
+
+
+def test_replay_samples_provenance_before_any_work(tmp_path, monkeypatch, events):
+    monkeypatch.setattr(checker_map.replay, "replay_row", lambda row, control: events.append(
+        "work") or dict(status="replayed", pass_v2_ours=False, factor_scaled_ours=1.0,
+                        rel_diff=0.0))
+    sweep = tmp_path / "sweep.csv"
+    sweep.write_text("target,case,n,batch,cond,seed,pass_v2,factor_scaled\n"
+                     "geqrf_bf16in,dense,8,2,0,1,False,1.0\n")
+    checker_map.__main__.main(["replay", "--sweep", str(sweep), "--target", "geqrf_bf16in",
+                               "--out", str(tmp_path / "replay")])
+    assert events == ["provenance", "work"]
+    assert "code commit: sampled-1" in (tmp_path / "replay" / "replay.md").read_text()

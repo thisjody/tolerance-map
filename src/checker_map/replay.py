@@ -57,6 +57,7 @@ def environment() -> list[str]:
 
 
 def replay(sweep: Path, target: str, out_dir: Path, sizes=None, log=print) -> None:
+    sampled = provenance(qr_v2.REL_PATH)  # before the work, not after a long run
     control = CONTROLS[target]
     with open(sweep, newline="") as f:
         rows = [r for r in csv.DictReader(f)
@@ -84,7 +85,7 @@ def replay(sweep: Path, target: str, out_dir: Path, sizes=None, log=print) -> No
             by_n[int(r["n"])].append(r)
     lines = [f"# replay of `{target}` from the audit's qr/sweep.csv"
              + (f", n in {sorted(sizes)}" if sizes else ""), "",
-             *[f"- {e}" for e in environment() + provenance(qr_v2.REL_PATH)],
+             *[f"- {e}" for e in environment() + sampled],
              f"- sweep.csv sha256: {hashlib.sha256(sweep.read_bytes()).hexdigest()}",
              f"- rows: {len(out)}, replayed: {sum(map(len, by_n.values()))}, "
              f"skipped: {len(out) - sum(map(len, by_n.values()))}",

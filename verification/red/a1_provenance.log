@@ -1,0 +1,46 @@
+..FFFFFFF                                                                [100%]
+=================================== FAILURES ===================================
+E   AssertionError: assert 'code commit:...3013114 dirty' == 'code commit:...838c423013114'
+      
+      Skipping 42 identical leading characters in diff, use -v to show
+      - 8c423013114
+      + 8c423013114 dirty
+      ?            ++++++
+/home/jodyNew/scratch/ca-fix2/src/tests/test_adapters.py:154: AssertionError: assert 'code commit:...3013114 dirty' == 'code commit:...838c423013114'
+E   AssertionError: assert 'code commit:...838c423013114' == 'code commit:... git checkout'
+      
+      - code commit: not a git checkout
+      + code commit: 62106bf76c2b09568d2d186f9d2838c423013114
+/home/jodyNew/scratch/ca-fix2/src/tests/test_adapters.py:162: AssertionError: assert 'code commit:...838c423013114' == 'code commit:... git checkout'
+E   FileNotFoundError: [Errno 2] No such file or directory: 'git'
+/home/jodyNew/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/subprocess.py:1955: FileNotFoundError: [Errno 2] No such file or directory: 'git'
+E   AssertionError: assert 'code commit:... git checkout' == 'code commit:..._CODE_COMMIT)'
+      
+      - code commit: abc123 (from CHECKER_MAP_CODE_COMMIT)
+      + code commit: not a git checkout
+/home/jodyNew/scratch/ca-fix2/src/tests/test_adapters.py:174: AssertionError: assert 'code commit:... git checkout' == 'code commit:..._CODE_COMMIT)'
+E   AssertionError: assert 'checker problems/linalg/qr_v2/reference.py sha256: 56db6700958f3f0108790a65f6e26a0e37f8494c0b96ecd016f711a31adb57d5' in ['code commit: 98c6c3a84733ffec929e5501ecf7d651126422dd dirty', 'checker problems/linalg/qr_v2/reference.py sha256: 4e...12c7cd5181dede2424b42c8fb96363729561f6', 'reference-kernels commit (pinned): 5b8c7e99bf1fb04d20f23cd30e6da324330c33df']
+     +  where ['code commit: 98c6c3a84733ffec929e5501ecf7d651126422dd dirty', 'checker problems/linalg/qr_v2/reference.py sha256: 4e...12c7cd5181dede2424b42c8fb96363729561f6', 'reference-kernels commit (pinned): 5b8c7e99bf1fb04d20f23cd30e6da324330c33df'] = provenance('problems/linalg/qr_v2/reference.py')
+     +    where 'problems/linalg/qr_v2/reference.py' = qr_v2.REL_PATH
+/home/jodyNew/scratch/ca-fix2/src/tests/test_adapters.py:182: AssertionError: assert 'checker problems/linalg/qr_v2/reference.py sha256: 56db6700958f3f0108790a65f6e26a0e37f8494c0b96ecd016f711a31adb57d5' in ['code commit: 98c6c3a84733ffec929e5501ecf7d651126422dd dirty', 'checker problems/linalg/qr_v2/reference.py sha256: 4e...12c7cd5181dede2424b42c8fb96363729561f6', 'reference-kernels commit (pinned): 5b8c7e99bf1fb04d20f23cd30e6da324330c33df']
+E   AssertionError: assert ['work', 'provenance'] == ['provenance', 'work']
+      
+      At index 0 diff: 'work' != 'provenance'
+      Use -v to get more diff
+/home/jodyNew/scratch/ca-fix2/src/tests/test_adapters.py:204: AssertionError: assert ['work', 'provenance'] == ['provenance', 'work']
+E   AssertionError: assert ['work', 'provenance'] == ['provenance', 'work']
+      
+      At index 0 diff: 'work' != 'provenance'
+      Use -v to get more diff
+----------------------------- Captured stdout call -----------------------------
+dense n=8 cond=0 seed=1: replayed ours=False recorded=False
+/home/jodyNew/scratch/ca-fix2/src/tests/test_adapters.py:217: AssertionError: assert ['work', 'provenance'] == ['provenance', 'work']
+=========================== short test summary info ============================
+FAILED tests/test_adapters.py::test_provenance_is_dirty_only_when_code_changes
+FAILED tests/test_adapters.py::test_provenance_ignores_an_enclosing_repository
+FAILED tests/test_adapters.py::test_provenance_without_a_git_binary - FileNot...
+FAILED tests/test_adapters.py::test_provenance_outside_git_takes_the_commit_from_the_environment
+FAILED tests/test_adapters.py::test_provenance_reports_the_pin_of_the_file_that_ran
+FAILED tests/test_adapters.py::test_map_samples_provenance_before_any_work - ...
+FAILED tests/test_adapters.py::test_replay_samples_provenance_before_any_work
+7 failed, 2 passed, 245 deselected in 3.37s
