@@ -6,7 +6,7 @@ import tomllib
 import types
 from functools import cache
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Protocol, TypeVar
 
 PINS = Path(__file__).resolve().parents[3] / "pins.toml"
 
@@ -38,13 +38,18 @@ def load_pinned(rel_path: str) -> types.ModuleType:
         raise RuntimeError(f"refusing {path}: sha256 {got} != pinned {pinned}")
     module = types.ModuleType(path.parent.name + "_reference")
     module.__file__ = str(path)
-    # The file does `from task import ...`; its directory is importable for this exec only.
-    had_task = "task" in sys.modules
-    sys.path.insert(0, str(path.parent))
+    # The file does `from task import input_t, output_t` (type annotations only). The checkout's
+    # task.py is not hashed, so it never runs: a stub stands in for this exec, then whatever
+    # sys.modules["task"] was is put back. sys.path is not touched.
+    stub = types.ModuleType("task")
+    stub.input_t, stub.output_t = TypeVar("input_t"), TypeVar("output_t")
+    had_task, saved = "task" in sys.modules, sys.modules.get("task")
+    sys.modules["task"] = stub
     try:
         exec(compile(source, str(path), "exec"), module.__dict__)  # the bytes just hashed
     finally:
-        sys.path.remove(str(path.parent))
-        if not had_task:
-            sys.modules.pop("task", None)
+        if had_task:
+            sys.modules["task"] = saved
+        else:
+            del sys.modules["task"]
     return module

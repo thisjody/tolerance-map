@@ -1,0 +1,47 @@
+FF..                                                                     [100%]
+=================================== FAILURES ===================================
+____________________ test_unhashed_task_py_is_not_executed _____________________
+
+checkout = PosixPath('/tmp/pytest-of-discobox/pytest-1/test_unhashed_task_py_is_not_e0')
+
+    def test_unhashed_task_py_is_not_executed(checkout):
+        path_before = list(sys.path)
+>       module = qr_v2.organizers()
+                 ^^^^^^^^^^^^^^^^^^
+
+tests/test_adapters.py:34: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/checker_map/adapters/qr_v2.py:15: in organizers
+    return load_pinned(REL_PATH)
+           ^^^^^^^^^^^^^^^^^^^^^
+src/checker_map/adapters/base.py:45: in load_pinned
+    exec(compile(source, str(path), "exec"), module.__dict__)  # the bytes just hashed
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/pytest-of-discobox/pytest-1/test_unhashed_task_py_is_not_e0/problems/linalg/qr_v2/reference.py:2: in <module>
+    from task import input_t, output_t
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+>   raise RuntimeError('unhashed task.py ran')
+E   RuntimeError: unhashed task.py ran
+
+/tmp/pytest-of-discobox/pytest-1/test_unhashed_task_py_is_not_e0/problems/linalg/qr_v2/task.py:1: RuntimeError
+____________ test_existing_task_module_is_neither_used_nor_changed _____________
+
+checkout = PosixPath('/tmp/pytest-of-discobox/pytest-1/test_existing_task_module_is_n0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fe51d4740b0>
+
+    def test_existing_task_module_is_neither_used_nor_changed(checkout, monkeypatch):
+        planted = types.ModuleType("task")
+        planted.input_t = planted.output_t = "planted"
+        monkeypatch.setitem(sys.modules, "task", planted)
+        module = qr_v2.organizers()
+        assert sys.modules["task"] is planted
+>       assert module.input_t != "planted" and module.output_t != "planted"
+E       AssertionError: assert ('planted' != 'planted')
+E        +  where 'planted' = <module 'qr_v2_reference' from '/tmp/pytest-of-discobox/pytest-1/test_existing_task_module_is_n0/problems/linalg/qr_v2/reference.py'>.input_t
+
+tests/test_adapters.py:45: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_adapters.py::test_unhashed_task_py_is_not_executed - Runtim...
+FAILED tests/test_adapters.py::test_existing_task_module_is_neither_used_nor_changed
+2 failed, 2 passed in 2.11s
