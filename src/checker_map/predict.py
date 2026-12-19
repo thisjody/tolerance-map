@@ -28,7 +28,7 @@ Under A1-A3, entry k of E's last column is 2 [s_k r_k[n] + sum_{i<k} s_i r_i[k] 
   variance is 4 t^2 [1/m + sum_{j=m+1}^{n-1} 1/j^2] ~ 4 t^2 (2/m - 1/n), so ||E||_1 =
   sqrt(2/pi) 2 t sum_m sqrt(2/m - 1/n) -> sqrt(2/pi) 2 t sqrt(n) int_0^1 sqrt(2/u - 1) du
   = 2 sqrt(2/pi) (pi/2 + 1) sqrt(n) t. The sum is below the integral by O(1/sqrt(n))
-  relative (within 5% at n = 1024, tests/test_qr.py).
+  relative: 17.4% at n = 32, 7.3% at 176, 3.0% at 1024 (tests/test_qr.py).
 - precision: rounding tau (in [1, 2)) to k bits is a relative error uniform on (-t, t),
   t = 2**-k: s_i of random sign with rms t / sqrt(3), the tau_scale estimate divided by
   sqrt(3). The rounding of v adds a reflector_noise-sized term, O(log n) not O(sqrt n), and is
@@ -143,6 +143,9 @@ _MODELS = {  # (adapter, defect) -> (tolerance factor, d||residual||_1 / dt in u
 }
 
 
+LOWER_BOUNDS = {("eigh", "order_swap")}  # predict() is a lower bound on the threshold here
+
+
 def predict(adapter: str, defect: str, n: int) -> float | None:
     """The threshold t, or None where there is no closed form."""
     if (adapter, defect) not in _MODELS:
@@ -153,7 +156,7 @@ def predict(adapter: str, defect: str, n: int) -> float | None:
 
 def covers(adapter: str, defect: str, case: str, cond: int) -> bool:
     """Whether the model behind predict() applies to this generator input."""
-    model = _MODELS.get((adapter, defect))
+    model, case = _MODELS.get((adapter, defect)), case.lower()  # as the generators read it
     return model is not None and any(c in (None, case) and k in (None, cond) for c, k in model[2])
 
 

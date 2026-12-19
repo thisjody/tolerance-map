@@ -41,4 +41,4 @@ Weak tests fixed in the same commit (541a7a3):
 - The Cholesky and eigh prediction tests use the `near_prediction` fixture (`tests/conftest.py`).
   On a continuous dial the geometric middle must be within 2x of the prediction. On a discrete dial
   the prediction must lie within one dial step of the bracket. Before, the bracket ends were bounded,
-  which admitted a true threshold up to 4x off on continuous dials.
+  which admitted a true threshold up to 4x off on discrete dials.

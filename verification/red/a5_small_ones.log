@@ -1,0 +1,60 @@
+...FFF                                                                   [100%]
+=================================== FAILURES ===================================
+___________ test_coverage_ignores_letter_case_as_the_generator_does ____________
+tests/test_qr.py:79: in test_coverage_ignores_letter_case_as_the_generator_does
+    assert covers("qr_v2", "r_noise", "Dense", 0) and not covers("qr_v2", "r_noise", "Band", 0)
+E   AssertionError: assert (False)
+E    +  where False = covers('qr_v2', 'r_noise', 'Dense', 0)
+________ test_map_md_counts_the_covered_rows_and_marks_the_lower_bound _________
+tests/test_qr.py:93: in test_map_md_counts_the_covered_rows_and_marks_the_lower_bound
+    assert f"| order_swap | 32 | {p:.3g} (lower bound) |" in md, md
+E   AssertionError: # header
+E     
+E     predicted and ratio are given only for the inputs each defect's model covers (predict.py), and the ratio summary is over those rows:
+E     - order_swap: every case
+E     - value_noise: dense at cond 0
+E     
+E     measured = sqrt(accepted * rejected), the geometric middle of the final bracket; ratio = measured / predicted. Counts are over cases x cond x seed.
+E     
+E     | defect | n | predicted | measured median [min, max] | ratio median [min, max] | statuses | rejected by |
+E     |---|---|---|---|---|---|---|
+E     | order_swap | 32 | 0.000381 | 0.000763 [0.000763, 0.000763] | 2 [2, 2] | threshold 2 | sort 2 |
+E     | value_noise | 32 | 0.000381 | 0.000381 [0.000381, 0.000381] | 1 [1, 1] | threshold 2 | sort 2 |
+E     
+E   assert '| order_swap | 32 | 0.000381 (lower bound) |' in "# header\n\npredicted and ratio are given only for the inputs each defect's model covers (predict.py), and the ratio ...hold 2 | sort 2 |\n| value_noise | 32 | 0.000381 | 0.000381 [0.000381, 0.000381] | 1 [1, 1] | threshold 2 | sort 2 |\n"
+____________________ test_map_md_has_no_replay_line_on_cuda ____________________
+tests/test_qr.py:105: in test_map_md_has_no_replay_line_on_cuda
+    assert "device: some GPU" in md and "replay" not in md, md
+E   AssertionError: # qr_v2 acceptance map
+E     
+E     - torch 2.16.0+cpu, threads 6
+E     - torch.cuda.is_available() = True
+E     - device: some GPU
+E     - input stream: CUDA; replay.md measures whether the draws are the audit's
+E     - code commit: 8b329b515869f0f73b5078ec9deed3d9b95c8104
+E     - checker problems/linalg/qr_v2/reference.py sha256: 56db6700958f3f0108790a65f6e26a0e37f8494c0b96ecd016f711a31adb57d5
+E     - reference-kernels commit (pinned): 5b8c7e99bf1fb04d20f23cd30e6da324330c33df
+E     - sizes [8], batch [4], cases 1, cond [0], seeds [1]
+E     
+E     predicted and ratio are given only for the inputs each defect's model covers (predict.py), and the ratio summary is over those rows:
+E     
+E     measured = sqrt(accepted * rejected), the geometric middle of the final bracket; ratio = measured / predicted. Counts are over cases x cond x seed.
+E     
+E     | defect | n | predicted | measured median [min, max] | ratio median [min, max] | statuses | rejected by |
+E     |---|---|---|---|---|---|---|
+E     
+E   assert ('device: some GPU' in '# qr_v2 acceptance map\n\n- torch 2.16.0+cpu, threads 6\n- torch.cuda.is_available() = True\n- device: some GPU\n- in...ted | measured median [min, max] | ratio median [min, max] | statuses | rejected by |\n|---|---|---|---|---|---|---|\n' and 'replay' not in '# qr_v2 acc...-|---|---|\n'
+E     
+E     'replay' is contained here:
+E       am: CUDA; replay.md measures whether the draws are the audit's
+E     ?           ++++++
+E       - code commit: 8b329b515869f0f73b5078ec9deed3d9b95c8104
+E       - checker problems/linalg/qr_v2/reference.py sha256: 56db6700958f3f0108790a65f6e26a0e37f8494c0b96ecd016f711a31adb57d5
+E       - reference-kernels commit (pinned): 5b8c7e99bf1fb04d20f23cd30e6da324330c33df...
+E     
+E     ...Full output truncated, use '-vv' to show)
+=========================== short test summary info ============================
+FAILED tests/test_qr.py::test_coverage_ignores_letter_case_as_the_generator_does
+FAILED tests/test_qr.py::test_map_md_counts_the_covered_rows_and_marks_the_lower_bound
+FAILED tests/test_qr.py::test_map_md_has_no_replay_line_on_cuda - AssertionEr...
+3 failed, 3 passed, 22 deselected in 2.15s

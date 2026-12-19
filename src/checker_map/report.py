@@ -7,7 +7,7 @@ from itertools import product
 from pathlib import Path
 
 from checker_map.defects import PRECISION_DIAL
-from checker_map.predict import coverage, covers, predict
+from checker_map.predict import LOWER_BOUNDS, coverage, covers, predict
 from checker_map.search import measure, prepare
 
 FIELDS = ["adapter", "defect", "case", "n", "cond", "seed", "batch", "status", "accepted",
@@ -57,10 +57,12 @@ def write_map(rows, out_dir: Path, header: str) -> None:
         statuses = ", ".join(f"{k} {v}" for k, v in Counter(r["status"] for r in rs).items())
         by = ", ".join(f"{k} {v}" for k, v in Counter(r["rejected_by"] for r in found).items())
         pred = predict(adapter, defect, n)
-        pred = ("no closed form" if pred is None else f"{pred:.3g}"
+        bound = " (lower bound)" if (adapter, defect) in LOWER_BOUNDS else ""
+        pred = ("no closed form" if pred is None else f"{pred:.3g}{bound}"
                 if any(r["predicted"] is not None for r in rs) else "not covered")
+        covered = f" ({len(ratios)} covered row{'' if len(ratios) == 1 else 's'})" if ratios else ""
         lines.append(f"| {defect} | {n} | {pred} | {_spread(meas)} | "
-                     f"{_spread(ratios)} | {statuses} | {by} |")
+                     f"{_spread(ratios)}{covered} | {statuses} | {by} |")
     (out_dir / "map.md").write_text("\n".join(lines) + "\n")
 
 

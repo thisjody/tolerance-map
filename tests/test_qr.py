@@ -5,12 +5,14 @@ import math
 import pytest
 import torch
 
+import checker_map.__main__
 from checker_map.__main__ import main
 from checker_map.adapters import qr_v2
 from checker_map.adapters.base import provenance
 from checker_map.defects import PRECISION_DIAL, QR_DEFECTS, round_bits
-from checker_map.predict import predict
+from checker_map.predict import covers, predict
 from checker_map.replay import CONTROLS, factor_scaled, replay, replay_row
+from checker_map.report import write_map
 from checker_map.search import measure
 
 SPEC = dict(batch=4, n=64, cond=2, seed=101, case="dense")
@@ -31,16 +33,17 @@ def test_prediction_within_2x_and_flat_in_n_on_dense(name):
     assert all(0.5 <= x <= 2 for x in ratios) and max(ratios) / min(ratios) <= 2, ratios
 
 
-def test_tau_scale_closed_form_is_the_models_sum():
+@pytest.mark.parametrize("n, gap", [(32, 0.174), (176, 0.073), (1024, 0.030)])
+def test_tau_scale_closed_form_is_the_models_sum(n, gap):
     """Under A1-A3 (predict.py) entry k = n - m of E's last column has sd
     2 t sqrt(1/m + sum_{j=m+1}^{n-1} 1/j^2); the closed form replaces the sum over k by an
-    integral. Here the sum itself, at n = 1024."""
-    n, tail, total = 1024, 0.0, 0.0
+    integral. Here the sum itself, below the closed form by the gap predict.py quotes."""
+    tail, total = 0.0, 0.0
     for m in range(n - 1, 0, -1):
         total += math.sqrt(2 / math.pi) * 2 * math.sqrt(1 / m + tail)
         tail += 1 / m**2
     slope = 100 * n * 2.0**-23 / predict("qr_v2", "tau_scale", n)
-    assert abs(total / slope - 1) < 0.05, (total, slope)
+    assert total / slope - 1 == pytest.approx(-gap, abs=0.001), (total, slope)
 
 
 @pytest.mark.parametrize("case", ["diagonal", "upper"])
@@ -70,6 +73,36 @@ def test_map_predicts_only_on_the_cases_its_model_covers(tmp_path):
     assert not any(r["predicted"] or r["ratio"] for r in rows if r["case"] == "band")
     md = (tmp_path / "qr_v2" / "map.md").read_text()
     assert "r_noise: dense at cond 0" in md
+
+
+def test_coverage_ignores_letter_case_as_the_generator_does():
+    assert covers("qr_v2", "r_noise", "Dense", 0) and not covers("qr_v2", "r_noise", "Band", 0)
+
+
+def test_map_md_counts_the_covered_rows_and_marks_the_lower_bound(tmp_path):
+    p, q = predict("eigh", "order_swap", 32), predict("eigh", "value_noise", 32)
+    row = dict(adapter="eigh", n=32, cond=0, status="threshold", rejected_by="sort",
+               predicted=None, ratio=None)
+    write_map([dict(row, defect="order_swap", case=c, accepted=p, rejected=4 * p, predicted=p,
+                    ratio=2.0) for c in ("dense", "band")]
+              + [dict(row, defect="value_noise", case="dense", accepted=q, rejected=q,
+                      predicted=q, ratio=1.0),
+                 dict(row, defect="value_noise", case="band", accepted=q, rejected=q)],
+              tmp_path, "# header")
+    md = (tmp_path / "map.md").read_text()
+    assert f"| order_swap | 32 | {p:.3g} (lower bound) |" in md, md
+    assert "| 2 [2, 2] (2 covered rows) |" in md, md
+    assert f"| value_noise | 32 | {q:.3g} |" in md and "| 1 [1, 1] (1 covered row) |" in md, md
+
+
+def test_map_md_has_no_replay_line_on_cuda(tmp_path, monkeypatch):
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(torch.cuda, "get_device_name", lambda i=0: "some GPU")
+    monkeypatch.setattr(checker_map.__main__, "map_rows", lambda *args: [])
+    main(["map", "--adapter", "qr_v2", "--cases", "dense", "--sizes", "8", "--seeds", "1",
+          "--out", str(tmp_path)])
+    md = (tmp_path / "qr_v2" / "map.md").read_text()
+    assert "device: some GPU" in md and "replay" not in md, md
 
 
 @pytest.mark.parametrize("name", QR_DEFECTS)

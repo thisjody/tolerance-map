@@ -58,9 +58,8 @@ def environment() -> list[str]:
     cuda = torch.cuda.is_available()
     return [f"torch {torch.__version__}", f"torch.cuda.is_available() = {cuda}",
             f"device: {torch.cuda.get_device_name(0) if cuda else 'cpu'}",
-            "input stream: " + ("CUDA; replay.md measures whether the draws are the audit's" if cuda
-                                else "CPU: different input stream from the audit's; "
-                                     "expect different draws, not the recorded inputs")]
+            "input stream: " + ("CUDA" if cuda else "CPU: different input stream from the "
+                                "audit's; expect different draws, not the recorded inputs")]
 
 
 def replay(sweep: Path, target: str, out_dir: Path, sizes=None, log=print) -> None:
