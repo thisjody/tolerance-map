@@ -1,0 +1,9 @@
+docs_check.py run on a scratch clone whose README.md had three planted errors:
+  1. Cholesky input_precision, n = 1024: minimum 0.0255 changed to 0.255
+  2. QR output rounding row: "16 bits | 13 bits" swapped to "13 bits | 16 bits"
+  3. "adds 24 more" changed to "adds 12 more"
+Output (exit status 1):
+
+README lacks '| 16 bits | 13 bits |\n| QR | a correct routine run on an input rounded to k bits | 13 bits | 8 bits |': the two QR rounding rows
+README lacks '| Cholesky | input_precision | 0.816 [0.816, 0.816] (7) | 0.51 [0.0255, 0.816] (8) |': ratio row Cholesky input_precision
+README lacks 'adds 24 more of the first kind': no-effect rows in the n = 2048 QR map
