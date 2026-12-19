@@ -1,0 +1,22 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+___________ test_map_command_takes_one_batch_per_size_and_writes_lf ____________
+
+tmp_path = PosixPath('/tmp/pytest-of-discobox/pytest-1/test_map_command_takes_one_bat0')
+
+    def test_map_command_takes_one_batch_per_size_and_writes_lf(tmp_path):
+        main(["map", "--adapter", "qr_v2", "--cases", "dense", "--sizes", "8", "16", "--batch", "2",
+              "1", "--seeds", "1", "--defects", "tau_scale", "--out", str(tmp_path)])
+        raw = (tmp_path / "qr_v2" / "map.csv").read_bytes()
+        assert [(r["n"], r["batch"]) for r in csv.DictReader(raw.decode().splitlines())] == [
+            ("8", "2"), ("16", "1")]
+>       assert b"\r" not in raw
+E       assert b'\r' not in b'adapter,defect,case,n,cond,seed,batch,status,accepted,rejected,predicted,ratio,expected_test,rejected_by,reason,eval...enough,Q is not orthogonal enough,"Q is not orthogonal enough: residual=0.000197, allowed=0.000191, scaled=103",17\r\n'
+
+tests/test_qr.py:65: AssertionError
+----------------------------- Captured stdout call -----------------------------
+tau_scale dense n=8 cond=0 seed=1: threshold 4.947050303081549e-06 5.055376598967519e-06 Q is not orthogonal enough
+tau_scale dense n=16 cond=0 seed=1: threshold 9.07293025972535e-06 9.474623200023529e-06 Q is not orthogonal enough
+=========================== short test summary info ============================
+FAILED tests/test_qr.py::test_map_command_takes_one_batch_per_size_and_writes_lf
+1 failed, 88 deselected in 3.83s

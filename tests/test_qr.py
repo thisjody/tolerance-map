@@ -1,11 +1,11 @@
 """Row b: the qr_v2 adapter, the five QR defects, and the audit replay on CPU."""
 import csv
 import math
-from pathlib import Path
 
 import pytest
 import torch
 
+from checker_map.__main__ import main
 from checker_map.adapters import qr_v2
 from checker_map.adapters.base import load_pinned
 from checker_map.defects import PRECISION_DIAL, QR_DEFECTS, round_bits
@@ -14,7 +14,6 @@ from checker_map.replay import factor_scaled, replay
 from checker_map.search import measure
 
 SPEC = dict(batch=4, n=64, cond=2, seed=101, case="dense")
-RESULTS = Path(__file__).resolve().parents[1] / "results" / "qr_v2"
 
 
 @pytest.fixture(scope="module")
@@ -57,11 +56,13 @@ def test_zero_reflectors_are_no_effect_not_always_pass(case, name):
     assert measure(qr_v2, QR_DEFECTS[name], dict(SPEC, case=case)).status == "no-effect"
 
 
-def test_map_has_n_2048_at_batch_1():
-    rows = list(csv.DictReader(open(RESULTS / "map.csv")))
-    big = [r for r in rows if r["n"] == "2048"]
-    assert big and {r["batch"] for r in big} == {"1"}
-    assert len(big) == len(rows) // len({r["n"] for r in rows})
+def test_map_command_takes_one_batch_per_size_and_writes_lf(tmp_path):
+    main(["map", "--adapter", "qr_v2", "--cases", "dense", "--sizes", "8", "16", "--batch", "2",
+          "1", "--seeds", "1", "--defects", "tau_scale", "--out", str(tmp_path)])
+    raw = (tmp_path / "qr_v2" / "map.csv").read_bytes()
+    assert [(r["n"], r["batch"]) for r in csv.DictReader(raw.decode().splitlines())] == [
+        ("8", "2"), ("16", "1")]
+    assert b"\r" not in raw
 
 
 @pytest.mark.parametrize("name", QR_DEFECTS)

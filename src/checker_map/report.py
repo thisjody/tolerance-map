@@ -38,7 +38,7 @@ def map_rows(adapter, defects, cases, sizes, batches, conds, seeds, log=print):
 def write_map(rows, out_dir: Path, header: str) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     with open(out_dir / "map.csv", "w", newline="") as f:
-        w = csv.DictWriter(f, FIELDS)
+        w = csv.DictWriter(f, FIELDS, lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
     groups = defaultdict(list)
