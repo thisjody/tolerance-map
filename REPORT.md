@@ -49,6 +49,48 @@ These were not shown RED: they are stricter assertions, not fixes for a bug.
 Suite at 541a7a3: 354 passed, 2 skipped. Lines, 960d768..bfb3718: src/ +2 -2 (`expects` order and
 its comment), tests/ +81 -20.
 
+## Part C: economy cuts
+
+Commits: 094e72c "adapters: one bind(rel_path) for generate and check; drop the Adapter protocol",
+3d14354 "defects: the t = 0 guard lives in Defect.apply; test it once, and that the smallest dial value
+acts", 26a23ce "map_rows: itertools.product, one input and reference per spec", 116ff7e "replay --target
+choices come from CONTROLS".
+
+1. `base.bind(rel_path)` returns `(generate, check)`, loaded and hash-checked on first use. The
+   `Adapter` Protocol is gone; the module docstring states the four names an adapter provides. Each
+   adapter keeps its data and `reference()`, plus `organizers = partial(load_pinned, REL_PATH)`. I kept
+   that one line because the part A and B tests call `adapter.organizers()` and had to pass unchanged.
+2. `Defect.fn` holds the defect, and `Defect.apply` returns the output itself at t = 0. The thirteen
+   per-function guards are gone. The three `test_t0_is_bit_identical` tests are replaced by
+   `test_t0_is_the_output_itself_whatever_the_defect_does` (a defect whose `fn` raises) and
+   `test_smallest_dial_value_changes_the_output_where_it_should`, one case per defect of every
+   adapter (15). At the smallest dial value (FLOOR, or 23 bits), it checks that the output changes and
+   that the part the defect must not touch is bit-identical. `samples()` builds the eigh output with an
+   equal eigenvalue pair, so order_swap has something to swap at FLOOR.
+3. `map_rows` iterates `itertools.product(zip(sizes, batches), cases, conds, seeds)` in the same
+   order. `search.prepare(adapter, spec)` builds the input, the reference and the reference's
+   verdict once per spec, and `measure(..., prepared)` reuses them for every defect. `measure`
+   without `prepared` behaves as before.
+4. `--target` choices are `list(CONTROLS)`.
+
+Behaviour: the suite (tests from A and B unchanged) passes: 355 passed, 2 skipped. I also ran
+`map` for each adapter (3 cases, n = 8 and 16, cond 0 and 2, seeds 1 and 2, batch 2) at ab9dc73 and
+at 116ff7e. The three `map.csv` files are byte-identical; `map.md` differs only in the commit line.
+
+| file (src/) | added | removed |
+|---|---|---|
+| `__main__.py` | 2 | 2 |
+| `adapters/base.py` | 11 | 12 |
+| `adapters/cholesky.py` | 5 | 13 |
+| `adapters/eigh.py` | 5 | 13 |
+| `adapters/qr_v2.py` | 5 | 13 |
+| `defects.py` | 7 | 23 |
+| `report.py` | 17 | 21 |
+| `search.py` | 11 | 5 |
+| **src/ total** | **63** | **102** |
+
+tests/: +48 -40 (test_defects +46 -3; the t = 0 tests and their fixtures removed from the three adapter files).
+
 ## Not done
 
 - Full maps (the desk runs them). `results/qr_v2`, `results/cholesky`, `results/replay_t4` and
