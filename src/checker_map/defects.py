@@ -45,7 +45,8 @@ def _sign_noise(shape, seed: int) -> torch.Tensor:
 
 def _relative_noise(h: torch.Tensor, t: float, seed: int, mask: torch.Tensor) -> torch.Tensor:
     z = _sign_noise(h.shape, seed).to(h.device)
-    return (h.double() * (1 + t * z * mask)).float()
+    # Zeros stay bit-identical: 0 * (1 - t) is -0.0 once t > 1, a change of sign bit only.
+    return torch.where(h == 0, h, (h.double() * (1 + t * z * mask)).float())
 
 
 def precision(inp, out, t, seed):
