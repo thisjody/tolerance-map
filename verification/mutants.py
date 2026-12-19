@@ -1,0 +1,74 @@
+"""Plant each mutant in a scratch worktree one at a time, run the suite, record, restore.
+
+usage: python mutants.py WORKTREE PYTHON OUT.json [ids...]
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+S, D, B, P, R = ("src/checker_map/search.py", "src/checker_map/defects.py",
+                 "src/checker_map/adapters/base.py", "src/checker_map/predict.py",
+                 "src/checker_map/replay.py")
+MUTANTS = {
+    1: (S, "math.log2(res.rejected / res.accepted) > RESOLUTION",
+        "math.log2(res.rejected / res.accepted) > 2 * RESOLUTION"),
+    2: (S, "        if ok:\n            res.accepted = mid", "        if not ok:\n            res.accepted = mid"),
+    3: (S, "for i in range(steps)] + [ceiling]", "for i in range(steps)]"),
+    4: (S, "if any(oks[first_reject:]):", "if oks[-1]:"),
+    5: (S, "    if not ok:\n        return Result(\"reference-rejected\"",
+        "    if False:\n        return Result(\"reference-rejected\""),
+    6: (S, "top = dial[-1] if", "top = dial[0] if"),
+    7: (S, "torch.equal(a.contiguous().view(torch.uint8), b.contiguous().view(torch.uint8))",
+        "torch.equal(a, b)"),
+    8: (D, "drop = 24 - k", "drop = 23 - k"),
+    9: (D, "+ ((1 << (drop - 1)) - 1) + lsb)", "+ ((1 << (drop - 1)) - 1))"),
+    10: (D, "manual_seed(seed)", "manual_seed(0)"),
+    11: (D, "(1 + t * z * mask)", "(1 + 2 * t * z * mask)"),
+    12: (D, "return torch.where(h == 0, h, (h.double() * (1 + t * z * mask)).float())",
+         "return (h.double() * (1 + t * z * mask)).float()"),
+    13: (D, "_ones(h).triu()", "_ones(h).triu(1)"),
+    14: (B, "    if got != pinned:", "    if False:"),
+    15: (B, "exec(compile(source,", "exec(compile(path.read_bytes(),"),
+    16: (P, "FACTOR_RTOL, ORTH_RTOL = 20.0, 100.0", "FACTOR_RTOL, ORTH_RTOL = 10.0, 100.0"),
+    17: (P, "ROUND_RMS, ROUND_MEAN = math.sqrt(1 / (8 * math.log(2))),",
+         "ROUND_RMS, ROUND_MEAN = math.sqrt(1 / (8 * math.log(2))) / 2,"),
+    18: (R, 'rec["pass_v2_ours"] == rec["pass_v2_recorded"]', 'rec["pass_v2_ours"] != rec["pass_v2_recorded"]'),
+    19: (R, "pass_v2_ours=all(oks)", "pass_v2_ours=any(oks)"),
+    20: (R, "rel_diff=abs(ours - rec) / rec if rec", "rel_diff=abs(ours - rec) / ours if rec"),
+}
+
+
+def main():
+    tree, python, out = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
+    ids = [int(i) for i in sys.argv[4:]] or list(MUTANTS)
+    results = json.loads(out.read_text()) if out.exists() else {}
+    env = dict(os.environ, PYTHONPATH=str(tree / "src"))
+    tests = os.environ.get("MUT_TESTS", "tests").split()
+    log_dir = os.environ.get("MUT_LOG_DIR")
+    for i in ids:
+        rel, old, new = MUTANTS[i]
+        path = tree / rel
+        src = path.read_text()
+        assert src.count(old) == 1, (i, src.count(old))
+        path.write_text(src.replace(old, new))
+        try:
+            run = subprocess.run([python, "-m", "pytest", "-q", "-p", "no:warnings", "-p", "no:cacheprovider",
+                                  "--tb=short" if log_dir else "--tb=no", "-rf", *tests],
+                                 cwd=tree, env=env, capture_output=True, text=True, timeout=1800)
+        finally:
+            subprocess.run(["git", "-C", str(tree), "checkout", "--", rel], check=True)
+        if log_dir:
+            Path(log_dir, f"b_mutant{i:02d}.log").write_text(
+                f"mutant {i}: {rel}\n- {old}\n+ {new}\n$ pytest {' '.join(tests)}\n\n" + run.stdout)
+        failed = re.findall(r"^FAILED (\S+)", run.stdout, re.M)
+        summary = run.stdout.strip().splitlines()[-1] if run.stdout.strip() else run.stderr[-300:]
+        results[str(i)] = dict(file=rel, old=old, new=new, failed=failed, summary=summary)
+        print(i, "caught" if failed else "SURVIVED", summary, failed[:3], flush=True)
+        out.write_text(json.dumps(results, indent=1))
+
+
+if __name__ == "__main__":
+    main()

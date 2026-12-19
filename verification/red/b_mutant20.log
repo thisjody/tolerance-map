@@ -1,0 +1,18 @@
+mutant 20: src/checker_map/replay.py
+- rel_diff=abs(ours - rec) / rec if rec
++ rel_diff=abs(ours - rec) / ours if rec
+$ pytest tests/test_qr.py::test_rel_diff_is_relative_to_the_record
+
+F                                                                        [100%]
+=================================== FAILURES ===================================
+___________________ test_rel_diff_is_relative_to_the_record ____________________
+tests/test_qr.py:198: in test_rel_diff_is_relative_to_the_record
+    assert r["rel_diff"] == pytest.approx(0.5)
+E   assert 1.0 == 0.5 ± 5.0e-07
+E     
+E     comparison failed
+E     Obtained: 1.0
+E     Expected: 0.5 ± 5.0e-07
+=========================== short test summary info ============================
+FAILED tests/test_qr.py::test_rel_diff_is_relative_to_the_record - assert 1.0...
+1 failed in 2.04s

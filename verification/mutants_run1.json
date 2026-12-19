@@ -1,0 +1,248 @@
+{
+ "1": {
+  "file": "src/checker_map/search.py",
+  "old": "math.log2(res.rejected / res.accepted) > RESOLUTION",
+  "new": "math.log2(res.rejected / res.accepted) > 2 * RESOLUTION",
+  "failed": [
+   "tests/test_search.py::test_planted_threshold_within_one_step[60000.0]",
+   "tests/test_search.py::test_property_accepted_below_threshold_at_or_below_rejected"
+  ],
+  "summary": "2 failed, 345 passed, 2 skipped in 15.48s"
+ },
+ "2": {
+  "file": "src/checker_map/search.py",
+  "old": "        if ok:\n            res.accepted = mid",
+  "new": "        if not ok:\n            res.accepted = mid",
+  "failed": [
+   "tests/test_cholesky.py::test_first_rejection_is_the_named_test[l_noise]",
+   "tests/test_cholesky.py::test_first_rejection_is_the_named_test[upper_leak]",
+   "tests/test_cholesky.py::test_prediction_within_2x_and_flat_in_n_on_dense[l_noise]",
+   "tests/test_cholesky.py::test_prediction_within_2x_and_flat_in_n_on_dense[upper_leak]",
+   "tests/test_eigh.py::test_first_rejection_is_the_named_test[vector_noise]",
+   "tests/test_eigh.py::test_first_rejection_is_the_named_test[order_swap]",
+   "tests/test_eigh.py::test_value_noise_on_repeated_eigenvalues_is_rejected_by_a_test_it_names",
+   "tests/test_eigh.py::test_prediction_within_2x_on_dense[value_noise]",
+   "tests/test_eigh.py::test_prediction_within_2x_on_dense[vector_noise]",
+   "tests/test_eigh.py::test_prediction_within_2x_on_dense[vector_tilt]",
+   "tests/test_eigh.py::test_prediction_within_2x_on_dense[order_swap]",
+   "tests/test_qr.py::test_first_rejection_is_the_named_test[tau_scale]",
+   "tests/test_qr.py::test_prediction_within_2x_and_flat_in_n_on_dense[r_noise]",
+   "tests/test_qr.py::test_prediction_within_2x_and_flat_in_n_on_dense[tau_scale]",
+   "tests/test_qr.py::test_prediction_within_2x_and_flat_in_n_on_dense[reflector_noise]",
+   "tests/test_search.py::test_planted_threshold_within_one_step[1e-07]",
+   "tests/test_search.py::test_planted_threshold_within_one_step[3.3e-05]",
+   "tests/test_search.py::test_planted_threshold_within_one_step[0.01]",
+   "tests/test_search.py::test_planted_threshold_within_one_step[0.5]",
+   "tests/test_search.py::test_planted_threshold_within_one_step[1000.0]",
+   "tests/test_search.py::test_planted_threshold_within_one_step[60000.0]",
+   "tests/test_search.py::test_property_accepted_below_threshold_at_or_below_rejected"
+  ],
+  "summary": "22 failed, 325 passed, 2 skipped in 61.46s (0:01:01)"
+ },
+ "3": {
+  "file": "src/checker_map/search.py",
+  "old": "for i in range(steps)] + [ceiling]",
+  "new": "for i in range(steps)]",
+  "failed": [
+   "tests/test_search.py::test_planted_threshold_within_one_step[60000.0]",
+   "tests/test_search.py::test_property_accepted_below_threshold_at_or_below_rejected"
+  ],
+  "summary": "2 failed, 345 passed, 2 skipped in 16.29s"
+ },
+ "4": {
+  "file": "src/checker_map/search.py",
+  "old": "if any(oks[first_reject:]):",
+  "new": "if oks[-1]:",
+  "failed": [
+   "tests/test_search.py::test_degenerate_checkers_reported_by_name[non_monotone-non-monotone-continuous]"
+  ],
+  "summary": "1 failed, 346 passed, 2 skipped in 16.18s"
+ },
+ "5": {
+  "file": "src/checker_map/search.py",
+  "old": "    if not ok:\n        return Result(\"reference-rejected\"",
+  "new": "    if False:\n        return Result(\"reference-rejected\"",
+  "failed": [
+   "tests/test_search.py::test_rejected_reference_is_not_searched"
+  ],
+  "summary": "1 failed, 346 passed, 2 skipped in 17.26s"
+ },
+ "6": {
+  "file": "src/checker_map/search.py",
+  "old": "top = dial[-1] if",
+  "new": "top = dial[0] if",
+  "failed": [],
+  "summary": "347 passed, 2 skipped in 16.02s"
+ },
+ "7": {
+  "file": "src/checker_map/search.py",
+  "old": "torch.equal(a.contiguous().view(torch.uint8), b.contiguous().view(torch.uint8))",
+  "new": "torch.equal(a, b)",
+  "failed": [],
+  "summary": "347 passed, 2 skipped in 16.55s"
+ },
+ "8": {
+  "file": "src/checker_map/defects.py",
+  "old": "drop = 24 - k",
+  "new": "drop = 23 - k",
+  "failed": [
+   "tests/test_cholesky.py::test_first_rejection_is_the_named_test[precision]",
+   "tests/test_cholesky.py::test_first_rejection_is_the_named_test[input_precision]",
+   "tests/test_cholesky.py::test_prediction_within_2x_and_flat_in_n_on_dense[precision]",
+   "tests/test_cholesky.py::test_prediction_within_2x_and_flat_in_n_on_dense[input_precision]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[2]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[3]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[4]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[5]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[6]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[7]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[8]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[9]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[10]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[11]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[12]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[13]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[14]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[15]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[16]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[17]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[18]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[19]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[20]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[21]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[22]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[23]",
+   "tests/test_defects.py::test_round_bits_ties_signs_zeros_carry_and_overflow",
+   "tests/test_eigh.py::test_first_rejection_is_the_named_test[precision]",
+   "tests/test_eigh.py::test_first_rejection_is_the_named_test[input_precision]",
+   "tests/test_eigh.py::test_prediction_within_2x_on_dense[precision]",
+   "tests/test_eigh.py::test_prediction_within_2x_on_dense[input_precision]",
+   "tests/test_qr.py::test_first_rejection_is_the_named_test[precision]",
+   "tests/test_qr.py::test_first_rejection_is_the_named_test[input_precision]",
+   "tests/test_qr.py::test_prediction_within_2x_and_flat_in_n_on_dense[precision]",
+   "tests/test_qr.py::test_prediction_within_2x_and_flat_in_n_on_dense[input_precision]",
+   "tests/test_qr.py::test_round_bits_matches_bfloat16_and_float16"
+  ],
+  "summary": "36 failed, 311 passed, 2 skipped in 368.74s (0:06:08)"
+ },
+ "9": {
+  "file": "src/checker_map/defects.py",
+  "old": "+ ((1 << (drop - 1)) - 1) + lsb)",
+  "new": "+ ((1 << (drop - 1)) - 1))",
+  "failed": [
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[3]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[11]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[14]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[15]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[16]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[17]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[18]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[19]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[20]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[21]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[22]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[23]",
+   "tests/test_defects.py::test_round_bits_ties_signs_zeros_carry_and_overflow"
+  ],
+  "summary": "13 failed, 334 passed, 2 skipped in 18.26s"
+ },
+ "10": {
+  "file": "src/checker_map/defects.py",
+  "old": "manual_seed(seed)",
+  "new": "manual_seed(0)",
+  "failed": [],
+  "summary": "347 passed, 2 skipped in 16.34s"
+ },
+ "11": {
+  "file": "src/checker_map/defects.py",
+  "old": "(1 + t * z * mask)",
+  "new": "(1 + 2 * t * z * mask)",
+  "failed": [
+   "tests/test_cholesky.py::test_prediction_within_2x_and_flat_in_n_on_dense[l_noise]",
+   "tests/test_cholesky.py::test_l_noise_residual_slope_matches_the_model[256]",
+   "tests/test_cholesky.py::test_l_noise_residual_slope_matches_the_model[512]",
+   "tests/test_eigh.py::test_prediction_within_2x_on_dense[vector_noise]"
+  ],
+  "summary": "4 failed, 343 passed, 2 skipped in 15.75s"
+ },
+ "12": {
+  "file": "src/checker_map/defects.py",
+  "old": "return torch.where(h == 0, h, (h.double() * (1 + t * z * mask)).float())",
+  "new": "return (h.double() * (1 + t * z * mask)).float()",
+  "failed": [
+   "tests/test_qr.py::test_zero_reflectors_are_no_effect_not_always_pass[reflector_noise-diagonal]",
+   "tests/test_qr.py::test_zero_reflectors_are_no_effect_not_always_pass[reflector_noise-upper]"
+  ],
+  "summary": "2 failed, 345 passed, 2 skipped in 15.88s"
+ },
+ "13": {
+  "file": "src/checker_map/defects.py",
+  "old": "_ones(h).triu()",
+  "new": "_ones(h).triu(1)",
+  "failed": [],
+  "summary": "347 passed, 2 skipped in 23.35s"
+ },
+ "14": {
+  "file": "src/checker_map/adapters/base.py",
+  "old": "    if got != pinned:",
+  "new": "    if False:",
+  "failed": [
+   "tests/test_cholesky.py::test_refuses_checker_with_wrong_sha256",
+   "tests/test_eigh.py::test_refuses_checker_with_wrong_sha256",
+   "tests/test_qr.py::test_refuses_checker_with_wrong_sha256"
+  ],
+  "summary": "3 failed, 344 passed, 2 skipped in 16.48s"
+ },
+ "15": {
+  "file": "src/checker_map/adapters/base.py",
+  "old": "exec(compile(source,",
+  "new": "exec(compile(path.read_bytes(),",
+  "failed": [
+   "tests/test_adapters.py::test_executes_the_bytes_it_hashed"
+  ],
+  "summary": "1 failed, 346 passed, 2 skipped in 16.83s"
+ },
+ "16": {
+  "file": "src/checker_map/predict.py",
+  "old": "FACTOR_RTOL, ORTH_RTOL = 20.0, 100.0",
+  "new": "FACTOR_RTOL, ORTH_RTOL = 10.0, 100.0",
+  "failed": [
+   "tests/test_qr.py::test_prediction_within_2x_and_flat_in_n_on_dense[r_noise]"
+  ],
+  "summary": "1 failed, 346 passed, 2 skipped in 18.86s"
+ },
+ "17": {
+  "file": "src/checker_map/predict.py",
+  "old": "ROUND_RMS, ROUND_MEAN = math.sqrt(1 / (8 * math.log(2))),",
+  "new": "ROUND_RMS, ROUND_MEAN = math.sqrt(1 / (8 * math.log(2))) / 2,",
+  "failed": [
+   "tests/test_cholesky.py::test_prediction_within_2x_and_flat_in_n_on_dense[precision]",
+   "tests/test_eigh.py::test_prediction_within_2x_on_dense[precision]",
+   "tests/test_qr.py::test_prediction_within_2x_and_flat_in_n_on_dense[input_precision]"
+  ],
+  "summary": "3 failed, 344 passed, 2 skipped in 16.27s"
+ },
+ "18": {
+  "file": "src/checker_map/replay.py",
+  "old": "rec[\"pass_v2_ours\"] == rec[\"pass_v2_recorded\"]",
+  "new": "rec[\"pass_v2_ours\"] != rec[\"pass_v2_recorded\"]",
+  "failed": [
+   "tests/test_qr.py::test_replay_on_cpu_labels_its_stream"
+  ],
+  "summary": "1 failed, 346 passed, 2 skipped in 17.04s"
+ },
+ "19": {
+  "file": "src/checker_map/replay.py",
+  "old": "pass_v2_ours=all(oks)",
+  "new": "pass_v2_ours=any(oks)",
+  "failed": [],
+  "summary": "347 passed, 2 skipped in 15.09s"
+ },
+ "20": {
+  "file": "src/checker_map/replay.py",
+  "old": "rel_diff=abs(ours - rec) / rec if rec",
+  "new": "rel_diff=abs(ours - rec) / ours if rec",
+  "failed": [],
+  "summary": "347 passed, 2 skipped in 23.01s"
+ }
+}

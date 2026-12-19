@@ -1,0 +1,19 @@
+mutant 19: src/checker_map/replay.py
+- pass_v2_ours=all(oks)
++ pass_v2_ours=any(oks)
+$ pytest tests/test_qr.py::test_chunked_and_whole_batch_verdicts_agree
+
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_________________ test_chunked_and_whole_batch_verdicts_agree __________________
+tests/test_qr.py:191: in test_chunked_and_whole_batch_verdicts_agree
+    assert whole == chunked and whole["pass_v2_ours"] is False
+E   AssertionError: assert ({'status': 'r...095.618192676} == {'status': 'r...095.618192676}
+E     
+E     Omitting 3 identical items, use -vv to show
+E     Differing items:
+E     {'pass_v2_ours': False} != {'pass_v2_ours': True}
+E     Use -v to get more diff)
+=========================== short test summary info ============================
+FAILED tests/test_qr.py::test_chunked_and_whole_batch_verdicts_agree - Assert...
+1 failed in 2.11s

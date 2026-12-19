@@ -1,0 +1,17 @@
+mutant 6: src/checker_map/search.py
+- top = dial[-1] if
++ top = dial[0] if
+$ pytest tests/test_search.py::test_no_effect_is_judged_at_the_top_of_the_dial
+
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______________ test_no_effect_is_judged_at_the_top_of_the_dial ________________
+tests/test_search.py:52: in test_no_effect_is_judged_at_the_top_of_the_dial
+    assert measure(fake.always_pass(), late, {}, PRECISION_DIAL).status == "always-pass"
+E   AssertionError: assert 'no-effect' == 'always-pass'
+E     
+E     - always-pass
+E     + no-effect
+=========================== short test summary info ============================
+FAILED tests/test_search.py::test_no_effect_is_judged_at_the_top_of_the_dial
+1 failed in 2.12s

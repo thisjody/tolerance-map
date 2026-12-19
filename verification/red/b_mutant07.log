@@ -1,0 +1,15 @@
+mutant 7: src/checker_map/search.py
+- torch.equal(a.contiguous().view(torch.uint8), b.contiguous().view(torch.uint8))
++ torch.equal(a, b)
+$ pytest tests/test_search.py::test_identical_compares_bits_not_values
+
+F                                                                        [100%]
+=================================== FAILURES ===================================
+___________________ test_identical_compares_bits_not_values ____________________
+tests/test_search.py:57: in test_identical_compares_bits_not_values
+    assert not identical(zeros, -zeros)
+E   assert not True
+E    +  where True = identical(tensor([0., 0., 0.]), -tensor([0., 0., 0.]))
+=========================== short test summary info ============================
+FAILED tests/test_search.py::test_identical_compares_bits_not_values - assert...
+1 failed in 2.03s
