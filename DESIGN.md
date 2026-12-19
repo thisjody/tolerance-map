@@ -27,10 +27,10 @@ dial, and the per-size acceptance threshold.
 
 | part | job | first instance |
 |---|---|---|
-| `adapters/` | wrap one checker: `generate(spec) -> input`, `reference(input) -> output`, `check(input, output) -> (ok, reason)` | `qr_v2` (GPU MODE `problems/linalg/qr_v2/reference.py`, loaded from a pinned checkout, never copied in) |
+| `adapters/` | wrap one checker: `generate(spec) -> input`, `reference(input) -> output`, `check(input, output) -> (ok, reason)` | `qr_v2`, `cholesky`, `eigh` (GPU MODE `problems/linalg/*/reference.py`, loaded from a pinned checkout and hash-checked, never copied in); `fake` for the tests |
 | `defects/` | spoil a correct output by a dial `t >= 0`; `t = 0` returns the output unchanged | see below |
-| `search.py` | for one (adapter, defect, spec): the largest `t` accepted and the smallest rejected, by bisection on a monotone dial; reports non-monotone verdicts instead of hiding them | shared |
-| `predict.py` | the same threshold from the checker's closed-form tolerance, where one exists | QR: 20 n eps32, 100 n eps32 |
+| `search.py` | for one (adapter, defect, spec): the largest `t` accepted and the smallest rejected, by bisection on a monotone dial; reports `always-pass`, `always-fail`, `non-monotone`, `no-effect` and `reference-rejected` as such, never as a number | shared |
+| `predict.py` | the same threshold derived from the checker's tolerances, with its assumptions stated; "no closed form" where none holds; never a fitted constant | all three adapters |
 | `report.py` | the map as CSV plus a short Markdown table: measured, predicted, ratio | shared |
 | `replay.py` | re-run recorded evaluations from the audit's `qr/sweep.csv` and compare verdict and scaled residual row by row | QR degraded control |
 
@@ -38,25 +38,40 @@ The checker source is an input, not part of this repo. `CHECKER_MAP_REFKERNELS` 
 gpu-mode/reference-kernels at the pinned commit in `pins.toml`; the adapter refuses to run if the checker
 file's sha256 differs from the pin.
 
-## Defects for QR (output is `(H, tau)`, Householder form)
+## Adapters and their defects
 
-The checker rebuilds Q from `(H, tau)`, so Q is orthogonal by construction unless `tau` or the reflector
-part of H is damaged. That splits the ladder:
+Every defect is seeded, returns the output bit-identical at `t = 0`, and names the checker test it is
+expected to trip. A defect that cannot change an output (for example noise on reflectors that are all
+zero) is reported `no-effect`, never `always-pass`.
 
-1. `precision(bits)`: round H and tau to a lower-precision float type and back (float16, bfloat16, and a
-   generic k-significand-bit rounding). Discrete dial.
-2. `r_noise(t)`: add relative noise of size `t` to R = triu(H) only. Leaves Q exact; exercises the factor
-   test alone.
-3. `tau_scale(t)`: multiply tau by `(1 + t)`. Breaks orthogonality; exercises the orthogonality test.
-4. `reflector_noise(t)`: relative noise on the strictly lower part of H. Damages Q and the factor test together.
-5. `input_precision(bits)`: the audit's control, for comparison: correct routine on a reduced-precision input.
+**QR** (`qr_v2`; output `(H, tau)`, Householder form; tolerances 20 n eps32 on the factor residual and
+100 n eps32 on orthogonality). The checker rebuilds Q from `(H, tau)`, so Q is orthogonal by construction
+unless `tau` or the reflector part of H is damaged.
 
-Noise is seeded. Every defect states which checker test it is expected to trip.
+1. `precision(bits)`: round H and tau to k significand bits. Discrete dial.
+2. `r_noise(t)`: relative noise on R = triu(H) only. Leaves Q exact; exercises the factor test alone.
+3. `tau_scale(t)`: multiply tau by `(1 + t)`. Exercises the orthogonality test.
+4. `reflector_noise(t)`: relative noise on the strictly lower part of H.
+5. `input_precision(bits)`: the audit's control: the correct routine on a reduced-precision input.
+
+**Cholesky** (`cholesky`; output L; tolerances 20 n eps32 on reconstruction and 8 n eps32 on
+triangularity, plus a strictly positive diagonal).
+
+1. `precision(bits)`, 2. `l_noise(t)` on the lower triangle, 3. `upper_leak(t)`: noise above the diagonal
+(the triangularity test), 4. `input_precision(bits)`.
+
+**Eigendecomposition** (`eigh`; output `(Q, w)`; four tolerances, each times n eps32: ordering 100,
+eigen residual 200, orthogonality 100, reconstruction 400).
+
+1. `precision(bits)`, 2. `value_noise(t)` on the eigenvalues, 3. `vector_noise(t)` on the eigenvectors,
+4. `vector_tilt(t)`: mix a fraction t of one eigenvector into its neighbour, 5. `order_swap(t)`: swap
+eigenpairs closer than t (only the ordering test can see it), 6. `input_precision(bits)`.
 
 ## Reference answer
 
-`torch.geqrf` in float64 on the float32 input, cast to float32. On a GPU the vendor routine in float32 is
-also available as a second reference; the two must both pass the checker before any defect is planted.
+The library routine (`torch.geqrf`, `torch.linalg.cholesky_ex`, `torch.linalg.eigh`) in float64 on the
+float32 input, cast to float32. It must pass the checker before any defect is planted; if it does not,
+the row is reported `reference-rejected`.
 
 ## Two venues
 
