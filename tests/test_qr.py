@@ -7,6 +7,7 @@ import pytest
 import torch
 
 from checker_map.adapters import qr_v2
+from checker_map.adapters.base import load_pinned
 from checker_map.defects import PRECISION_DIAL, QR_DEFECTS, round_bits
 from checker_map.predict import predict
 from checker_map.replay import factor_scaled, replay
@@ -46,7 +47,7 @@ def test_orthogonality_prediction_within_2x_and_flat_in_n(name):
     ratios = []
     for n in (32, 512):
         r = measure(qr_v2, QR_DEFECTS[name], dict(SPEC, n=n, batch=2, cond=0), PRECISION_DIAL)
-        ratios.append(math.sqrt(r.accepted * r.rejected) / predict(name, n))
+        ratios.append(math.sqrt(r.accepted * r.rejected) / predict("qr_v2", name, n))
     assert all(0.5 <= x <= 2 for x in ratios) and max(ratios) / min(ratios) <= 2, ratios
 
 
@@ -96,12 +97,12 @@ def test_refuses_checker_with_wrong_sha256(tmp_path, monkeypatch):
     fake.parent.mkdir(parents=True)
     fake.write_text("raise SystemExit('must not run')\n")
     monkeypatch.setenv("CHECKER_MAP_REFKERNELS", str(tmp_path))
-    qr_v2.organizers.cache_clear()
+    load_pinned.cache_clear()
     try:
         with pytest.raises(RuntimeError, match="refusing"):
             qr_v2.organizers()
     finally:
-        qr_v2.organizers.cache_clear()
+        load_pinned.cache_clear()
 
 
 def test_factor_scaled_matches_the_checker(dense):
