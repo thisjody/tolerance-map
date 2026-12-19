@@ -1,139 +1,43 @@
-# Report: ca-eigh
+# Report: ca-fix
 
-Status: parts A and B are committed. The final sha is in the last section.
+Status: part A is committed. Parts B, C and D follow below as they land.
 
 ## Setup
 
 `uv sync` (Python 3.12, torch 2.16.0+cpu). `/tmp/refkernels` is at 5b8c7e9 and `/tmp/audit` at edb3b47.
-The sha256 of `eigh_py/reference.py` matches `pins.toml`. Nothing was copied in. 6 CPUs.
+The three checker files' sha256 match `pins.toml`. Nothing was copied into the repo. 6 CPUs.
+The suite at the start (13ac18b "src HEAD"): 302 passed in 15.13 s.
 
-## Part A (commit f33457b)
+## Part A: correctness and claims
 
-### Fix 1: the 2048 test read a committed file
+Each item has a failing test first. Its RED log is under `verification/red/`, and the fix is in the same commit.
 
-I removed `test_map_has_n_2048_at_batch_1`. In its place,
-`test_map_command_takes_one_batch_per_size_and_writes_lf` runs `main(["map", ...])` on
-qr_v2, dense, sizes 8 and 16, `--batch 2 1`, one defect. It asserts that the rows carry
-(n, batch) = (8, 2), (16, 1). It runs in about 4 s.
+| item | commit | RED log | what changed |
+|---|---|---|---|
+| 1 hash pin | 72deca3 "load_pinned: stub the task module, never touch sys.path" | `a1_task_py_unhashed.log` (2 failed) | `load_pinned` puts a stub `task` module (two `TypeVar`s) in `sys.modules` for the exec, then restores what was there. `sys.path` is not touched. New `tests/test_adapters.py`: a raising `task.py` in the checkout is not run; a planted `sys.modules["task"]` is neither used nor changed; qr_v2 and cholesky load in one process and each checks with its own module; a file that changes after hashing runs the hashed bytes. |
+| 2 QR input_precision | 56f76aa "predict: QR input_precision slope is ROUND_RMS; test r_noise and input_precision" | `a2_qr_input_precision_prediction.log` (ratio 2.26 at n = 32 and 512) | The slope is `ROUND_RMS` (the residual is Q^T dA). The QR prediction test now covers all five defects. **Cholesky keeps `ROUND_MEAN`**: its residual is dA itself, not dA rotated by Q^T, so each column sum is a sum of the entries' mean size, not a Gaussian mix with their rms. The docstring says so. |
+| 3 derivations | f0fee7d "predict: re-derive tau_scale (pi/2 + 1) and Cholesky l_noise (max of column 1 and a late column)" | `a3_derivation_shortcuts.log` (2 of 3 failed) | Both corrections stay closed form. tau_scale: `2 sqrt(2/pi) (pi/2 + 1) sqrt(n)` (precision is that over sqrt(3)). A new test sums the model's own series at n = 1024 and requires the closed form within 5%; the old constant was 11.8% off. l_noise: `max(2 + sqrt(2n/pi), 2 sqrt(n/pi))` (column 1 vs a late column; the late one wins from n = 37). The docstring names what is left out: the max over columns, and the Gaussian overstatement (up to sqrt(2)) of entries one term dominates. A new test bounds the net error at 10% at n = 256 and 512; the old formula was 10.9% off at 256. |
+| 4 devices | bf00445 "defects: build vector_tilt and order_swap index tensors on the output's device" | `a4_index_tensors_on_cpu.log` (2 failed) | `torch.arange(..., device=...)`. The test runs on cpu and `meta` under a `TorchFunctionMode` that refuses ops mixing devices (as CUDA does), plus cuda if available (skipped here). |
+| 5 coverage | b196ab3 "predict: each model names the inputs it covers; map gives predicted and ratio only there" | `a5_prediction_on_every_family.log` | Each `_MODELS` entry carries the (case, cond) pairs it covers, with the reasons in a comment. `map.csv` leaves `predicted` and `ratio` empty elsewhere; `map.md` lists the covered inputs per defect in its header, and its ratio summary uses covered rows only. The "measured / predicted < 1" sentence is deleted. |
+| 6 provenance | be68f48 "map.md and replay.md headers name the code commit, the checker sha256 and the pinned commit" | `a6_headers_lack_provenance.log` (first an ImportError, then 2 header asserts failing once `provenance()` existed) | `base.provenance(rel_path)`: `git rev-parse HEAD` (+ " dirty" if `git status --porcelain` is non-empty; "not a git checkout" otherwise), the checker file's sha256, and the pinned reference-kernels commit. |
+| 7 replay inputs | 4df102e "replay: per-n input match against the record, LF csv, chunk as a parameter" | `a7_replay_input_match.log` (3 failed) | `replay.md` gives, per n, "same inputs" / "different draws" with k of N rows whose factor_scaled matches the record to 1e-9 relative. The CUDA header line no longer says "the audit's stream, if the GPU and torch match". `replay.csv` is LF. `replay_row(chunk=)` is a parameter; a test checks that chunk 5 and chunk 12 give the same result on a batch-12 mixed row. |
+| 8 round_bits | 8fdd3e7 "round_bits: k >= 2, subnormals keep k significant bits; dial stops at 2 bits" | `a8_round_bits.log` (23 failed: k = 2..23 on subnormals, and the dial) | The dial is 23..2 bits; `round_bits(x, 1)` raises. A correct k = 1 is not a two-line fix: its tie-to-even bit is the exponent's lowest. Subnormals are scaled by 2**24 into the normal range and back (both exact), so they keep k significant bits like every other value. Tests: random bit patterns over all finite float32 (and extra subnormals) for k = 2..23 against a `math.frexp` reference, ties to even, +-0, negatives, a carry into the next binade, overflow to inf. `test_large_t_is_rejected_by_the_factor_test_which_runs_first` now uses t = 0.25 (k = 2) instead of 0.5. |
+| 9 small ones | b131396 "search docstring, discrete defect needs a dial, value_noise names the sort test, eigh tests skip without a checkout" | `a9_small_ones.log` (IndexError; sort rejected value_noise on `repeated`; collection error with the env var unset) | Docstring corrected; `measure` raises `ValueError` for a discrete defect with no dial; `value_noise` expects (eigen, sort); `test_eigh.py` skips at module level without `CHECKER_MAP_REFKERNELS`. |
 
-### Fix 2: map.csv line endings
+Suite after part A: 347 passed, 2 skipped (the cuda device params) in 15.99 s.
 
-`report.write_map` now passes `lineterminator="\n"` to `csv.DictWriter`. The test above also asserts
-that the file contains no `\r`. RED (before the fix, the file ends `...,17\r\n`):
-`verification/red/a2_map_csv_crlf.log`. I did not regenerate the committed results.
-`replay.py` writes `replay.csv` with the same default (CRLF). The job named only map.csv, so I
-left replay.py unchanged.
-
-### Fix 3: the non-monotone Cholesky row is a property of the input
-
-The row is `input_precision, dense, n=32, cond=5, seed=202` in `results/cholesky/map.csv`.
-Evidence: `verification/a3_cholesky_nonmonotone.log` (the script is reproduced in the log). For each bit
-count it shows the verdict, `cholesky_ex`'s `info` per matrix of the batch, and the smallest
-eigenvalue of the rounded matrix 1. Excerpt:
-
-| bits | verdict | info | lambda_min(round_k(A[1])) | ‖dA[1]‖₂ | checker message |
-|---|---|---|---|---|---|
-| 15 | accept | [0, 0, 0, 0] | +1.605e-05 | 4.075e-05 | scaled_reconstruction_residual=3.84 |
-| 14 | REJECT | [0, 32, 0, 0] | -6.474e-06 | 7.601e-05 | output diagonal must be strictly positive |
-| 13 | accept | [0, 0, 0, 0] | +1.105e-05 | 1.542e-04 | scaled_reconstruction_residual=14.1 |
-| 12 | REJECT | [0, 32, 0, 0] | -1.949e-05 | 2.786e-04 | output diagonal must be strictly positive |
-| 11 | REJECT | [0, 0, 0, 0] | +1.519e-04 | 7.125e-04 | L @ L.T does not reconstruct A: relative_residual=0.000215 |
-
-Matrix 1 has lambda_min = 1.311e-05 (cond 5). From 15 bits down, the rounding perturbation
-‖dA‖₂ is larger than lambda_min. Weyl's bound then no longer keeps the rounded matrix positive
-definite. Whether it stays positive definite depends on the sign and size of `u^T dA u` along the
-smallest eigenvector u. That is a sum of rounding errors, and it is not monotone in k. At 14 bits it
-moves lambda_min by -1.96e-05 and the matrix is indefinite: the factorization fails at the last
-pivot (info 32), and the checker's diagonal test rejects. At 13 bits, with twice the perturbation,
-it moves lambda_min by only -2.1e-06. The factorization succeeds, and the residual (scaled 14.1) is
-under the reconstruction tolerance (20). Our code passes the failed factor to the checker exactly as
-the organizers' `ref_kernel` would. The non-monotonicity comes from the input and the checker's
-diagonal test, not from a bug, so the status stays `non-monotone`. The scan reports it as designed.
-
-## Part B: the eigh adapter (commits e230b96, 705e669)
-
-- `adapters/eigh.py` loads `problems/linalg/eigh_py/reference.py` through the existing `load_pinned`
-  (sha256 checked, refuses on mismatch). `reference()` is `torch.linalg.eigh` in float64 cast to
-  float32. It returns `(Q, w)`, the order the checker expects.
-- The checker has **four** tolerance factors, not three: sort 100, eigen 200, orth 100 and
-  recon 400, each times n eps32. The sort factor gates the ascending order of w. Since the checker
-  tests ordering separately, I added the defect `order_swap(t)`. It swaps the eigenpairs (2i, 2i+1)
-  whose gap is under `t * max(|w|max, 1)` (the checker's sort scale), Q and w together. The
-  eigen, orth and recon residuals are unchanged, so only the sort test can see it. The checker
-  has no separate eigenvalue-accuracy test: eigenvalue error reaches it only through the eigen
-  residual, which `value_noise` exercises.
-- Defects (`defects.py`, `EIGH_DEFECTS`), each naming the test it trips:
-  `precision` (orth), `value_noise` (eigen), `vector_noise` (orth), `vector_tilt` (orth: q_{k+1} += t
-  q_k for the closest pair k, k+1 of each matrix, which keeps the eigen residual at t |gap|),
-  `order_swap` (sort), and `input_precision` (eigen). For the audit's float8 e4m3 control
-  (3 stored mantissa bits), the nearest dial value is k = 4 significand bits. `round_bits` models
-  only the significand, not e4m3's exponent range, saturation or subnormals.
-- `predict.py`: closed forms for all six from the tolerances, on the dense cond-0 model. The
-  derivations are in the docstring. `vector_tilt`'s prediction is exact (`||Q^T Q - I||_1 = t + t^2`).
-  `order_swap`'s is a lower bound: the true threshold is the smallest pair gap above
-  100 n eps32. No constant was fitted.
-- `search.py`, `report.py`, `base.py` and `__main__.py` are unchanged. The adapter is picked up
-  through `DEFECTS`.
-- Tests (`tests/test_eigh.py`, 123 tests, 58 s alone): t = 0 is bit-identical for each defect;
-  each defect's first rejection is its named test (dense, n = 64); bracket / predicted within 2x
-  at n = 32 and 176 on dense (order_swap: rejected >= predicted); the reference passes the two
-  organizer specs with n <= 176 and every generator case, the 18 LAPACK types included, at
-  n = 32 and 176; and the adapter refuses a checker file with the wrong hash.
-- RED: `verification/red/b_eigh_broken.log`. I broke three things at once: the reference
-  returned descending order, the `t == 0` guard was dropped from `precision`, and the hash check
-  was disabled. Result: 106 failed, 17 passed. Every test function failed at least once. The
-  17 that passed are 5 of the 6 t = 0 tests (only `precision` had its guard removed) and 12
-  reference-passes specs whose spectra are not affected by a reversal of order. All three
-  were restored, and the defects then committed.
-- Full suite at e230b96: `uv run pytest -q` gave 302 passed in 215.62 s. That is over the 2-minute
-  target of brief 01. The eigh file adds about 1 minute alone (58 s), and the run was slower than the
-  sum of the parts.
-
-### Smoke map: `results/eigh_smoke/` (map.csv, map.md)
-
-The command was `map --adapter eigh`, all 11 non-LAPACK cases, sizes 32 and 176, batch 4, cond 0,
-seed 101. It took 6 min 17 s. From `results/eigh_smoke/map.md`: `vector_tilt` measured/predicted is
-0.998 (n = 32) and 1 (n = 176) on all 11 cases. The other dense-model ratios have medians between
-0.613 and 1.12. `order_swap` is `always-pass` on repeated (n = 32) and clustered (n = 32, 176): no
-aligned pair (2i, 2i+1) there has a gap above the tolerance. `value_noise` is rejected first by
-the sort test in 2 of 11 cases at each n, and `precision` by the eigen test in 1 of 11.
-Those cases are outside the dense model. The map's predicted column is the dense model throughout.
-
-## Lines
-
-| range | src/ | tests/ |
-|---|---|---|
-| part A, f67d90d..f33457b | +1 -1 | +8 -7 |
-| part B, f33457b..705e669 | +122 -4 | +72 -0 |
-| total | +123 -5 (691 -> 809 lines) | +80 -7 |
-
-src/ gained 118 lines: eigh.py 37, defects.py +52 net, predict.py +29 net.
+Lines, 13ac18b..b131396: src/ +155 -60, tests/ +272 -5.
 
 ## Not done
 
-- Full eigh maps (the desk runs them), and the LAPACK cases in the map. They are in the tests only.
-- The committed qr_v2/cholesky results were not regenerated, so their map.csv files still carry the old line endings.
-- replay.csv's CRLF (see fix 2).
-- `order_swap` swaps only aligned pairs (2i, 2i+1). A gap at an odd position is never tested.
+- Full maps (the desk runs them). `results/qr_v2`, `results/cholesky`, `results/replay_t4` and
+  `results/eigh_smoke` were not regenerated, so their headers and predicted columns are the old ones.
 
 ## Gate block
 
-`/desk-review` and the claude-security plugin are not available in this sandbox. The desk runs both.
-
-## Problems with DESIGN.md
-
-- Its parts table and defect list describe QR only. They have no Cholesky or eigh rows, and
-  `predict.py` is described as "QR: 20 n eps32, 100 n eps32".
-- The job brief says eigh's checker has three tolerance factors. It has four (see part B).
+`/desk-review` and the claude-security plugin are not available in this sandbox.
 
 ## Process notes
 
-- I edited `tests/test_qr.py`'s imports with `sed`, and I ran an empty no-op Python heredoc. Both break
-  the rule to use the file tools only. The sed edit removed the now-unused `Path` import and the
-  `RESULTS` constant, and added `from checker_map.__main__ import main`. Every later edit used the file tools.
-- The smoke map was written to a `mktemp -d` directory and copied into `results/eigh_smoke/`.
-
-## Final sha
-
-Tested sha (suite green, smoke map produced): 705e669 is the code and results. The report commit
-follows it; `git log -1` gives the sha that carries this report.
+- RED logs are pytest output captured with `tee` or `>`. I wrote one empty scratch file in
+  `/tmp/scr` with a shell heredoc before switching to the file tools. No repo file was written by a shell.
