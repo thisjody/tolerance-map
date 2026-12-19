@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from checker_map.defects import PRECISION_DIAL
-from checker_map.predict import predict
+from checker_map.predict import coverage, covers, predict
 from checker_map.search import measure
 
 FIELDS = ["adapter", "defect", "case", "n", "cond", "seed", "batch", "status", "accepted",
@@ -21,7 +21,8 @@ def map_rows(adapter, defects, cases, sizes, batches, conds, seeds, log=print):
                     spec = dict(batch=batch, n=n, cond=cond, seed=seed, case=case)
                     for d in defects:
                         r = measure(adapter, d, spec, PRECISION_DIAL)
-                        pred = predict(adapter.name, d.name, n)
+                        pred = (predict(adapter.name, d.name, n)
+                                if covers(adapter.name, d.name, case, cond) else None)
                         ratio = (math.sqrt(r.accepted * r.rejected) / pred
                                  if r.status == "threshold" and pred else None)
                         row = dict(adapter=adapter.name, defect=d.name, **spec,
@@ -44,8 +45,12 @@ def write_map(rows, out_dir: Path, header: str) -> None:
     groups = defaultdict(list)
     for r in rows:
         groups[(r["defect"], r["n"])].append(r)
+    adapter = rows[0]["adapter"] if rows else ""
     lines = [header, "",
-             "measured = sqrt(accepted * rejected), the geometric middle of the final bracket; "
+             "predicted and ratio are given only for the inputs each defect's model covers "
+             "(predict.py), and the ratio summary is over those rows:",
+             *[f"- {d}: {coverage(adapter, d)}" for d in dict.fromkeys(r["defect"] for r in rows)],
+             "", "measured = sqrt(accepted * rejected), the geometric middle of the final bracket; "
              "ratio = measured / predicted. Counts are over cases x cond x seed.", "",
              "| defect | n | predicted | measured median [min, max] | ratio median [min, max] "
              "| statuses | rejected by |", "|---|---|---|---|---|---|---|"]
@@ -55,8 +60,9 @@ def write_map(rows, out_dir: Path, header: str) -> None:
         ratios = [r["ratio"] for r in found if r["ratio"] is not None]
         statuses = ", ".join(f"{k} {v}" for k, v in Counter(r["status"] for r in rs).items())
         by = ", ".join(f"{k} {v}" for k, v in Counter(r["rejected_by"] for r in found).items())
-        pred = rs[0]["predicted"]
-        pred = "no closed form" if pred is None else f"{pred:.3g}"
+        pred = predict(adapter, defect, n)
+        pred = ("no closed form" if pred is None else f"{pred:.3g}"
+                if any(r["predicted"] is not None for r in rs) else "not covered")
         lines.append(f"| {defect} | {n} | {pred} | {_spread(meas)} | "
                      f"{_spread(ratios)} | {statuses} | {by} |")
     (out_dir / "map.md").write_text("\n".join(lines) + "\n")

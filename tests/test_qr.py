@@ -77,6 +77,18 @@ def test_map_command_takes_one_batch_per_size_and_writes_lf(tmp_path):
     assert b"\r" not in raw
 
 
+def test_map_predicts_only_on_the_cases_its_model_covers(tmp_path):
+    main(["map", "--adapter", "qr_v2", "--cases", "dense", "band", "--sizes", "16", "--batch", "2",
+          "--conds", "0", "2", "--seeds", "1", "--defects", "r_noise", "--out", str(tmp_path)])
+    rows = list(csv.DictReader(open(tmp_path / "qr_v2" / "map.csv")))
+    covered = {(r["case"], r["cond"]): bool(r["predicted"]) and bool(r["ratio"]) for r in rows}
+    assert covered == {("dense", "0"): True, ("dense", "2"): False, ("band", "0"): False,
+                       ("band", "2"): False}
+    assert not any(r["predicted"] or r["ratio"] for r in rows if r["case"] == "band")
+    md = (tmp_path / "qr_v2" / "map.md").read_text()
+    assert "r_noise: dense at cond 0" in md
+
+
 @pytest.mark.parametrize("name", QR_DEFECTS)
 def test_large_t_is_rejected_by_the_factor_test_which_runs_first(dense, name):
     a, out = dense

@@ -64,7 +64,7 @@ Then ||A||_1 = 1 + sqrt(2n/pi) (expected column sums; the max over columns is le
   by up to sqrt(2) (lowers it); net within 10% at n = 256, 512 (tests/test_cholesky.py).
 - precision: the same with z replaced by the rounding error, rms t sqrt(1 / (8 ln 2)).
 The float32 residual of the correct L (its rounding and the checker's float32 product) is
-left out of every model: it uses part of the tolerance, so measured / predicted < 1 by that.
+left out of every model.
 
 The eigh checker (adapters/eigh.py) has four tolerances: sort 100, eigen 200, orth 100 and
 recon 400, each times n eps32. Recon is never the first to reject a defect here. Dense model, the
@@ -114,29 +114,52 @@ def _tau_scale(n):  # ||Q'^T Q' - I||_1 / t for tau -> (1 + t) tau
     return 2 * math.sqrt(2 / math.pi) * (math.pi / 2 + 1) * math.sqrt(n)
 
 
-_SLOPE = {  # (adapter, defect) -> (tolerance factor, d||residual||_1 / dt in units of the scale)
-    ("qr_v2", "r_noise"): (FACTOR_RTOL, lambda n: 1.0),
-    ("qr_v2", "input_precision"): (FACTOR_RTOL, lambda n: ROUND_RMS),
-    ("qr_v2", "tau_scale"): (ORTH_RTOL, _tau_scale),
-    ("qr_v2", "precision"): (ORTH_RTOL, lambda n: _tau_scale(n) / math.sqrt(3)),
-    ("qr_v2", "reflector_noise"): (ORTH_RTOL,
-                                   lambda n: 6 / math.sqrt(math.pi) * (math.log(n) + EULER_GAMMA)),
-    ("cholesky", "upper_leak"): (TRI_RTOL, lambda n: (_dense_a1(n) - 1) / _dense_a1(n)),
-    ("cholesky", "l_noise"): (RECON_RTOL, _dense_l_noise),
-    ("cholesky", "precision"): (RECON_RTOL, lambda n: ROUND_RMS * _dense_l_noise(n)),
-    ("cholesky", "input_precision"): (RECON_RTOL, lambda n: ROUND_MEAN),
-    ("eigh", "vector_tilt"): (EIGH_ORTH_RTOL, lambda n: 1.0),
-    ("eigh", "order_swap"): (SORT_RTOL, lambda n: 1.0),
-    ("eigh", "value_noise"): (EIGEN_RTOL, lambda n: 2.0),
-    ("eigh", "vector_noise"): (EIGH_ORTH_RTOL, lambda n: 2 * math.sqrt(n / math.pi)),
-    ("eigh", "precision"): (EIGH_ORTH_RTOL, lambda n: ROUND_RMS * 2 * math.sqrt(n / math.pi)),
-    ("eigh", "input_precision"): (EIGEN_RTOL, lambda n: ROUND_RMS),
+# The generator inputs a model covers, as (case, cond) pairs; None matches any value.
+# QR: the column scaling of cond > 0 leaves Q, and so every orthogonality model, unchanged;
+# it scales dA with A (input_precision) but breaks ||R||_1 ~ ||A||_1 (r_noise).
+# Cholesky: cond only sets the dense case's damping (<= 0.01, left out).
+# eigh: cond > 0 scales the dense case two-sided, which the dense model does not cover.
+DENSE, DENSE_COND0, EVERY_CASE = (("dense", None),), (("dense", 0),), ((None, None),)
+
+_MODELS = {  # (adapter, defect) -> (tolerance factor, d||residual||_1 / dt in units of the
+    #          scale, the inputs the model covers)
+    ("qr_v2", "r_noise"): (FACTOR_RTOL, lambda n: 1.0, DENSE_COND0),
+    ("qr_v2", "input_precision"): (FACTOR_RTOL, lambda n: ROUND_RMS, DENSE),
+    ("qr_v2", "tau_scale"): (ORTH_RTOL, _tau_scale, DENSE),
+    ("qr_v2", "precision"): (ORTH_RTOL, lambda n: _tau_scale(n) / math.sqrt(3), DENSE),
+    ("qr_v2", "reflector_noise"): (
+        ORTH_RTOL, lambda n: 6 / math.sqrt(math.pi) * (math.log(n) + EULER_GAMMA), DENSE),
+    ("cholesky", "upper_leak"): (TRI_RTOL, lambda n: (_dense_a1(n) - 1) / _dense_a1(n), DENSE),
+    ("cholesky", "l_noise"): (RECON_RTOL, _dense_l_noise, DENSE),
+    ("cholesky", "precision"): (RECON_RTOL, lambda n: ROUND_RMS * _dense_l_noise(n), DENSE),
+    ("cholesky", "input_precision"): (RECON_RTOL, lambda n: ROUND_MEAN, DENSE),
+    ("eigh", "vector_tilt"): (EIGH_ORTH_RTOL, lambda n: 1.0, EVERY_CASE),
+    ("eigh", "order_swap"): (SORT_RTOL, lambda n: 1.0, EVERY_CASE),
+    ("eigh", "value_noise"): (EIGEN_RTOL, lambda n: 2.0, DENSE_COND0),
+    ("eigh", "vector_noise"): (EIGH_ORTH_RTOL, lambda n: 2 * math.sqrt(n / math.pi), DENSE_COND0),
+    ("eigh", "precision"): (
+        EIGH_ORTH_RTOL, lambda n: ROUND_RMS * 2 * math.sqrt(n / math.pi), DENSE_COND0),
+    ("eigh", "input_precision"): (EIGEN_RTOL, lambda n: ROUND_RMS, DENSE_COND0),
 }
 
 
 def predict(adapter: str, defect: str, n: int) -> float | None:
     """The threshold t, or None where there is no closed form."""
-    if (adapter, defect) not in _SLOPE:
+    if (adapter, defect) not in _MODELS:
         return None
-    rtol, slope = _SLOPE[adapter, defect]
+    rtol, slope, _ = _MODELS[adapter, defect]
     return rtol * n * EPS32 / slope(n)
+
+
+def covers(adapter: str, defect: str, case: str, cond: int) -> bool:
+    """Whether the model behind predict() applies to this generator input."""
+    model = _MODELS.get((adapter, defect))
+    return model is not None and any(c in (None, case) and k in (None, cond) for c, k in model[2])
+
+
+def coverage(adapter: str, defect: str) -> str:
+    """The covered inputs, in words."""
+    if (adapter, defect) not in _MODELS:
+        return "no closed form"
+    return ", ".join(f"{c or 'every case'}{'' if k is None else f' at cond {k}'}"
+                     for c, k in _MODELS[adapter, defect][2])

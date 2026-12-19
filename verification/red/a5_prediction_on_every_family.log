@@ -1,0 +1,31 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_____________ test_map_predicts_only_on_the_cases_its_model_covers _____________
+
+tmp_path = PosixPath('/tmp/pytest-of-discobox/pytest-6/test_map_predicts_only_on_the_0')
+
+    def test_map_predicts_only_on_the_cases_its_model_covers(tmp_path):
+        main(["map", "--adapter", "qr_v2", "--cases", "dense", "band", "--sizes", "16", "--batch", "2",
+              "--conds", "0", "2", "--seeds", "1", "--defects", "r_noise", "--out", str(tmp_path)])
+        rows = list(csv.DictReader(open(tmp_path / "qr_v2" / "map.csv")))
+        covered = {(r["case"], r["cond"]): bool(r["predicted"]) and bool(r["ratio"]) for r in rows}
+>       assert covered == {("dense", "0"): True, ("dense", "2"): False, ("band", "0"): False,
+                           ("band", "2"): False}
+E       AssertionError: assert {('dense', '0...', '2'): True} == {('dense', '0..., '2'): False}
+E         
+E         Omitting 1 identical items, use -vv to show
+E         Differing items:
+E         {('dense', '2'): True} != {('dense', '2'): False}
+E         {('band', '2'): True} != {('band', '2'): False}
+E         {('band', '0'): True} != {('band', '0'): False}
+E         Use -v to get more diff
+
+tests/test_qr.py:85: AssertionError
+----------------------------- Captured stdout call -----------------------------
+r_noise dense n=16 cond=0 seed=1: threshold 3.7898492800094116e-05 3.9576402424652394e-05 R - Q.T @ A is too large
+r_noise dense n=16 cond=2 seed=1: threshold 0.00013026616219199505 0.00013311861971011446 R - Q.T @ A is too large
+r_noise band n=16 cond=0 seed=1: threshold 3.62917210389014e-05 3.7898492800094116e-05 R - Q.T @ A is too large
+r_noise band n=16 cond=2 seed=1: threshold 4.315837287515549e-05 4.410341818167257e-05 R - Q.T @ A is too large
+=========================== short test summary info ============================
+FAILED tests/test_qr.py::test_map_predicts_only_on_the_cases_its_model_covers
+1 failed, 92 deselected in 2.12s
