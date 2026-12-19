@@ -1,0 +1,17 @@
+# RED A1: orthogonality prediction uses the 2-norm model (tests written before the fix, code at 8f45f5b)
+E       AssertionError: [0.149933410728824, 0.03872123586984589]
+E       assert (False)
+E        +  where False = all(<generator object test_orthogonality_prediction_within_2x_and_flat_in_n.<locals>.<genexpr> at 0x7f2cdc21ac20>)
+tests/test_qr.py:50: AssertionError
+E       AssertionError: [0.4195075876879246, 0.22142558111421312]
+E       assert (False)
+E        +  where False = all(<generator object test_orthogonality_prediction_within_2x_and_flat_in_n.<locals>.<genexpr> at 0x7f2cd9995be0>)
+tests/test_qr.py:50: AssertionError
+E       AssertionError: [0.2262741699796952, 0.0565685424949238]
+E       assert (False)
+E        +  where False = all(<generator object test_orthogonality_prediction_within_2x_and_flat_in_n.<locals>.<genexpr> at 0x7f2cdc21aa80>)
+tests/test_qr.py:50: AssertionError
+FAILED tests/test_qr.py::test_orthogonality_prediction_within_2x_and_flat_in_n[tau_scale]
+FAILED tests/test_qr.py::test_orthogonality_prediction_within_2x_and_flat_in_n[reflector_noise]
+FAILED tests/test_qr.py::test_orthogonality_prediction_within_2x_and_flat_in_n[precision]
+3 failed, 86 deselected, 1 warning in 5.05s

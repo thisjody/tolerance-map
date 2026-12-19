@@ -37,6 +37,13 @@ def test_degenerate_checkers_reported_by_name(make, status, kind):
     assert r.accepted is None and r.rejected is None
 
 
+@pytest.mark.parametrize("kind", ["continuous", "discrete"])
+@pytest.mark.parametrize("make", [fake.always_pass, lambda: fake.Fake(1.0)])
+def test_defect_that_changes_nothing_is_no_effect(make, kind):
+    noop = Defect("noop", kind, ("error",), lambda inp, out, t, seed: out)
+    assert measure(make(), noop, {}, PRECISION_DIAL).status == "no-effect"
+
+
 def test_rejected_reference_is_not_searched():
     r = measure(fake.Fake(threshold=0.0), fake.SHIFT, {})  # rejects even the exact answer
     assert r.status == "reference-rejected" and r.evals == 1

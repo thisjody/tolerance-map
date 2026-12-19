@@ -1,15 +1,20 @@
 """Row b: the qr_v2 adapter, the five QR defects, and the audit replay on CPU."""
 import csv
+import math
+from pathlib import Path
 
 import pytest
 import torch
 
 from checker_map.adapters import qr_v2
+from checker_map.adapters.base import load_pinned
 from checker_map.defects import PRECISION_DIAL, QR_DEFECTS, round_bits
+from checker_map.predict import predict
 from checker_map.replay import factor_scaled, replay
 from checker_map.search import measure
 
 SPEC = dict(batch=4, n=64, cond=2, seed=101, case="dense")
+RESULTS = Path(__file__).resolve().parents[1] / "results" / "qr_v2"
 
 
 @pytest.fixture(scope="module")
@@ -35,6 +40,28 @@ def test_first_rejection_is_the_named_test(name):
     r = measure(qr_v2, d, SPEC, PRECISION_DIAL)
     assert r.status == "threshold", r
     assert r.reason.split(":")[0] in d.expects, r.reason
+
+
+@pytest.mark.parametrize("name", ["tau_scale", "reflector_noise", "precision"])
+def test_orthogonality_prediction_within_2x_and_flat_in_n(name):
+    ratios = []
+    for n in (32, 512):
+        r = measure(qr_v2, QR_DEFECTS[name], dict(SPEC, n=n, batch=2, cond=0), PRECISION_DIAL)
+        ratios.append(math.sqrt(r.accepted * r.rejected) / predict("qr_v2", name, n))
+    assert all(0.5 <= x <= 2 for x in ratios) and max(ratios) / min(ratios) <= 2, ratios
+
+
+@pytest.mark.parametrize("case", ["diagonal", "upper"])
+@pytest.mark.parametrize("name", ["tau_scale", "reflector_noise"])
+def test_zero_reflectors_are_no_effect_not_always_pass(case, name):
+    assert measure(qr_v2, QR_DEFECTS[name], dict(SPEC, case=case)).status == "no-effect"
+
+
+def test_map_has_n_2048_at_batch_1():
+    rows = list(csv.DictReader(open(RESULTS / "map.csv")))
+    big = [r for r in rows if r["n"] == "2048"]
+    assert big and {r["batch"] for r in big} == {"1"}
+    assert len(big) == len(rows) // len({r["n"] for r in rows})
 
 
 @pytest.mark.parametrize("name", QR_DEFECTS)
@@ -70,12 +97,12 @@ def test_refuses_checker_with_wrong_sha256(tmp_path, monkeypatch):
     fake.parent.mkdir(parents=True)
     fake.write_text("raise SystemExit('must not run')\n")
     monkeypatch.setenv("CHECKER_MAP_REFKERNELS", str(tmp_path))
-    qr_v2.organizers.cache_clear()
+    load_pinned.cache_clear()
     try:
         with pytest.raises(RuntimeError, match="refusing"):
             qr_v2.organizers()
     finally:
-        qr_v2.organizers.cache_clear()
+        load_pinned.cache_clear()
 
 
 def test_factor_scaled_matches_the_checker(dense):

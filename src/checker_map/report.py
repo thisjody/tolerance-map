@@ -21,9 +21,9 @@ def map_rows(adapter, defects, cases, sizes, batches, conds, seeds, log=print):
                     spec = dict(batch=batch, n=n, cond=cond, seed=seed, case=case)
                     for d in defects:
                         r = measure(adapter, d, spec, PRECISION_DIAL)
-                        pred = predict(d.name, n)
+                        pred = predict(adapter.name, d.name, n)
                         ratio = (math.sqrt(r.accepted * r.rejected) / pred
-                                 if r.status == "threshold" else None)
+                                 if r.status == "threshold" and pred else None)
                         row = dict(adapter=adapter.name, defect=d.name, **spec,
                                    status=r.status, accepted=r.accepted, rejected=r.rejected,
                                    predicted=pred, ratio=ratio,
@@ -52,10 +52,12 @@ def write_map(rows, out_dir: Path, header: str) -> None:
     for (defect, n), rs in groups.items():
         found = [r for r in rs if r["status"] == "threshold"]
         meas = [math.sqrt(r["accepted"] * r["rejected"]) for r in found]
-        ratios = [r["ratio"] for r in found]
+        ratios = [r["ratio"] for r in found if r["ratio"] is not None]
         statuses = ", ".join(f"{k} {v}" for k, v in Counter(r["status"] for r in rs).items())
         by = ", ".join(f"{k} {v}" for k, v in Counter(r["rejected_by"] for r in found).items())
-        lines.append(f"| {defect} | {n} | {rs[0]['predicted']:.3g} | {_spread(meas)} | "
+        pred = rs[0]["predicted"]
+        pred = "no closed form" if pred is None else f"{pred:.3g}"
+        lines.append(f"| {defect} | {n} | {pred} | {_spread(meas)} | "
                      f"{_spread(ratios)} | {statuses} | {by} |")
     (out_dir / "map.md").write_text("\n".join(lines) + "\n")
 

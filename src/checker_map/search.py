@@ -10,10 +10,14 @@ A coarse grid (every GRID_OCTAVES octaves) is evaluated first; its verdicts must
 accept...accept, reject...reject, or the dial is reported "non-monotone". The single
 accept-to-reject step of the grid is then bisected geometrically to RESOLUTION octaves.
 Non-monotonicity narrower than the grid spacing is not detected.
+A dial accepted everywhere whose largest value leaves the output bit-identical is reported
+"no-effect": the defect did nothing (e.g. scaling a zero tau), which says nothing of the checker.
 """
 import math
 from dataclasses import dataclass
 from typing import Callable, Sequence
+
+import torch
 
 FLOOR = 2.0**-24
 CEILING = 2.0**16
@@ -25,7 +29,8 @@ Verdict = Callable[[float], tuple[bool, str]]
 
 @dataclass
 class Result:
-    status: str  # "threshold", "always-pass", "always-fail", "non-monotone", "reference-rejected"
+    status: str  # "threshold", "always-pass", "no-effect", "always-fail", "non-monotone",
+    #               "reference-rejected"
     accepted: float | None = None  # largest t accepted (status "threshold" only)
     rejected: float | None = None  # smallest t rejected
     reason: str = ""  # checker message at `rejected`, or what went wrong
@@ -76,4 +81,18 @@ def measure(adapter, defect, spec: dict, dial: Sequence[float] = ()) -> Result:
     def verdict(t: float) -> tuple[bool, str]:
         return adapter.check(inp, defect.apply(inp, ref, t, seed))
 
-    return scan(verdict, dial) if defect.kind == "discrete" else bisect(verdict)
+    res = scan(verdict, dial) if defect.kind == "discrete" else bisect(verdict)
+    top = dial[-1] if defect.kind == "discrete" else CEILING
+    if res.status == "always-pass" and identical(defect.apply(inp, ref, top, seed), ref):
+        res.status = "no-effect"
+    return res
+
+
+def identical(a, b) -> bool:
+    """Bit-identical: same structure, dtypes and bytes (so -0.0 != 0.0 and NaN == NaN)."""
+    if isinstance(a, tuple):
+        return isinstance(b, tuple) and len(a) == len(b) and all(map(identical, a, b))
+    if isinstance(a, torch.Tensor):
+        return (isinstance(b, torch.Tensor) and a.dtype == b.dtype and a.shape == b.shape
+                and torch.equal(a.contiguous().view(torch.uint8), b.contiguous().view(torch.uint8)))
+    return type(a) is type(b) and a == b

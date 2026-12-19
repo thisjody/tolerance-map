@@ -1,0 +1,42 @@
+# RED A2: a defect that changes nothing is reported always-pass (tests written before the fix, code at 8f45f5b)
+E       AssertionError: assert 'always-pass' == 'no-effect'
+E         
+E         - no-effect
+E         + always-pass
+E       AssertionError: assert 'always-pass' == 'no-effect'
+E         
+E         - no-effect
+E         + always-pass
+E       AssertionError: assert 'always-pass' == 'no-effect'
+E         
+E         - no-effect
+E         + always-pass
+E       AssertionError: assert 'always-pass' == 'no-effect'
+E         
+E         - no-effect
+E         + always-pass
+E       AssertionError: assert 'always-pass' == 'no-effect'
+E         
+E         - no-effect
+E         + always-pass
+E       AssertionError: assert 'always-pass' == 'no-effect'
+E         
+E         - no-effect
+E         + always-pass
+E       AssertionError: assert 'always-pass' == 'no-effect'
+E         
+E         - no-effect
+E         + always-pass
+E       AssertionError: assert 'always-pass' == 'no-effect'
+E         
+E         - no-effect
+E         + always-pass
+FAILED tests/test_qr.py::test_zero_reflectors_are_no_effect_not_always_pass[tau_scale-diagonal]
+FAILED tests/test_qr.py::test_zero_reflectors_are_no_effect_not_always_pass[tau_scale-upper]
+FAILED tests/test_qr.py::test_zero_reflectors_are_no_effect_not_always_pass[reflector_noise-diagonal]
+FAILED tests/test_qr.py::test_zero_reflectors_are_no_effect_not_always_pass[reflector_noise-upper]
+FAILED tests/test_search.py::test_defect_that_changes_nothing_is_no_effect[always_pass-continuous]
+FAILED tests/test_search.py::test_defect_that_changes_nothing_is_no_effect[always_pass-discrete]
+FAILED tests/test_search.py::test_defect_that_changes_nothing_is_no_effect[<lambda>-continuous]
+FAILED tests/test_search.py::test_defect_that_changes_nothing_is_no_effect[<lambda>-discrete]
+8 failed, 100 deselected, 1 warning in 2.31s

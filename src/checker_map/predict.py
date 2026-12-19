@@ -1,30 +1,94 @@
-"""Closed-form QR thresholds from the checker's two tolerances, to first order.
+"""Closed-form thresholds from each checker's two tolerances, to first order in t.
 
 The qr_v2 checker rejects when ||triu(H) - Q^T A||_1 > 20 n eps32 ||A||_1 (factor test)
-or ||Q^T Q - I||_1 > 100 n eps32 (orthogonality test), eps32 = 2**-23.
+or ||Q^T Q - I||_1 > 100 n eps32 (orthogonality test), eps32 = 2**-23. Both are MATRIX
+1-norms (max column sum), which is what the orthogonality models below estimate.
 
-- r_noise, input_precision: an error of relative size t in R (or a backward
-  error of relative size t in A) gives a factor residual of about t ||A||_1, taking
-  ||R||_1 ~ ||A||_1. Threshold: t = 20 n eps32.
-- tau_scale, reflector_noise: a reflector I - tau v v^T with tau scaled by (1 + t) has
-  ||H^T H - I||_2 = 4t (tau v^T v = 2); summing n such rank-one terms along roughly
-  orthogonal directions gives ||Q^T Q - I|| ~ 4t. Threshold: t = 100 n eps32 / 4.
-  Relative noise on the reflectors is bounded the same way, and so is rounding
-  (precision), which perturbs every tau by up to t relative before R matters.
+Factor test (r_noise, input_precision): an error of relative size t in R (or a backward
+error of relative size t in A) gives a factor residual of about t ||A||_1, taking
+||R||_1 ~ ||A||_1. Threshold: t = 20 n eps32.
+
+Orthogonality test. Q = H_1 ... H_n, H_i = I - tau_i v_i v_i^T = I - 2 u_i u_i^T exactly.
+If a defect turns H_i into a symmetric H_i' with H_i'^2 - I = 4 s_i u_i u_i^T, then to first
+order Q'^T Q' - I = E = 4 sum_i s_i w_i w_i^T with w_i = (H_{i+1} ... H_n)^T u_i.
+Assumptions (the random-reflector model):
+  A1. The column below the diagonal at step i is a generic dense vector x of length m = n - i
+      + 1 >> 1, so u_i = (+-e_i + x/||x||) / sqrt(2) up to O(m**-1/2).
+  A2. x/||x|| is independent of the trailing Householder product, so w_i = (+-e_i + r_i) /
+      sqrt(2) with r_i a uniform random unit vector on coordinates i+1..n, entries
+      ~ N(0, 1 / (n - i)).
+  A3. The largest column sum of |E| is that of the last column (it sees every r_i), and each
+      entry of it is Gaussian, so E|entry| = sqrt(2 / pi) * sd. Sums -> integrals.
+Under A1-A3, entry k of E's last column is 2 [s_k r_k[n] + sum_{i<k} s_i r_i[k] r_i[n]].
+- tau_scale: tau -> (1 + t) tau gives s_i = t (tau v^T v = 2). The entry's sd is
+  2 t sqrt(2 / m), m = n - k, so ||E||_1 = sum_m sqrt(2/pi) 2 t sqrt(2/m) = (8 / sqrt(pi)) sqrt(n) t.
+- precision: rounding tau (in [1, 2)) to k bits is a relative error uniform on (-t, t),
+  t = 2**-k: s_i of random sign with rms t / sqrt(3), the tau_scale estimate divided by
+  sqrt(3). The rounding of v adds a reflector_noise-sized term, O(log n) not O(sqrt n), and is
+  left out, as is the rounding of R (factor test), which needs a larger t.
+- reflector_noise: v_j -> v_j (1 + t z_j), z_j = +-1, gives s_i = t sum_j z_j (x_j/||x||)^2,
+  of sd t sqrt(3 / m) (Gaussian fourth moment). The entry's sd is 3 sqrt(2) t / m, so
+  ||E||_1 = (6 / sqrt(pi)) t (ln n + gamma), gamma = Euler's constant (harmonic sum).
+Where A1-A2 fail the estimate does not apply: upper and diagonal inputs (no reflectors: the
+defect has no effect) and band inputs (short reflectors).
+
+The cholesky checker rejects when ||triu(L, 1)||_1 > 8 n eps32 ||A||_1 (triangular test) or
+||L L^T - A||_1 > 20 n eps32 ||A||_1 (reconstruction test, computed in float32).
+- input_precision: L' is the exact factor of A + dA, dA_ij = d_ij A_ij with d the rounding
+  error (below), so the residual is ||dA||_1 = (t / (4 ln 2)) ||A||_1 (mean rounding size).
+  Assumes A's mantissas spread over [1, 2); it does not hold for exactly representable
+  entries (the diagonal case's 1.0).
+The other three use the dense model, the organizers' "dense" case: A = X X^T / n + damping,
+X Gaussian, so L = R^T / sqrt(n) with X^T = Q R: strictly lower entries N(0, 1/n),
+L_jj^2 ~ chi^2_{n-j+1} / n, A_jj ~ 1, off-diagonal A_ij ~ N(0, 1/n), damping <= 0.01 left out.
+Then ||A||_1 = 1 + sqrt(2n/pi) (expected column sums; the max over columns is left out).
+- upper_leak: entry (i, j), i < j, is +-t L_ji, so ||triu||_1 = t max_j sum_{i<j} |L_ji|
+  = t sqrt(2n/pi) (the last row of L). Exact and linear in t; the dense model gives the norms.
+- l_noise: dL = t Z o L. Residual entry (i, j) is t sum_k (z_ik + z_jk) L_ik L_jk, of sd
+  t sqrt(2/n) off the diagonal (sum_k L_ik^2 L_jk^2 = 1/n), and 2 t L_11^2 ~ 2t on the first
+  diagonal entry: ||residual||_1 = 2t (1 + sqrt(n/pi)).
+- precision: the same with z replaced by the rounding error, rms t sqrt(1 / (8 ln 2)).
+The float32 residual of the correct L (its rounding and the checker's float32 product) is
+left out of every model: it uses part of the tolerance, so measured / predicted < 1 by that.
 The measured / predicted ratio is what these first-order models leave out.
 """
+import math
+
 EPS32 = 2.0**-23
 FACTOR_RTOL, ORTH_RTOL = 20.0, 100.0
+TRI_RTOL, RECON_RTOL = 8.0, 20.0
+EULER_GAMMA = 0.5772156649015329
+# Rounding to k significand bits, t = 2**-k, mantissa log-uniform on [1, 2): the relative
+# error is t U / M, U uniform on (-1, 1). Its rms is t sqrt(E[1/M^2] / 3) = t sqrt(1 / (8 ln 2)),
+# its mean size t E[1/M] / 2 = t / (4 ln 2).
+ROUND_RMS, ROUND_MEAN = math.sqrt(1 / (8 * math.log(2))), 1 / (4 * math.log(2))
 
-_MODEL = {  # defect -> (tolerance factor, first-order constant)
-    "r_noise": (FACTOR_RTOL, 1.0),
-    "precision": (ORTH_RTOL, 4.0),
-    "input_precision": (FACTOR_RTOL, 1.0),
-    "tau_scale": (ORTH_RTOL, 4.0),
-    "reflector_noise": (ORTH_RTOL, 4.0),
+
+def _dense_a1(n):  # ||A||_1 / A_jj of the dense Cholesky model
+    return 1 + math.sqrt(2 * n / math.pi)
+
+
+def _dense_l_noise(n):  # ||L dL^T + dL L^T||_1 / (t ||A||_1) in the dense Cholesky model
+    return 2 * (1 + math.sqrt(n / math.pi)) / _dense_a1(n)
+
+
+_SLOPE = {  # (adapter, defect) -> (tolerance factor, d||residual||_1 / dt in units of the scale)
+    ("qr_v2", "r_noise"): (FACTOR_RTOL, lambda n: 1.0),
+    ("qr_v2", "input_precision"): (FACTOR_RTOL, lambda n: 1.0),
+    ("qr_v2", "tau_scale"): (ORTH_RTOL, lambda n: 8 * math.sqrt(n / math.pi)),
+    ("qr_v2", "precision"): (ORTH_RTOL, lambda n: 8 * math.sqrt(n / math.pi) / math.sqrt(3)),
+    ("qr_v2", "reflector_noise"): (ORTH_RTOL,
+                                   lambda n: 6 / math.sqrt(math.pi) * (math.log(n) + EULER_GAMMA)),
+    ("cholesky", "upper_leak"): (TRI_RTOL, lambda n: (_dense_a1(n) - 1) / _dense_a1(n)),
+    ("cholesky", "l_noise"): (RECON_RTOL, _dense_l_noise),
+    ("cholesky", "precision"): (RECON_RTOL, lambda n: ROUND_RMS * _dense_l_noise(n)),
+    ("cholesky", "input_precision"): (RECON_RTOL, lambda n: ROUND_MEAN),
 }
 
 
-def predict(defect: str, n: int) -> float:
-    rtol, const = _MODEL[defect]
-    return rtol * n * EPS32 / const
+def predict(adapter: str, defect: str, n: int) -> float | None:
+    """The threshold t, or None where there is no closed form."""
+    if (adapter, defect) not in _SLOPE:
+        return None
+    rtol, slope = _SLOPE[adapter, defect]
+    return rtol * n * EPS32 / slope(n)
