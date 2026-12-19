@@ -2,11 +2,12 @@
 import math
 
 import pytest
+import torch
 from hypothesis import given, settings, strategies as st
 
 from checker_map.adapters import fake
 from checker_map.defects import PRECISION_DIAL, Defect
-from checker_map.search import CEILING, FLOOR, RESOLUTION, measure
+from checker_map.search import CEILING, FLOOR, RESOLUTION, identical, measure
 
 STEP = 2.0**RESOLUTION  # one bisection step, as a ratio
 
@@ -42,6 +43,19 @@ def test_degenerate_checkers_reported_by_name(make, status, kind):
 def test_defect_that_changes_nothing_is_no_effect(make, kind):
     noop = Defect("noop", kind, ("error",), lambda inp, out, t, seed: out)
     assert measure(make(), noop, {}, PRECISION_DIAL).status == "no-effect"
+
+
+def test_no_effect_is_judged_at_the_top_of_the_dial():
+    """A discrete defect that changes nothing at small t but does at large t is "always-pass"."""
+    late = Defect("late", "discrete", ("error",),
+                  lambda inp, out, t, seed: out + (t if t > 1e-3 else 0.0))
+    assert measure(fake.always_pass(), late, {}, PRECISION_DIAL).status == "always-pass"
+
+
+def test_identical_compares_bits_not_values():
+    zeros, nan = torch.zeros(3), torch.full((2,), math.nan)
+    assert not identical(zeros, -zeros)
+    assert identical(nan, nan.clone())
 
 
 def test_discrete_defect_without_a_dial_is_refused():

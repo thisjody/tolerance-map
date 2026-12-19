@@ -38,7 +38,7 @@ def test_first_rejection_is_the_named_test(name):
     d = QR_DEFECTS[name]
     r = measure(qr_v2, d, SPEC, PRECISION_DIAL)
     assert r.status == "threshold", r
-    assert r.reason.split(":")[0] in d.expects, r.reason
+    assert r.reason.split(":")[0] == d.expects[0], r.reason
 
 
 @pytest.mark.parametrize("name", QR_DEFECTS)
@@ -180,7 +180,19 @@ def test_replay_says_per_n_whether_the_inputs_matched_the_record(tmp_path):
 
 
 def test_chunked_and_whole_batch_verdicts_agree():
-    row = dict(case="mixed", n="8", batch="12", cond="2", seed="101", factor_scaled="1")
-    control = CONTROLS["geqrf_bf16in"]
+    """One spoiled matrix among correct ones: the batch fails however it is chunked."""
+    def control(a):
+        h, tau = qr_v2.reference(a)
+        h[0] *= 2
+        return h, tau
+
+    row = dict(case="dense", n="8", batch="12", cond="0", seed="101", factor_scaled="1")
     whole, chunked = replay_row(row, control, chunk=12), replay_row(row, control, chunk=5)
-    assert whole == chunked
+    assert whole == chunked and whole["pass_v2_ours"] is False
+
+
+def test_rel_diff_is_relative_to_the_record():
+    row = dict(case="dense", n="8", batch="2", cond="2", seed="101", factor_scaled="1")
+    ours = replay_row(row, CONTROLS["geqrf_bf16in"])["factor_scaled_ours"]
+    r = replay_row(dict(row, factor_scaled=repr(2 * ours)), CONTROLS["geqrf_bf16in"])
+    assert r["rel_diff"] == pytest.approx(0.5)

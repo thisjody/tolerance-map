@@ -32,7 +32,7 @@ def test_first_rejection_is_the_named_test(name):
     d = EIGH_DEFECTS[name]
     r = measure(eigh, d, SPEC, PRECISION_DIAL)
     assert r.status == "threshold", r
-    assert r.reason.split(":")[0] in d.expects, r.reason
+    assert r.reason.split(":")[0] == d.expects[0], r.reason
 
 
 def test_value_noise_on_repeated_eigenvalues_is_rejected_by_a_test_it_names():
@@ -43,15 +43,15 @@ def test_value_noise_on_repeated_eigenvalues_is_rejected_by_a_test_it_names():
 
 
 @pytest.mark.parametrize("name", EIGH_DEFECTS)
-def test_prediction_within_2x_on_dense(name):
-    """As for Cholesky, the bracket / predicted. order_swap's prediction is a lower bound."""
+def test_prediction_within_2x_on_dense(name, near_prediction):
+    """order_swap's prediction is a lower bound."""
     for n in (32, 176):
         r = measure(eigh, EIGH_DEFECTS[name], dict(SPEC, n=n, batch=2), PRECISION_DIAL)
         p = predict("eigh", name, n)
         if name == "order_swap":
             assert r.rejected >= p, (n, r)
         else:
-            assert r.accepted / p <= 2 and r.rejected / p >= 0.5, (n, r, p)
+            near_prediction(EIGH_DEFECTS[name], r, p)
 
 
 # The organizers' test specs with n <= 176 (problems/linalg/eigh_py/task.yml at the pin),

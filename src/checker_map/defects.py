@@ -19,7 +19,7 @@ PRECISION_DIAL = tuple(2.0**-k for k in range(23, 1, -1))  # increasing t, 23..2
 class Defect:
     name: str
     kind: str  # "continuous" (bisected) or "discrete" (scanned over PRECISION_DIAL)
-    expects: tuple[str, ...]  # checker messages it is expected to trip
+    expects: tuple[str, ...]  # checker messages it can trip; [0] rejects first on dense input
     apply: Callable  # (inp, out, t, seed) -> spoiled out
 
 
@@ -162,7 +162,7 @@ QR_DEFECTS = {d.name: d for d in (
     Defect("precision", "discrete", (O,), precision),
     Defect("r_noise", "continuous", (F,), r_noise),
     Defect("tau_scale", "continuous", (O,), tau_scale),
-    Defect("reflector_noise", "continuous", (F, O), reflector_noise),
+    Defect("reflector_noise", "continuous", (O, F), reflector_noise),
     Defect("input_precision", "discrete", (F,), input_precision(qr_v2)),
 )}
 TRI, RECON = cholesky.TRI_MSG, cholesky.RECON_MSG

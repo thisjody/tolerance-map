@@ -6,7 +6,27 @@ import torch
 from torch.overrides import TorchFunctionMode
 from torch.utils._pytree import tree_leaves
 
-from checker_map.defects import EIGH_DEFECTS, PRECISION_DIAL, bits, round_bits
+from checker_map.defects import (CHOLESKY_DEFECTS, EIGH_DEFECTS, PRECISION_DIAL, QR_DEFECTS, bits,
+                                 round_bits)
+from checker_map.search import identical
+
+
+@pytest.mark.parametrize("name, region", [("r_noise", torch.triu), ("reflector_noise",
+                                                                    lambda x: torch.tril(x, -1))])
+def test_qr_noise_changes_exactly_its_part_of_h(name, region):
+    gen = torch.Generator().manual_seed(0)
+    h, tau = torch.randn(2, 8, 8, generator=gen), torch.rand(2, 8, generator=gen) + 1
+    h2, tau2 = QR_DEFECTS[name].apply(None, (h, tau), 0.5, 1)
+    ones = torch.ones(8, 8, dtype=torch.bool)
+    assert torch.equal(h2 != h, region(ones).expand(h.shape)) and torch.equal(tau2, tau)
+
+
+@pytest.mark.parametrize("name", ["l_noise", "upper_leak"])
+def test_noise_follows_the_seed(name):
+    apply = CHOLESKY_DEFECTS[name].apply
+    out = torch.randn(2, 8, 8, generator=torch.Generator().manual_seed(0)).tril()
+    assert identical(apply(None, out, 0.1, 101), apply(None, out, 0.1, 101))
+    assert not identical(apply(None, out, 0.1, 101), apply(None, out, 0.1, 202))
 
 
 def slow_round(x: float, k: int) -> float:

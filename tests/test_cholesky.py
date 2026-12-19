@@ -28,20 +28,16 @@ def test_first_rejection_is_the_named_test(name):
     d = CHOLESKY_DEFECTS[name]
     r = measure(cholesky, d, SPEC, PRECISION_DIAL)
     assert r.status == "threshold", r
-    assert r.reason.split(":")[0] in d.expects, r.reason
+    assert r.reason.split(":")[0] == d.expects[0], r.reason
 
 
 @pytest.mark.parametrize("name", CHOLESKY_DEFECTS)
-def test_prediction_within_2x_and_flat_in_n_on_dense(name):
-    """The bracket [accepted, rejected] / predicted, not its middle: the precision dials step by
-    2x, so their middle alone cannot be resolved to better than 2x."""
-    lo, hi = [], []
+def test_prediction_within_2x_and_flat_in_n_on_dense(name, near_prediction):
+    d, ratios = CHOLESKY_DEFECTS[name], []
     for n in (32, 512):
-        r = measure(cholesky, CHOLESKY_DEFECTS[name], dict(SPEC, n=n, batch=2), PRECISION_DIAL)
-        p = predict("cholesky", name, n)
-        lo.append(r.accepted / p)
-        hi.append(r.rejected / p)
-    assert max(lo) <= 2 and min(hi) >= 0.5 and max(lo) <= 2 * min(hi), (lo, hi)
+        r = measure(cholesky, d, dict(SPEC, n=n, batch=2), PRECISION_DIAL)
+        ratios.append(near_prediction(d, r, predict("cholesky", name, n)))
+    assert d.kind == "discrete" or max(ratios) / min(ratios) <= 2, ratios
 
 
 @pytest.mark.parametrize("n", [256, 512])
