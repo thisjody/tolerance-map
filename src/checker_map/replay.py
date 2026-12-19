@@ -52,10 +52,11 @@ def environment() -> list[str]:
                                      "expect different draws, not the recorded inputs")]
 
 
-def replay(sweep: Path, target: str, out_dir: Path, log=print) -> None:
+def replay(sweep: Path, target: str, out_dir: Path, sizes=None, log=print) -> None:
     control = CONTROLS[target]
     with open(sweep, newline="") as f:
-        rows = [r for r in csv.DictReader(f) if r["target"] == target]
+        rows = [r for r in csv.DictReader(f)
+                if r["target"] == target and (not sizes or int(r["n"]) in sizes)]
     out_dir.mkdir(parents=True, exist_ok=True)
     out = []
     for row in rows:
@@ -77,7 +78,8 @@ def replay(sweep: Path, target: str, out_dir: Path, log=print) -> None:
     for r in out:
         if r["status"] == "replayed":
             by_n[int(r["n"])].append(r)
-    lines = [f"# replay of `{target}` from the audit's qr/sweep.csv", "",
+    lines = [f"# replay of `{target}` from the audit's qr/sweep.csv"
+             + (f", n in {sorted(sizes)}" if sizes else ""), "",
              *[f"- {e}" for e in environment()],
              f"- sweep.csv sha256: {hashlib.sha256(sweep.read_bytes()).hexdigest()}",
              f"- rows: {len(out)}, replayed: {sum(map(len, by_n.values()))}, "

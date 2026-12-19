@@ -26,10 +26,11 @@ def main(argv=None) -> None:
     r.add_argument("--sweep", type=Path, required=True)
     r.add_argument("--target", choices=["geqrf_bf16in"], required=True)
     r.add_argument("--out", type=Path, required=True)
+    r.add_argument("--sizes", nargs="+", type=int, help="only rows with these n")
     a = p.parse_args(argv)
 
     if a.cmd == "replay":
-        replay(a.sweep, a.target, a.out)
+        replay(a.sweep, a.target, a.out, a.sizes)
         return
     batches = a.batch * len(a.sizes) if len(a.batch) == 1 else a.batch
     if len(batches) != len(a.sizes):
