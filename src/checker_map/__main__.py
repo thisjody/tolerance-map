@@ -4,6 +4,7 @@ from pathlib import Path
 
 import torch
 
+from checker_map.adapters.base import provenance
 from checker_map.defects import DEFECTS
 from checker_map.replay import environment, replay
 from checker_map.report import map_rows, write_map
@@ -43,7 +44,7 @@ def main(argv=None) -> None:
                          batches, a.conds, a.seeds))
     header = "\n".join([f"# {a.adapter} acceptance map", "",
                         f"- torch {torch.__version__}, threads {torch.get_num_threads()}",
-                        *[f"- {e}" for e in environment()[1:]],
+                        *[f"- {e}" for e in environment()[1:] + provenance(adapter.REL_PATH)],
                         f"- sizes {a.sizes}, batch {batches}, cases {len(a.cases)}, "
                         f"cond {a.conds}, seeds {a.seeds}"])
     write_map(rows, a.out / a.adapter, header)

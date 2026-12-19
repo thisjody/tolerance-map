@@ -1,0 +1,112 @@
+
+==================================== ERRORS ====================================
+___________________ ERROR collecting tests/test_adapters.py ____________________
+ImportError while importing test module '/home/jodyNew/scratch/ca-fix/src/tests/test_adapters.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../../../.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_adapters.py:13: in <module>
+    from checker_map.adapters.base import load_pinned, provenance
+E   ImportError: cannot import name 'provenance' from 'checker_map.adapters.base' (/home/jodyNew/scratch/ca-fix/src/src/checker_map/adapters/base.py)
+------------------------------- Captured stderr --------------------------------
+/home/jodyNew/scratch/ca-fix/src/.venv/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:82.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+______________________ ERROR collecting tests/test_qr.py _______________________
+ImportError while importing test module '/home/jodyNew/scratch/ca-fix/src/tests/test_qr.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../../../.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_qr.py:10: in <module>
+    from checker_map.adapters.base import load_pinned, provenance
+E   ImportError: cannot import name 'provenance' from 'checker_map.adapters.base' (/home/jodyNew/scratch/ca-fix/src/src/checker_map/adapters/base.py)
+=========================== short test summary info ============================
+ERROR tests/test_adapters.py
+ERROR tests/test_qr.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 2 errors during collection !!!!!!!!!!!!!!!!!!!!
+2 errors in 2.23s
+...........................F............................................ [ 72%]
+...........................F                                             [100%]
+=================================== FAILURES ===================================
+___________ test_map_command_takes_one_batch_per_size_and_writes_lf ____________
+
+tmp_path = PosixPath('/tmp/pytest-of-discobox/pytest-8/test_map_command_takes_one_bat0')
+
+    def test_map_command_takes_one_batch_per_size_and_writes_lf(tmp_path):
+        main(["map", "--adapter", "qr_v2", "--cases", "dense", "--sizes", "8", "16", "--batch", "2",
+              "1", "--seeds", "1", "--defects", "tau_scale", "--out", str(tmp_path)])
+        raw = (tmp_path / "qr_v2" / "map.csv").read_bytes()
+        assert [(r["n"], r["batch"]) for r in csv.DictReader(raw.decode().splitlines())] == [
+            ("8", "2"), ("16", "1")]
+        assert b"\r" not in raw
+        md = (tmp_path / "qr_v2" / "map.md").read_text()
+>       assert all(line in md for line in provenance(qr_v2.REL_PATH)), md
+E       AssertionError: # qr_v2 acceptance map
+E         
+E         - torch 2.16.0+cpu, threads 6
+E         - torch.cuda.is_available() = False
+E         - device: cpu
+E         - input stream: CPU: different input stream from the audit's; expect different draws, not the recorded inputs
+E         - sizes [8, 16], batch [2, 1], cases 1, cond [0], seeds [1]
+E         
+E         predicted and ratio are given only for the inputs each defect's model covers (predict.py), and the ratio summary is over those rows:
+E         - tau_scale: dense
+E         
+E         measured = sqrt(accepted * rejected), the geometric middle of the final bracket; ratio = measured / predicted. Counts are over cases x cond x seed.
+E         
+E         | defect | n | predicted | measured median [min, max] | ratio median [min, max] | statuses | rejected by |
+E         |---|---|---|---|---|---|---|
+E         | tau_scale | 8 | 8.22e-06 | 5e-06 [5e-06, 5e-06] | 0.608 [0.608, 0.608] | threshold 1 | Q is not orthogonal enough 1 |
+E         | tau_scale | 16 | 1.16e-05 | 9.27e-06 [9.27e-06, 9.27e-06] | 0.798 [0.798, 0.798] | threshold 1 | Q is not orthogonal enough 1 |
+E         
+E       assert False
+E        +  where False = all(<generator object test_map_command_takes_one_batch_per_size_and_writes_lf.<locals>.<genexpr> at 0x7ff70080a5a0>)
+
+tests/test_qr.py:79: AssertionError
+----------------------------- Captured stdout call -----------------------------
+tau_scale dense n=8 cond=0 seed=1: threshold 4.947050303081549e-06 5.055376598967519e-06 Q is not orthogonal enough
+tau_scale dense n=16 cond=0 seed=1: threshold 9.07293025972535e-06 9.474623200023529e-06 Q is not orthogonal enough
+_____________________ test_replay_on_cpu_labels_its_stream _____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-discobox/pytest-8/test_replay_on_cpu_labels_its_0')
+
+    def test_replay_on_cpu_labels_its_stream(tmp_path):
+        sweep = tmp_path / "sweep.csv"
+        cols = ["target", "case", "n", "batch", "cond", "seed", "pass_v2", "factor_scaled"]
+        with open(sweep, "w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(cols)
+            w.writerow(["geqrf_bf16in", "dense", 32, 4, 2, 101, "False", 500.0])
+            w.writerow(["geqrf_bf16in", "randsvd", 32, 4, "", 7, "False", 500.0])
+            w.writerow(["geqrf", "dense", 32, 4, 2, 101, "True", 0.1])
+        replay(sweep, "geqrf_bf16in", tmp_path / "out", log=lambda s: None)
+        rows = list(csv.DictReader(open(tmp_path / "out" / "replay.csv")))
+        assert [r["status"] for r in rows] == ["replayed", "skipped: randsvd is not the organizers' generator"]
+        assert rows[0]["pass_v2_ours"] == "False" and rows[0]["verdict_agrees"] == "True"
+        md = (tmp_path / "out" / "replay.md").read_text()
+        assert "torch.cuda.is_available() = False" in md and "different input stream" in md
+>       assert all(line in md for line in provenance(qr_v2.REL_PATH)), md
+E       AssertionError: # replay of `geqrf_bf16in` from the audit's qr/sweep.csv
+E         
+E         - torch 2.16.0+cpu
+E         - torch.cuda.is_available() = False
+E         - device: cpu
+E         - input stream: CPU: different input stream from the audit's; expect different draws, not the recorded inputs
+E         - sweep.csv sha256: e74c7a6151da4d8435d463befa8b4eebe6b717c1a284278c95d9921917379791
+E         - rows: 2, replayed: 1, skipped: 1
+E         
+E         | n | rows | pass recorded | pass ours | verdicts agree | factor_scaled rel. diff median | max |
+E         |---|---|---|---|---|---|---|
+E         | 32 | 1 | 0 | 0 | 1 | 0.118 | 0.118 |
+E         
+E       assert False
+E        +  where False = all(<generator object test_replay_on_cpu_labels_its_stream.<locals>.<genexpr> at 0x7ff70318b510>)
+
+tests/test_qr.py:157: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_qr.py::test_map_command_takes_one_batch_per_size_and_writes_lf
+FAILED tests/test_qr.py::test_replay_on_cpu_labels_its_stream - AssertionErro...
+2 failed, 98 passed in 8.82s

@@ -7,7 +7,7 @@ import torch
 
 from checker_map.__main__ import main
 from checker_map.adapters import qr_v2
-from checker_map.adapters.base import load_pinned
+from checker_map.adapters.base import load_pinned, provenance
 from checker_map.defects import PRECISION_DIAL, QR_DEFECTS, round_bits
 from checker_map.predict import predict
 from checker_map.replay import factor_scaled, replay
@@ -75,6 +75,8 @@ def test_map_command_takes_one_batch_per_size_and_writes_lf(tmp_path):
     assert [(r["n"], r["batch"]) for r in csv.DictReader(raw.decode().splitlines())] == [
         ("8", "2"), ("16", "1")]
     assert b"\r" not in raw
+    md = (tmp_path / "qr_v2" / "map.md").read_text()
+    assert all(line in md for line in provenance(qr_v2.REL_PATH)), md
 
 
 def test_map_predicts_only_on_the_cases_its_model_covers(tmp_path):
@@ -152,3 +154,4 @@ def test_replay_on_cpu_labels_its_stream(tmp_path):
     assert rows[0]["pass_v2_ours"] == "False" and rows[0]["verdict_agrees"] == "True"
     md = (tmp_path / "out" / "replay.md").read_text()
     assert "torch.cuda.is_available() = False" in md and "different input stream" in md
+    assert all(line in md for line in provenance(qr_v2.REL_PATH)), md

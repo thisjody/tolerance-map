@@ -12,6 +12,7 @@ from pathlib import Path
 import torch
 
 from checker_map.adapters import qr_v2
+from checker_map.adapters.base import provenance
 
 CONTROLS = {"geqrf_bf16in": lambda a: torch.geqrf(a.bfloat16().float())}
 CHUNK = 64  # matrices per checker call; bounds float64 memory at batch 640, n = 512
@@ -80,7 +81,7 @@ def replay(sweep: Path, target: str, out_dir: Path, sizes=None, log=print) -> No
             by_n[int(r["n"])].append(r)
     lines = [f"# replay of `{target}` from the audit's qr/sweep.csv"
              + (f", n in {sorted(sizes)}" if sizes else ""), "",
-             *[f"- {e}" for e in environment()],
+             *[f"- {e}" for e in environment() + provenance(qr_v2.REL_PATH)],
              f"- sweep.csv sha256: {hashlib.sha256(sweep.read_bytes()).hexdigest()}",
              f"- rows: {len(out)}, replayed: {sum(map(len, by_n.values()))}, "
              f"skipped: {len(out) - sum(map(len, by_n.values()))}", "",

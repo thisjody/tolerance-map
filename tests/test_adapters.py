@@ -1,5 +1,7 @@
 """The pinned loader and the provenance of results, shared by every adapter."""
+import hashlib
 import os
+import subprocess
 import sys
 import types
 from pathlib import Path
@@ -8,7 +10,7 @@ from typing import TypeVar
 import pytest
 
 from checker_map.adapters import cholesky, qr_v2
-from checker_map.adapters.base import load_pinned
+from checker_map.adapters.base import load_pinned, provenance
 
 
 @pytest.fixture
@@ -71,3 +73,28 @@ def test_executes_the_bytes_it_hashed(monkeypatch, fresh_loader):
 
     monkeypatch.setattr(Path, "read_bytes", read_bytes)
     assert hasattr(qr_v2.organizers(), "check_implementation")
+
+
+@pytest.mark.parametrize("adapter", [qr_v2, cholesky])
+def test_provenance_names_commit_checker_hash_and_pin(adapter):
+    lines = provenance(adapter.REL_PATH)
+    head = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True,
+                          cwd=Path(__file__).parent).stdout.strip()
+    sha = hashlib.sha256(
+        (Path(os.environ["CHECKER_MAP_REFKERNELS"]) / adapter.REL_PATH).read_bytes()).hexdigest()
+    assert lines[0].startswith(f"code commit: {head}")
+    assert f"checker {adapter.REL_PATH} sha256: {sha}" in lines
+    assert "reference-kernels commit (pinned): 5b8c7e99bf1fb04d20f23cd30e6da324330c33df" in lines
+
+
+def test_provenance_outside_git_and_on_a_dirty_tree(tmp_path):
+    assert "code commit: not a git checkout" in provenance(qr_v2.REL_PATH, root=tmp_path)
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", str(tmp_path)]
+    subprocess.run([*git, "init", "-q"], check=True)
+    (tmp_path / "f").write_text("1")
+    subprocess.run([*git, "add", "f"], check=True)
+    subprocess.run([*git, "commit", "-qm", "c"], check=True)
+    head = subprocess.run([*git, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    assert f"code commit: {head}" in provenance(qr_v2.REL_PATH, root=tmp_path)
+    (tmp_path / "f").write_text("2")
+    assert f"code commit: {head} dirty" in provenance(qr_v2.REL_PATH, root=tmp_path)

@@ -1,6 +1,7 @@
 """The adapter protocol: one checker, wrapped as three functions; and the pinned loader."""
 import hashlib
 import os
+import subprocess
 import sys
 import tomllib
 import types
@@ -8,7 +9,8 @@ from functools import cache
 from pathlib import Path
 from typing import Any, Protocol, TypeVar
 
-PINS = Path(__file__).resolve().parents[3] / "pins.toml"
+REPO = Path(__file__).resolve().parents[3]
+PINS = REPO / "pins.toml"
 
 
 class Adapter(Protocol):
@@ -22,6 +24,22 @@ class Adapter(Protocol):
 
     def check(self, inp: Any, out: Any) -> tuple[bool, str]:
         """The checker's verdict and message, unchanged."""
+
+
+def provenance(rel_path: str, root: Path = REPO) -> list[str]:
+    """What produced a result: this code's commit, the checker file's sha256, the pinned commit."""
+    def git(*args):
+        return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+    head = git("rev-parse", "HEAD")
+    if head.returncode:
+        commit = "not a git checkout"
+    else:
+        commit = head.stdout.strip() + (" dirty" if git("status", "--porcelain").stdout else "")
+    path = Path(os.environ.get("CHECKER_MAP_REFKERNELS", "")) / rel_path
+    return [f"code commit: {commit}",
+            f"checker {rel_path} sha256: {hashlib.sha256(path.read_bytes()).hexdigest()}",
+            "reference-kernels commit (pinned): "
+            + tomllib.loads(PINS.read_text())["reference_kernels"]["commit"]]
 
 
 @cache
