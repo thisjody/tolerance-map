@@ -37,7 +37,7 @@ MUTANTS = {
          "ROUND_RMS, ROUND_MEAN = math.sqrt(1 / (8 * math.log(2))) / 2,"),
     18: (R, 'rec["pass_v2_ours"] == rec["pass_v2_recorded"]', 'rec["pass_v2_ours"] != rec["pass_v2_recorded"]'),
     19: (R, "pass_v2_ours=all(oks)", "pass_v2_ours=any(oks)"),
-    20: (R, "rel_diff=abs(ours - rec) / rec if rec", "rel_diff=abs(ours - rec) / ours if rec"),
+    20: (R, "abs(ours - rec) / rec if rec", "abs(ours - rec) / ours if rec"),
 }
 
 
