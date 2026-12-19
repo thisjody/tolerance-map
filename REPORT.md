@@ -1,6 +1,6 @@
 # Report: ca-fix
 
-Status: part A is committed. Parts B, C and D follow below as they land.
+Status: parts A, B, C and D are committed.
 
 ## Setup
 
@@ -91,16 +91,65 @@ at 116ff7e. The three `map.csv` files are byte-identical; `map.md` differs only 
 
 tests/: +48 -40 (test_defects +46 -3; the t = 0 tests and their fixtures removed from the three adapter files).
 
+## Part D: one parametrized `tests/test_adapters.py`
+
+Commit e532756 "tests: one parametrized test_adapters.py for first rejection, reference passes and wrong
+hash", after part C was green.
+
+`test_first_rejection_is_the_named_test`, `test_reference_passes` and `test_refuses_checker_with_wrong_sha256`
+now live once in `tests/test_adapters.py`, parametrized over the three adapters. The assertions are the
+same. The parameters are the same too: each adapter's `SPEC`, `ORGANIZER_SPECS` and `CASE_SPECS` stay in
+its own test file, and `test_adapters.py` reads them from there. Collected counts by test, before and
+after: first rejection 5 + 4 + 6 = 15, reference passes 62 + 57 + 104 = 223, wrong hash 1 + 1 + 1 = 3.
+The shared fixture had nothing left to move: after part C only test_qr.py uses `dense`. Suite:
+355 passed, 2 skipped in 17.80 s. With `CHECKER_MAP_REFKERNELS` unset, test_adapters.py and
+test_eigh.py skip (2 skipped). tests/: +42 -89.
+
+Smoke maps (da780fe "results/smoke: one small map per adapter from e532756"): `results/smoke/<adapter>/`
+for every case of each adapter, n = 32 and 176, cond 0, seed 101, batch 4, produced from a clean tree
+at e532756. Each header shows the commit, the checker's sha256 and the pinned commit, and lists the
+inputs each model covers. Each took under half a minute here. From `results/smoke/qr_v2/map.md`, input_precision measured / predicted on dense is now 0.961
+(n = 32) and 0.699 (n = 176).
+
+## Lines
+
+| range | src/ | tests/ |
+|---|---|---|
+| part A, 13ac18b..960d768 | +155 -60 | +272 -5 |
+| part B, 960d768..ab9dc73 | +2 -2 | +81 -20 |
+| part C, ab9dc73..6174bdd | +63 -102 | +48 -40 |
+| part D, 6174bdd..e532756 | 0 | +42 -89 |
+| total, 13ac18b..e532756 | +213 -157 (809 -> 865 lines) | +426 -137 |
+
+Part A's growth in src/ is `provenance()` (15 lines), the coverage table and its helpers in
+predict.py, the re-derivations in its docstring, and replay's per-n input match.
+
 ## Not done
 
 - Full maps (the desk runs them). `results/qr_v2`, `results/cholesky`, `results/replay_t4` and
   `results/eigh_smoke` were not regenerated, so their headers and predicted columns are the old ones.
+- The replay was not re-run into `results/`. The tests exercise its new per-n lines, and so did one
+  uncommitted CPU run at n = 32 against the audit's sweep.csv.
+- The cuda device test is skipped here (no GPU).
+- `test_round_bits_matches_bfloat16_and_float16` stays in test_qr.py. It is not adapter-specific, but
+  part D moved only the shared blocks.
+- The scratch worktree used for the mutants is still registered in `.git/worktrees`; removing its
+  directory would have been a recursive delete.
 
 ## Gate block
 
-`/desk-review` and the claude-security plugin are not available in this sandbox.
+`/desk-review` and the claude-security plugin are not available in this sandbox. Tested sha: e532756
+(code and tests; suite 355 passed, 2 skipped) and da780fe (adds results/smoke). The report commits follow.
 
 ## Process notes
 
-- RED logs are pytest output captured with `tee` or `>`. I wrote one empty scratch file in
-  `/tmp/scr` with a shell heredoc before switching to the file tools. No repo file was written by a shell.
+- RED logs are pytest output captured with `tee` or `>`. The mutant RED logs were written by the
+  harness. I wrote one empty scratch file in `/tmp/scr` with a shell heredoc before switching to the
+  file tools. These files were copied with `cp`: `verification/mutants.py` and the two JSON runs
+  (from /tmp/scr), `results/smoke/*` (from a `mktemp -d` output dir), and REPORT.md to /tmp/job.
+  No repo source or test file was written by a shell.
+- For the part A item 8 RED log I stashed the fix (`git stash push src/checker_map/defects.py`),
+  ran the tests and popped it. I also stashed the part C edits while committing part B.
+- Running two torch suites at once on 6 CPUs slowed both by more than an order of magnitude. Some
+  wall times inside `verification/mutants_run{1,2}.json` are inflated by this. Every suite timing
+  quoted above came from a run with nothing alongside it.
