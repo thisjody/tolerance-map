@@ -1,0 +1,66 @@
+planted in src/checker_map/defects.py (then restored with git checkout):
+diff --git a/src/checker_map/defects.py b/src/checker_map/defects.py
+index 8a5b928..b107a04 100644
+--- a/src/checker_map/defects.py
++++ b/src/checker_map/defects.py
+@@ -76,7 +76,7 @@ def precision(inp, out, t, seed):
+ 
+ def input_precision(adapter):
+     """The audit's kind of control: a correct routine on a reduced-precision input."""
+-    return lambda inp, out, t, seed: adapter.reference(round_bits(inp, bits(t)))
++    return lambda inp, out, t, seed: adapter.reference(inp)
+ 
+ 
+ # QR: the output is (H, tau), Householder form.
+@@ -109,7 +109,7 @@ def upper_leak(inp, out, t, seed):
+ # eigh: the output is (Q, w), eigenvectors as columns, eigenvalues ascending.
+ def value_noise(inp, out, t, seed):
+     q, w = out
+-    return q, _relative_noise(w, t, seed, 1)
++    return q, _relative_noise(w, t, seed, 1).sort(-1).values
+ 
+ 
+ def vector_noise(inp, out, t, seed):
+
+$ pytest tests/test_defects.py -k "eigh and input_precision" tests/test_eigh.py -k repeated
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+_ test_smallest_dial_value_changes_the_output_where_it_should[eigh-input_precision] _
+tests/test_defects.py:54: in test_smallest_dial_value_changes_the_output_where_it_should
+    assert not identical(got, out)
+E   assert not True
+E    +  where True = identical((tensor([[[ 0.6992, -0.0159,  0.2553,  0.0541,  0.2929,  0.0091,  0.5573,\n           0.2152],\n         [-0.1521, -0.39...2.0000,  2.5000,  3.0000,  4.0000],\n        [-1.0000, -1.0000,  0.5000,  1.0000,  2.0000,  2.5000,  3.0000,  4.0000]])), (tensor([[[ 0.6992, -0.0159,  0.2553,  0.0541,  0.2929,  0.0091,  0.5573,\n           0.2152],\n         [-0.1521, -0.39...2.0000,  2.5000,  3.0000,  4.0000],\n        [-1.0000, -1.0000,  0.5000,  1.0000,  2.0000,  2.5000,  3.0000,  4.0000]])))
+____ test_value_noise_on_repeated_eigenvalues_is_rejected_by_the_sort_test _____
+tests/test_eigh.py:20: in test_value_noise_on_repeated_eigenvalues_is_rejected_by_the_sort_test
+    assert r.status == "threshold" and r.reason.split(":")[0] == eigh.SORT_MSG, r
+E   AssertionError: Result(status='threshold', accepted=0.0006063758848015059, rejected=0.0006332224387944383, reason='A @ Q - Q @ diag(L) is too large: matrix=3, residual=0.00306, allowed=0.00295, scaled=208', evals=17)
+E   assert ('threshold' == 'threshold'
+E     
+E       threshold and 'A @ Q - Q @ ... is too large' == 'eigenvalues ...cending order'
+E     
+E     - eigenvalues must be sorted in ascending order
+E     + A @ Q - Q @ diag(L) is too large)
+=========================== short test summary info ============================
+FAILED tests/test_defects.py::test_smallest_dial_value_changes_the_output_where_it_should[eigh-input_precision]
+FAILED tests/test_eigh.py::test_value_noise_on_repeated_eigenvalues_is_rejected_by_the_sort_test
+2 failed, 55 deselected in 2.19s
+$ pytest tests/test_adapters.py -k without_the_variable
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______________ test_wrong_sha256_tests_run_without_the_variable _______________
+tests/test_adapters.py:70: in test_wrong_sha256_tests_run_without_the_variable
+    assert "3 passed" in run.stdout, run.stdout
+E   AssertionError: 
+E     =============================== warnings summary ===============================
+E     .venv/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376
+E       /home/jodyNew/scratch/ca-fix2/src/.venv/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:82.)
+E         cpu = _conversion_method_template(device=torch.device("cpu"))
+E     
+E     -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+E     1 skipped, 1 warning in 2.10s
+E     
+E   assert '3 passed' in '\n=============================== warnings summary ===============================\n.venv/lib/python3.12/site-package...ce("cpu"))\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n1 skipped, 1 warning in 2.10s\n'
+E    +  where '\n=============================== warnings summary ===============================\n.venv/lib/python3.12/site-package...ce("cpu"))\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n1 skipped, 1 warning in 2.10s\n' = CompletedProcess(args=['/home/jodyNew/scratch/ca-fix2/src/.venv/bin/python', '-m', 'pytest', '-q', '-p', 'no:cacheprov...\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n1 skipped, 1 warning in 2.10s\n', stderr='').stdout
+=========================== short test summary info ============================
+FAILED tests/test_adapters.py::test_wrong_sha256_tests_run_without_the_variable
+1 failed, 254 deselected in 5.27s

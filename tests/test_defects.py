@@ -6,7 +6,7 @@ import torch
 from torch.overrides import TorchFunctionMode
 from torch.utils._pytree import tree_leaves
 
-from checker_map.adapters import cholesky, qr_v2
+from checker_map.adapters import cholesky, eigh, qr_v2
 from checker_map.defects import (CHOLESKY_DEFECTS, DEFECTS, EIGH_DEFECTS, PRECISION_DIAL,
                                  QR_DEFECTS, Defect, bits, round_bits)
 from checker_map.search import FLOOR, identical
@@ -48,6 +48,8 @@ UNTOUCHED = {  # what each defect must leave as it is; it must change something 
 def test_smallest_dial_value_changes_the_output_where_it_should(adapter, name):
     d = DEFECTS[adapter][name]
     inp, out = samples()[adapter]
+    if (adapter, name) == ("eigh", "input_precision"):  # what eigh gives on the unrounded input
+        out = eigh.reference(inp)
     got = d.apply(inp, out, PRECISION_DIAL[0] if d.kind == "discrete" else FLOOR, 1)
     assert not identical(got, out)
     keep = UNTOUCHED.get((adapter, name), lambda o: ())

@@ -19,6 +19,7 @@ from checker_map.adapters import cholesky, eigh, qr_v2
 from checker_map.adapters.base import load_pinned, provenance
 from checker_map.defects import DEFECTS, PRECISION_DIAL
 from checker_map.search import measure
+from conftest import needs_checkout
 
 ADAPTERS = {"qr_v2": (qr_v2, test_qr), "cholesky": (cholesky, test_cholesky),
             "eigh": (eigh, test_eigh)}
@@ -31,6 +32,7 @@ def fresh_loader():
     load_pinned.cache_clear()
 
 
+@needs_checkout
 @pytest.mark.parametrize("adapter, name", [(a, d) for a in ADAPTERS for d in DEFECTS[a]])
 def test_first_rejection_is_the_named_test(adapter, name):
     module, tests = ADAPTERS[adapter]
@@ -40,6 +42,7 @@ def test_first_rejection_is_the_named_test(adapter, name):
     assert r.reason.split(":")[0] == d.expects[0], r.reason
 
 
+@needs_checkout
 @pytest.mark.parametrize("adapter, spec", [(a, s) for a, (_, tests) in ADAPTERS.items()
                                            for s in tests.ORGANIZER_SPECS + tests.CASE_SPECS],
                          ids=str)
@@ -61,6 +64,15 @@ def test_refuses_checker_with_wrong_sha256(adapter, tmp_path, monkeypatch, fresh
         module.organizers()
 
 
+def test_wrong_sha256_tests_run_without_the_variable():
+    """They build their own checkout; nothing they import may skip them."""
+    env = {k: v for k, v in os.environ.items() if k != "CHECKER_MAP_REFKERNELS"}
+    run = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                          __file__, "-k", "test_refuses_checker_with_wrong_sha256"],
+                         env=env, capture_output=True, text=True, cwd=Path(__file__).parents[1])
+    assert "3 passed" in run.stdout, run.stdout
+
+
 @pytest.fixture
 def checkout(tmp_path, monkeypatch, fresh_loader):
     """A checkout holding the pinned qr_v2 checker next to a task.py that must never run."""
@@ -72,6 +84,7 @@ def checkout(tmp_path, monkeypatch, fresh_loader):
     return tmp_path
 
 
+@needs_checkout
 def test_unhashed_task_py_is_not_executed(checkout):
     path_before = list(sys.path)
     module = qr_v2.organizers()
@@ -79,6 +92,7 @@ def test_unhashed_task_py_is_not_executed(checkout):
     assert sys.path == path_before
 
 
+@needs_checkout
 def test_existing_task_module_is_neither_used_nor_changed(checkout, monkeypatch):
     planted = types.ModuleType("task")
     planted.input_t = planted.output_t = "planted"
@@ -88,6 +102,7 @@ def test_existing_task_module_is_neither_used_nor_changed(checkout, monkeypatch)
     assert module.input_t != "planted" and module.output_t != "planted"
 
 
+@needs_checkout
 def test_two_adapters_load_in_one_process_and_each_checks_with_its_own_module(fresh_loader):
     task_before = sys.modules.get("task")
     q, c = qr_v2.organizers(), cholesky.organizers()
@@ -101,6 +116,7 @@ def test_two_adapters_load_in_one_process_and_each_checks_with_its_own_module(fr
     assert sys.modules.get("task") is task_before
 
 
+@needs_checkout
 def test_executes_the_bytes_it_hashed(monkeypatch, fresh_loader):
     """A file that changes after it is hashed: the hashed bytes run, not a second read."""
     real_read = Path.read_bytes
@@ -116,6 +132,7 @@ def test_executes_the_bytes_it_hashed(monkeypatch, fresh_loader):
     assert hasattr(qr_v2.organizers(), "check_implementation")
 
 
+@needs_checkout
 @pytest.mark.parametrize("adapter", [qr_v2, cholesky])
 def test_provenance_names_commit_checker_hash_and_pin(adapter):
     lines = provenance(adapter.REL_PATH)
@@ -146,6 +163,7 @@ def repo(tmp_path, monkeypatch):
     return tmp_path, head.stdout.strip()
 
 
+@needs_checkout
 def test_provenance_is_dirty_only_when_code_changes(repo):
     root, head = repo
     assert code_commit(root) == f"code commit: {head}"
@@ -156,17 +174,20 @@ def test_provenance_is_dirty_only_when_code_changes(repo):
     assert code_commit(root) == f"code commit: {head} dirty"
 
 
+@needs_checkout
 def test_provenance_ignores_an_enclosing_repository(repo):
     root, _ = repo
     (root / "inner").mkdir()
     assert code_commit(root / "inner") == "code commit: not a git checkout"
 
 
+@needs_checkout
 def test_provenance_without_a_git_binary(repo, monkeypatch):
     monkeypatch.setenv("PATH", "")
     assert code_commit(repo[0]) == "code commit: not a git checkout"
 
 
+@needs_checkout
 def test_provenance_outside_git_takes_the_commit_from_the_environment(tmp_path, monkeypatch):
     monkeypatch.delenv("CHECKER_MAP_CODE_COMMIT", raising=False)
     assert code_commit(tmp_path) == "code commit: not a git checkout"
@@ -174,6 +195,7 @@ def test_provenance_outside_git_takes_the_commit_from_the_environment(tmp_path, 
     assert code_commit(tmp_path) == "code commit: abc123 (from CHECKER_MAP_CODE_COMMIT)"
 
 
+@needs_checkout
 def test_provenance_reports_the_pin_of_the_file_that_ran(monkeypatch, fresh_loader):
     """The checker file changes on disk after it was loaded: the header gives the enforced pin."""
     load_pinned(qr_v2.REL_PATH)
