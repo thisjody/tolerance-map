@@ -37,7 +37,9 @@ Cholesky and at n = 512 for eigh, 1 at n = 1024 for eigh), with one or two seeds
 The maps hold 4,476 rows, of which 3,286 are distinct: the organizers' generator ignores or clamps the
 conditioning setting for most matrix families, ignores the seed for two, and builds two families the
 same way, so the grid the maps were run over repeats some inputs, with identical results. Every number on this page counts each distinct input once
-(`verification/inputs.py`). The `map.md` files in `results/` summarize all rows, repeats included.
+(`verification/inputs.py`). The `map.md` files in `results/` summarize all rows, repeats included; they
+were made before the map learned to drop a grid point whose generated input repeats an earlier one, as it
+now does, saying how many it dropped.
 
 **The room grows with the matrix size, as the tolerances say it should.** Every tolerance is a constant
 times n times float32's machine epsilon, so the Cholesky checker, which still accepts noise on the factor

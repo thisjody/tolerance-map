@@ -329,8 +329,9 @@ apply.** An adjacent pair of gap $`g`$ near the edge of the spectrum, given the 
 reversed by about $`2 t \max|w| - g`$, which exceeds the band $`100\,n\,\varepsilon\,\max|w|`$ at
 $`t \approx 50\,n\,\varepsilon + g / (2 \max|w|)`$: $`50\,n\,\varepsilon`$ in the limit of small gaps. The measured ratio
 against $`100\,n\,\varepsilon`$ falls accordingly: 1.19, 1.11, 0.73, 0.69, 0.62 at
-$`n = 32, 176, 352, 512, 1024`$. `predict.py` still carries the eigen-equation model at every $`n`$; that
-is an open point.
+$`n = 32, 176, 352, 512, 1024`$. Each model in `predict.py` names the test it describes, and a map row
+that another test rejected first gets no ratio (`compared_with = other_test` in `map.csv`); the maps in
+`results/` were made before that rule.
 
 **`vector_noise` (orthogonality).** Entry $`(i, j)`$ of $`Q^{\mathsf T} \delta Q + \delta Q^{\mathsf T} Q`$
 is $`t \sum_k q_{ki} q_{kj} (z_{ki} + z_{kj})`$, of standard deviation $`t \sqrt{2/n}`$; the column sum is
@@ -345,7 +346,9 @@ $`\rho_2\,t / \sqrt 2`$ and 1-norm $`\rho_2\,t\,n / \sqrt\pi = \rho_2\,t\,\|A\|_
 $`t^* = 200\,n\,\varepsilon / \rho_2`$.
 
 **`order_swap` (order test).** See section 9. $`100\,n\,\varepsilon`$ is a lower bound on the threshold,
-not an estimate of it.
+not an estimate of it. A rejection needs a swapped gap above the band, so the rejected end of the
+bracket is always above the bound, while the accepted end can be below it; the map takes this ratio
+from the rejected end (the maps in `results/` took the middle of the bracket).
 
 ## 6. How the threshold scales with $`n`$
 
@@ -472,8 +475,10 @@ The same event explains the low ratios in the Cholesky `input_precision` row at 
 most ill-conditioned settings the four rows are rejected by the positive-diagonal test, at ratios
 0.0255, 0.051, 0.102 and 0.204, well before the reconstruction residual reaches its tolerance. (From
 $`n = 176`$ up, 15 covered rows in all are rejected by that test, one of them above the prediction.) The
-residual model does not describe them and should not be read as covering them; the map's coverage
-label for this perturbation (dense, every conditioning setting) is too wide and is an open point.
+residual model does not describe them and should not be read as covering them. The coverage label
+(dense, every conditioning setting) is unchanged; instead a map now gives such a row no ratio, because
+a test other than the one the model describes rejected it (`compared_with = other_test`). The maps in
+`results/` were made before that rule.
 
 ## 9. Swapping two close eigenpairs
 

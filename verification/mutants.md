@@ -1,4 +1,7 @@
-# Test-gap probe: 20 planted mutants
+# Test-gap probe: 33 planted mutants
+
+Runs 1 to 3 below had mutants 1 to 20. Run 4, after the last code round, adds mutants 21 to 33 (section
+"Run 4" at the end): 33 caught, none survived.
 
 Each mutant was planted alone, as an exact string replacement, in a scratch `git worktree` of the commit
 named below. The full suite ran (`pytest -q tests`), the failing tests were recorded, and the file was
@@ -53,3 +56,68 @@ prediction tests bound the middle":
   On a continuous dial the geometric middle must be within 2x of the prediction. On a discrete dial
   the prediction must lie within one dial step of the bracket. Before, the bracket ends were bounded,
   which admitted a true threshold up to 4x off on discrete dials.
+
+## Run 4
+
+Suite at the commit "verification: RED log for the thin-test item" (406 passed, 2 skipped without a
+mutant), raw output `verification/mutants_run4.json`. Mutant 10's anchor follows the line it plants in,
+which became `manual_seed(noise_seed(seed))`; the replacement is the same. Mutant 1's wall time is
+inflated: smoke maps ran alongside it. 33 caught, none survived, so no test was added.
+
+New mutants:
+
+| # | where | change |
+|---|---|---|
+| 21 | report.py `_spread` | median to mean |
+| 22 | report.py `write_map` | statuses counted over threshold rows only |
+| 23 | report.py `map_rows` | never drop a repeated input |
+| 24 | report.py `map_rows` | never mark a row `other_test` |
+| 25 | report.py `map_rows` | lower-bound ratio from the accepted end |
+| 26 | defects.py `tau_scale` | `(1 + t)` to `(1 + t + t * t)` |
+| 27 | defects.py `upper_leak` | `t` to `t * t` |
+| 28 | defects.py `vector_tilt` | adds `t q_{k+1}` instead of `t q_k` |
+| 29 | defects.py `order_swap` | `< t * scale` to `<=` |
+| 30 | replay.py | median back to the upper middle value |
+| 31 | adapters/base.py `provenance` | a failing `git status` reads clean |
+| 32 | adapters/base.py `provenance` | git inherits `GIT_DIR` and friends |
+| 33 | adapters/base.py `source_hash` | `__pycache__` hashed too |
+
+Caught by (failures). Mutants 2, 8, 21, 22 and 25 also fail
+`test_checkout_tests_skip_without_the_variable_and_fail_naming_it_on_a_wrong_path`, which runs three
+test files in a subprocess and so sees their failures.
+
+| # | run 4: caught by (failures) |
+|---|---|
+| 1 | test_search `test_planted_threshold_within_one_step`, the property test (2) |
+| 2 | test_adapters `test_first_rejection_is_the_named_test` and others (26) |
+| 3 | test_search `test_planted_threshold_within_one_step`, the property test (2) |
+| 4 | test_search `test_degenerate_checkers_reported_by_name` (1) |
+| 5 | test_search `test_rejected_reference_is_not_searched` (1) |
+| 6 | test_search `test_no_effect_is_judged_at_the_top_of_the_dial` (1) |
+| 7 | test_search `test_identical_compares_bits_not_values` (1) |
+| 8 | test_adapters `test_first_rejection_is_the_named_test` and others (44) |
+| 9 | test_defects `test_round_bits_matches_the_slow_reference`, `test_round_bits_ties_signs_zeros_carry_and_overflow` (13) |
+| 10 | test_defects `test_noise_follows_the_seed`, `test_noise_does_not_reuse_the_generators_seeded_stream` (3) |
+| 11 | test_cholesky `test_l_noise_residual_slope_matches_the_model`, `test_prediction_within_2x_and_flat_in_n_on_dense` and others (4) |
+| 12 | test_qr `test_zero_reflectors_are_no_effect_not_always_pass` (2) |
+| 13 | test_defects `test_qr_noise_changes_exactly_its_part_of_h` (1) |
+| 14 | test_adapters `test_refuses_checker_with_wrong_sha256`, `test_wrong_sha256_tests_run_without_the_variable` (4) |
+| 15 | test_adapters `test_executes_the_bytes_it_hashed` (1) |
+| 16 | test_qr `test_prediction_within_2x_and_flat_in_n_on_dense` (1) |
+| 17 | the three `test_prediction_..._on_dense[precision]`/`[input_precision]` (3) |
+| 18 | test_qr `test_replay_on_cpu_labels_its_stream`, `test_replay_table_median_is_the_median` (2) |
+| 19 | test_qr `test_chunked_and_whole_batch_verdicts_agree` (1) |
+| 20 | test_qr `test_rel_diff_is_relative_to_the_record`, `test_replay_states_per_n_what_it_measured` (2) |
+| 21 | test_qr `test_map_md_summary_columns_on_unequal_rows` (2) |
+| 22 | test_qr `test_map_md_summary_columns_on_unequal_rows` (2) |
+| 23 | test_cholesky `test_the_map_drops_repeated_inputs_when_the_grid_is_built` (1) |
+| 24 | test_cholesky `test_a_covered_row_rejected_by_another_test_gets_no_ratio`, test_eigh `test_value_noise_has_a_ratio_only_where_the_eigen_test_rejects` (2) |
+| 25 | test_qr `test_a_lower_bound_ratio_is_at_least_1_as_printed` (2) |
+| 26 | test_defects `test_tau_scale_changes_tau_by_exactly_t_relative` (2) |
+| 27 | test_defects `test_upper_leak_puts_exactly_t_times_the_mirror_entry_above_the_diagonal`, test_cholesky `test_prediction_within_2x_and_flat_in_n_on_dense` (3) |
+| 28 | test_defects `test_vector_tilt_adds_exactly_t_q_k_to_the_closest_pairs_second_vector`, test_eigh `test_prediction_within_2x_on_dense` (3) |
+| 29 | test_defects `test_order_swap_swaps_exactly_the_pairs_closer_than_t_scale` (1) |
+| 30 | test_qr `test_replay_table_median_is_the_median` (1) |
+| 31 | test_adapters `test_provenance_says_state_unknown_when_git_status_fails` (1) |
+| 32 | test_adapters `test_provenance_ignores_git_variables_naming_another_repository` (1) |
+| 33 | test_adapters `test_source_hash_is_over_the_running_files_and_the_three_root_files` (1) |

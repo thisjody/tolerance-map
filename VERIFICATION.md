@@ -25,6 +25,7 @@ desk's notes, not in this repository; take those lines as the author's statement
 | Each core test shown to fail when the code is broken | a log per item | `verification/red/` |
 | Property test of the search (random monotone thresholds over 12 orders of magnitude: accepted < threshold <= rejected) | passes; fails on the planted break | `tests/test_search.py`, `verification/red/c_accepted_bound_overshoots.log` |
 | Planted-bug probe: 20 single-line bugs, one at a time, full suite each | first run 14 caught, 6 survived; each survivor got a test shown failing on its bug; re-run twice since, the last on code identical to the commit: 20 caught | `verification/mutants.md`, `mutants_run{1,2,3}.json` |
+| Planted-bug probe, run 4, after the last code round: the 20 and 13 more (report.py, the four perturbation sizes, the replay median, provenance) | 33 caught, none survived | `verification/mutants.md`, `mutants_run4.json`; run in the agent sandbox |
 | Blind review 1, whole tree at an earlier commit | its report listed 10 defects, the most serious being that the GPU run was not an exact replay above n = 32; addressed as the 9 items of `briefs/04_review_fixes.md`, each with a failing test first | the brief and the commits after it; the report itself is desk record |
 | Blind review 2, of that fix diff | no measurement error; 9 defects on provenance, replay wording and tests; addressed as `briefs/05_provenance_and_tests.md` | as above |
 | Blind review 3, of the last fix round and of the README and this file | no measurement error; 6 code points (open, listed below) and 11 documentation defects (fixed in the README, `DESIGN.md`, this file and the docs check) | the commits after it; the report is desk record |
@@ -41,53 +42,46 @@ desk's notes, not in this repository; take those lines as the author's statement
 Reviewers 1 and 2 re-derived prediction formulas from the organizers' tolerance code; reviewer 2 checked
 four by algebra and two by simulation and found no fitted constant (desk record).
 
-## Known open points in the code (from the blind reviews; not yet fixed)
+## Open points in the code
 
-None changes a number in `results/`. Point 10 changed how those numbers are summarized, and the
-summaries in the documents were corrected for it.
+Still open:
 
-1. **The replay's commit is declared, not bound.** The container build takes the commit as an argument
-   and only checks it is not empty. A build from a modified tree could carry a clean-looking commit.
-2. **`provenance()` trusts `git status` to succeed** and inherits `GIT_DIR`; under a failing index or
-   inside another repository's hook it could report a commit as clean, or the wrong repository's commit.
-3. **The replay's sentence that a differing upper-triangular row "proves a different input"** assumes the
-   GPU QR routine leaves a triangular input unreflected (tau exactly zero), as LAPACK's does. The 15 such
-   rows at n = 32 match the record exactly; at larger n the assumption is not checked. The README states
-   it as an assumption; `replay.md` still prints "proves".
-4. **"(N covered rows)" in each `map.md`** counts covered rows that produced a threshold, not all covered
-   rows.
-5. **Without `TOLERANCE_MAP_REFKERNELS`, most of `tests/test_qr.py` and all of `tests/test_cholesky.py` error
-   instead of skipping.**
-6. **One provenance test is vacuous outside a git checkout.**
-7. **The coverage label for Cholesky `input_precision` is too wide.** `predict.py` marks the dense family
-   at every conditioning setting as covered. From n = 176 up, 15 covered rows at the
-   ill-conditioned settings are rejected by the positive-diagonal test: the rounded input stops being
-   positive definite before the residual model applies (`MATH.md` section 8), so those rows should not
-   carry a ratio. They include the 0.0255 to 0.204 rows at n = 1024.
-8. **The eigh `value_noise` model is applied at every n.** It describes the eigen-equation test, which
-   rejects first only up to n = 176. From n = 352 the ordering test rejects first (`MATH.md` 5.3) and
-   those rows should not carry a ratio against this model.
-9. **Two comments in the code are out of date:** `defects.py` says the ordering test trips `value_noise`
-   only for equal eigenvalues, and `adapters/eigh.py` says every eigh test runs in float64 (the ordering
-   test runs on the float32 eigenvalues).
+- **The lock file has a macOS wheel for Apple silicon on macOS 14 or later only** (from point 13).
+- **The replay container still declares its commit** rather than reading it from a checkout (point 1);
+  what changed is that the header now also carries a source hash measured from the files that ran, so a
+  declared commit can be checked against it (below).
 
-10. **The maps repeat inputs.** `report.py` takes the full grid over the conditioning setting, and the
-    generator maps several settings to the same matrices: 1,190 of the 4,476 rows repeat another row, with
-    identical results. The `map.md` files summarize all rows; `README.md`, `MATH.md` and the figures
-    count each distinct input once. The fix in code is to drop repeated inputs when the grid is built.
-11. **`replay.md`'s "median" column is the upper of the two middle values** of 150, not their mean; it
-    differs from the median in the third digit at four sizes. The README does not quote that column.
-12. **Thin tests.** `write_map`'s summary columns are tested only on equal values; four perturbations
-    (`tau_scale`, `upper_leak`, `vector_tilt`, `order_swap`) have no test that their size is exactly t,
-    only that the threshold lands within a factor of two of the prediction; the planted-bug probe has
-    no bug in `report.py`. The desk recomputed every row of every `map.md` and of `replay.md` from the
-    CSVs in review 6 and they match (desk record).
-13. **Rough edges for someone running it.** Three provenance tests make a git commit and will fail or
-    prompt where commits must be signed. With the checkout variable set to a wrong path, test
-    collection aborts. The lock file has a macOS wheel for Apple silicon on macOS 14 or later only.
-    `--out results` would overwrite the committed maps. The noise seed is the generator's seed; that
-    the two streams are independent was not checked. `predict.py` says the `order_swap` ratio is at
-    least 1; some rows read 0.998 because the ratio uses the middle of the bracket.
+Closed in the last code round (the commits after "rename to tolerance-map"; each with a test shown
+failing first, logs `verification/red/r6_*.log`). The maps in `results/` were made before these changes,
+so they show the old behaviour where it differs:
+
+1. Declared commit: every header (`map.md`, `replay.md`, a `source_hash` column of `map.csv`) carries a
+   `source hash:` measured from the running files (`DESIGN.md`); `python -m tolerance_map source-hash`
+   prints it.
+2. `provenance()` runs git without `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, and reports
+   `(state unknown: git status failed)` instead of clean when `git status` fails.
+3. `replay.md` says a differing upper-triangular row indicates a different input, under the stated
+   LAPACK-like assumption, checked only where rows match the record exactly.
+4. The label counts every covered row and says how many gave a threshold.
+5. Without `TOLERANCE_MAP_REFKERNELS` the checkout tests skip with one reason; set to a wrong path, the
+   same tests fail with a message naming it, and collection goes on.
+6. The provenance tests run in a real temporary checkout and assert its commit exactly.
+7. and 8. Each model names the checker test it describes; a covered row another test rejected first gets
+   no ratio, is marked `compared_with = other_test` in `map.csv`, and is counted in `map.md` with that
+   test. `covers()` is unchanged.
+9. Both comments corrected.
+10. The map drops a grid point whose generated input is bit-identical to an earlier one's (sha256 of the
+    tensors), and `map.md` says how many; `verification/inputs.py` finds no repeat in a map made now
+    (a test runs it on a small map).
+11. `replay.md`'s median is `statistics.median`.
+12. Tests added for `write_map`'s summaries on unequal rows and for the exact size of the four
+    perturbations (sizes now stated in `DESIGN.md`); the planted-bug probe has mutants in `report.py`,
+    in the four sizes and in the provenance code (`verification/mutants.md`).
+13. The test commits pass `commit.gpgsign=false` and a throwaway identity; a non-empty `--out` is refused
+    without `--force`; the noise has its own seeded stream (`DESIGN.md`; no correlation with the input
+    draws was measurable before, `tests/test_defects.py`); the `order_swap` ratio, against a lower bound,
+    is taken from the rejected end of the bracket, which is above the bound by construction (the accepted
+    end is not: it falls below the bound in 63 rows of `results/`).
 
 ## What did not run, and what is not covered
 
@@ -114,8 +108,10 @@ summaries in the documents were corrected for it.
 - **The "Run it" steps were walked on Linux only**, with a warm package cache. macOS and Windows are
   untried.
 - **The CUDA-device tests were skipped** where the suite ran. The T4 run exercised `replay.py` only.
-- **The planted-bug probe has no bug in the provenance code**, so it says nothing about that code.
-- **Nothing binds a `map.csv` to the `map.md` beside it** beyond their having been written together.
+- **The planted-bug probe has three bugs in the provenance code** (`verification/mutants.md`), not one
+  per line of it.
+- **Nothing binds a `map.csv` to the `map.md` beside it** beyond their having been written together and,
+  for a map made since the last code round, carrying the same source hash; the maps in `results/` predate it.
 - **Only these three checkers**, at the pinned commit of reference-kernels. Nothing here is a statement
   about any entry's kernel.
 - **Citations:** the arXiv identifiers were checked on arxiv.org and the issue text on GitHub by the desk;
