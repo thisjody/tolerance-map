@@ -60,7 +60,9 @@ def write_map(rows, out_dir: Path, header: str) -> None:
         bound = " (lower bound)" if (adapter, defect) in LOWER_BOUNDS else ""
         pred = ("no closed form" if pred is None else f"{pred:.3g}{bound}"
                 if any(r["predicted"] is not None for r in rs) else "not covered")
-        covered = f" ({len(ratios)} covered row{'' if len(ratios) == 1 else 's'})" if ratios else ""
+        cov = [r for r in rs if r["predicted"] is not None]
+        covered = (f" ({len(cov)} covered row{'' if len(cov) == 1 else 's'}, "
+                   f"{sum(r['status'] == 'threshold' for r in cov)} with a threshold)" if cov else "")
         lines.append(f"| {defect} | {n} | {pred} | {_spread(meas)} | "
                      f"{_spread(ratios)}{covered} | {statuses} | {by} |")
     (out_dir / "map.md").write_text("\n".join(lines) + "\n")

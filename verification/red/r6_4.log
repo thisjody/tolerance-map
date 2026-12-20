@@ -1,0 +1,41 @@
+$ pytest -q tests/test_qr.py -k covered_rows   # before the fix
+F                                                                        [100%]
+=================================== FAILURES ===================================
+________ test_map_md_counts_the_covered_rows_and_marks_the_lower_bound _________
+
+tmp_path = PosixPath('/tmp/pytest-of-discobox/pytest-6/test_map_md_counts_the_covered0')
+
+    def test_map_md_counts_the_covered_rows_and_marks_the_lower_bound(tmp_path):
+        p, q = predict("eigh", "order_swap", 32), predict("eigh", "value_noise", 32)
+        row = dict(adapter="eigh", n=32, cond=0, status="threshold", rejected_by="sort",
+                   predicted=None, ratio=None)
+        write_map([dict(row, defect="order_swap", case=c, accepted=p, rejected=4 * p, predicted=p,
+                        ratio=2.0) for c in ("dense", "band")]
+                  + [dict(row, defect="value_noise", case="dense", accepted=q, rejected=q,
+                          predicted=q, ratio=1.0),
+                     dict(row, defect="value_noise", case="band", accepted=q, rejected=q),
+                     dict(row, defect="value_noise", case="dense", cond=2, status="always-pass",
+                          accepted=None, rejected=None, rejected_by="", predicted=q)],
+                  tmp_path, "# header")
+        md = (tmp_path / "map.md").read_text()
+        assert f"| order_swap | 32 | {p:.3g} (lower bound) |" in md, md
+>       assert "| 2 [2, 2] (2 covered rows, 2 with a threshold) |" in md, md
+E       AssertionError: # header
+E         
+E         predicted and ratio are given only for the inputs each defect's model covers (predict.py), and the ratio summary is over those rows:
+E         - order_swap: every case
+E         - value_noise: dense at cond 0
+E         
+E         measured = sqrt(accepted * rejected), the geometric middle of the final bracket; ratio = measured / predicted. Counts are over cases x cond x seed.
+E         
+E         | defect | n | predicted | measured median [min, max] | ratio median [min, max] | statuses | rejected by |
+E         |---|---|---|---|---|---|---|
+E         | order_swap | 32 | 0.000381 (lower bound) | 0.000763 [0.000763, 0.000763] | 2 [2, 2] (2 covered rows) | threshold 2 | sort 2 |
+E         | value_noise | 32 | 0.000381 | 0.000381 [0.000381, 0.000381] | 1 [1, 1] (1 covered row) | threshold 2, always-pass 1 | sort 2 |
+E         
+E       assert '| 2 [2, 2] (2 covered rows, 2 with a threshold) |' in "# header\n\npredicted and ratio are given only for the inputs each defect's model covers (predict.py), and the ratio ...e | 32 | 0.000381 | 0.000381 [0.000381, 0.000381] | 1 [1, 1] (1 covered row) | threshold 2, always-pass 1 | sort 2 |\n"
+
+tests/test_qr.py:96: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_qr.py::test_map_md_counts_the_covered_rows_and_marks_the_lower_bound
+1 failed, 27 deselected in 1.92s

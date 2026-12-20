@@ -87,12 +87,15 @@ def test_map_md_counts_the_covered_rows_and_marks_the_lower_bound(tmp_path):
                     ratio=2.0) for c in ("dense", "band")]
               + [dict(row, defect="value_noise", case="dense", accepted=q, rejected=q,
                       predicted=q, ratio=1.0),
-                 dict(row, defect="value_noise", case="band", accepted=q, rejected=q)],
+                 dict(row, defect="value_noise", case="band", accepted=q, rejected=q),
+                 dict(row, defect="value_noise", case="dense", cond=2, status="always-pass",
+                      accepted=None, rejected=None, rejected_by="", predicted=q)],
               tmp_path, "# header")
     md = (tmp_path / "map.md").read_text()
     assert f"| order_swap | 32 | {p:.3g} (lower bound) |" in md, md
-    assert "| 2 [2, 2] (2 covered rows) |" in md, md
-    assert f"| value_noise | 32 | {q:.3g} |" in md and "| 1 [1, 1] (1 covered row) |" in md, md
+    assert "| 2 [2, 2] (2 covered rows, 2 with a threshold) |" in md, md
+    assert f"| value_noise | 32 | {q:.3g} |" in md, md
+    assert "| 1 [1, 1] (2 covered rows, 1 with a threshold) |" in md, md
 
 
 def test_map_md_has_no_replay_line_on_cuda(tmp_path, monkeypatch):
