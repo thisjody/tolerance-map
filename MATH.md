@@ -16,10 +16,10 @@ Three competition checkers for batched float32 QR, Cholesky and symmetric eigend
 answer when a residual is below $c\,n\,\varepsilon$ times a scale, with $\varepsilon = 2^{-23}$ and $c$
 between 8 and 400. This work plants a known relative perturbation of size $t$ in a correct answer and finds the
 largest $t$ each checker accepts. Three things come out. The accepted $t$ grows with $n$, like $n$,
-$\sqrt n$ or $n/\ln n$ depending on the perturbation (section 6). For 15 perturbations a threshold can
-be derived from the checker's own rule with no fitted constant, and wherever the test the derivation
-describes is the one that rejects, the measurement is between 0.45 and 1.52 times the derived value, row
-by row (section 7). At $n = 1024$ the QR checker accepts, in the median
+$\sqrt n$ or $n/\ln n$ depending on the perturbation (section 6). For 14 perturbations an estimate
+of the threshold can be derived from the checker's own rule with no fitted constant, and wherever the
+test the derivation describes is the one that rejects, the measurement is between 0.45 and 1.52 times
+the derived value, row by row (section 7). For a fifteenth the derivation gives a lower bound. At $n = 1024$ the QR checker accepts, in the median
 case, the exact factorization of an input rounded to 8 significant bits.
 
 ## 2. Earlier work, and what is different here
@@ -131,11 +131,14 @@ bit-identical at its largest setting (noise on reflectors that are all zero). `a
 at every setting, and the output did change. `non-monotone`: the grid's verdicts are not accept...accept,
 reject...reject. Non-monotonicity narrower than 4 octaves on a continuous dial is not detected.
 
-**Rows and distinct inputs.** The maps were run over a plain grid of conditioning settings. The
-organizers' generator ignores or clamps that setting for most families (the Cholesky dense family, for
-example, uses $\max(c_A, 2)$), so some grid points are the same matrices from the same seed, with
-bit-identical results: 4,476 rows, of which 3,528 are distinct. Every count and median in this note and
-in `README.md` takes each distinct input once (`verification/inputs.py`).
+**Rows and distinct inputs.** The maps were run over a plain grid of family, conditioning setting and
+seed, and the organizers' generator maps several grid points to the same matrices: it ignores or clamps
+the conditioning setting for most families (the Cholesky dense family uses $\max(c_A, 2)$), it draws
+nothing random for the diagonal families of Cholesky and eigh, its eigh `rowscale` family is its dense
+family at a fixed scaling, and a `mixed` batch of one matrix is another family's matrix. Such rows give
+identical results: 4,476 rows, of which 3,286 are distinct. Every count and median in this note and in
+`README.md` takes each distinct input once. The rule is `verification/inputs.py`; the docs check fails
+if two rows it treats as one input disagree.
 
 **Inputs.** The organizers' generator, on the CPU random stream: the same matrix families as the
 competition, not its matrices. QR: 10 families; Cholesky: 6; eigh: 11. The derivations below cover the
@@ -275,7 +278,7 @@ column, the entries one term dominates (lowers it). At $n = 32$ the measurement 
 below the model (ratio 0.757); at $n = 1024$ they agree (0.999).
 
 **`precision`.** The same with $z$ replaced by the rounding error, of rms $\rho_2 t$:
-$s(n) \to \rho_2\,s(n)$. This is the model that fits worst among the estimates (measured ratio 0.45 to
+$s(n) \to \rho_2\,s(n)$. This is the model that fits worst among the estimates (median ratios 0.45 to
 0.65). The likely reason: the rounding error of a diagonal entry $L_{jj}$ multiplies the whole of
 column $j$ in the residual, and the maximum over columns finds a column whose diagonal error is near
 its largest value $t$, not its rms. With sign noise every $|z_{jj}| = 1$, so the transfer from `l_noise`
@@ -338,7 +341,7 @@ units of the test's scale, grows more slowly, so the accepted $t$ grows:
 From $n = 32$ to $n = 1024$ the entries of the first group with constant $s$ loosen by a factor of 32,
 exactly the ratio of sizes. Measured, for eigh `vector_tilt`: accepted up to $3.77 \times 10^{-4}$ at
 $n = 32$ and $1.20 \times 10^{-2}$ at $n = 1024$, a factor of 32. For Cholesky `l_noise` (median over
-all six families), $4.91 \times 10^{-5}$ and $1.72 \times 10^{-3}$, a factor of 35, where the dense
+all six families), $4.91 \times 10^{-5}$ and $1.79 \times 10^{-3}$, a factor of 36, where the dense
 model predicts 28: the measurement is about 25% below the model at $n = 32$ and agrees with it at
 $n = 1024$ (5.2).
 
@@ -384,17 +387,17 @@ is the geometric middle of the final bracket. This is the table in `README.md`, 
 | eigh | `precision` | 0.613 [0.613, 0.613] (2) | 0.867 [0.867, 0.867] (1) |
 | eigh | `value_noise` | 1.19 [1.15, 1.24] (2) | 0.62 [0.62, 0.62] (1) |
 | eigh | `vector_noise` | 0.796 [0.796, 0.796] (2) | 0.947 [0.947, 0.947] (1) |
-| eigh | `vector_tilt` | 0.998 [0.998, 0.998] (50) | 0.998 [0.998, 0.998] (18) |
-| eigh | `order_swap` | 2.06 [1.02, 44.2] (46) | 1.1 [0.998, 162] (9) |
+| eigh | `vector_tilt` | 0.998 [0.998, 0.998] (45) | 0.998 [0.998, 0.998] (16) |
+| eigh | `order_swap` | 1.83 [1.02, 44.2] (41) | 1.2 [0.998, 162] (7) |
 | eigh | `input_precision` | 0.769 [0.769, 0.769] (2) | 0.769 [0.769, 0.769] (1) |
 
 ![Measured over predicted, all fifteen pairs](docs/figures/ratios.png)
 
 How to read it:
 
-- **The headline.** On the 509 covered rows where the test the model describes is the one that rejects, the ratio runs
+- **The headline.** On the 487 covered rows where the test the model describes is the one that rejects, the ratio runs
   from 0.451 to 1.52, and the medians by defect and size from 0.451 to 1.34. On 20 rows a different test
-  rejects first, and on the 193 `order_swap` rows the prediction is a lower bound (ratios 0.998 to 471).
+  rejects first, and on the 171 `order_swap` rows the prediction is a lower bound (ratios 0.998 to 471).
   These counts are over every size measured, not only the two in the table. The lowest median is
   Cholesky `precision` at $n = 176$.
 - **The discrete dials can only take values a factor of 2 apart**, so their ratios are quantized: the
@@ -407,12 +410,12 @@ How to read it:
   below). Only the first tests the model. Section 8.
 - **eigh `order_swap`, maximum 162.** The prediction is a lower bound. Section 9.
 - **eigh `value_noise` at 0.62 ($n = 1024$).** A different test rejects first from $n = 352$ (5.3).
-- **Cholesky `precision` (0.45 to 0.65) and eigh `precision` (0.61 at $n = 32$)** are the largest
+- **Cholesky `precision` (medians 0.45 to 0.65) and eigh `precision` (0.61 at $n = 32$)** are the largest
   departures among the models that are estimates. For the first, 5.2 gives the likely reason.
 
 ## 8. The non-monotone row, and the low Cholesky ratios
 
-One row of the 3,528 distinct ones is reported `non-monotone`: Cholesky, `input_precision`, dense, $n = 32$, the most
+One row of the 3,286 distinct ones is reported `non-monotone`: Cholesky, `input_precision`, dense, $n = 32$, the most
 ill-conditioned setting, seed 202. The verdicts by number of bits $k$:
 
 | $k$ | 23 to 15 | 14 | 13 | 12 and below |
@@ -448,7 +451,7 @@ went down to 1 bit; its rows for 2 bits and up are the ones the pinned code prod
 The same event explains the low ratios in the Cholesky `input_precision` row at $n = 1024$. At the two
 most ill-conditioned settings the four rows are rejected by the positive-diagonal test, at ratios
 0.0255, 0.051, 0.102 and 0.204, well before the reconstruction residual reaches its tolerance. (From
-$n = 176$ up, 15 covered rows in all are rejected by that test.) The
+$n = 176$ up, 15 covered rows in all are rejected by that test, one of them above the prediction.) The
 residual model does not describe them and should not be read as covering them; the map's coverage
 label for this perturbation (dense, every conditioning setting) is too wide and is an open point.
 
@@ -468,8 +471,8 @@ Two different things are in this.
 - **Distinct eigenvalues closer than the tolerance: a choice of the checker's, and a defensible one.**
   A backward-stable solver returns the exact eigenvalues of $A + E$ with
   $\|E\|_2 \le p(n)\,\varepsilon\,\|A\|_2$, $p$ a low-degree polynomial. By Weyl's inequality each
-  computed eigenvalue is within $\|E\|_2$ of a true one, so two whose true gap is under $2 \|E\|_2$ can
-  come out in either order. The band here is $100\,n\,\varepsilon\,\max|w|$.
+  returned eigenvalue is determined only to within $\|E\|_2$, so a checker cannot fairly demand order
+  between two values closer than $2 \|E\|_2$. The band here is $100\,n\,\varepsilon\,\max|w|$.
 
 In the maps, 25 rows are `always-pass`: every pair the dial can swap has a gap inside the band. Up to
 $n = 512$ these are 16 rows in the families built with repeated, clustered or rank-deficient spectra.
@@ -477,7 +480,7 @@ At $n = 1024$ there are 9 more, and they include families with well-spread spect
 is then 1.2% of $\max|w|$. A rough guide to when that happens: $n$ eigenvalues spread over
 $[-\max|w|, \max|w|]$ have a mean adjacent gap of $2 \max|w| / n$, which is inside the band from about
 $n = 410$. It is a guide only. Whether every pair is inside the band depends on the family's spacing,
-and six families, the dense one among them, still have thresholds at $n = 1024$.
+and five families, the dense one among them, still have thresholds at $n = 1024$.
 Where a threshold exists it is the smallest pair gap above the band, which is why
 $100\,n\,\varepsilon$ is a lower bound and the ratio runs high (to 44 at $n = 32$ and 162 at
 $n = 1024$).
@@ -529,10 +532,10 @@ would not change the maps, which use the CPU stream, and it says nothing about a
 
 `VERIFICATION.md` is the full account. In short:
 
-- **Checked.** A test suite (367 tests) run at the code commit; a property test of the search (random
+- **Checked.** A test suite (367 passed, 2 skipped) run at the code commit; a property test of the search (random
   monotone thresholds over 12 orders of magnitude are bracketed); 20 planted single-line bugs, of which
-  14 were caught at first, the other 6 were given tests, and all 20 are caught now; six blind reviews
-  by isolated AI reviewers, two of them of this note; every number in `README.md`, and the two tables of
+  14 were caught at first, the other 6 were given tests, and all 20 are caught now; seven blind reviews
+  by isolated AI reviewers, three of them of this note and its corrections; every number in `README.md`, and the two tables of
   section 7, recomputed from `results/` by a script. The first review found the replay overstated
   (corrected, section 10). The fourth found that this note attributed `value_noise` to the wrong test
   above $n = 176$ and stated the range of medians for two sizes as if for all (both corrected). The sixth, of the whole code tree, found that the maps repeat some inputs and that the

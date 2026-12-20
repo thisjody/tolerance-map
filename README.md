@@ -34,19 +34,19 @@ maps were run on a CPU: the organizers' generator then draws the same matrix fam
 but not its exact matrices, in batches of 4 (smaller at the largest sizes: 2 at n = 1024 for QR and
 Cholesky and at n = 512 for eigh, 1 at n = 1024 for eigh), with one or two seeds per setting.
 
-The maps hold 4,476 rows, of which 3,528 are distinct: the organizers' generator ignores or clamps the
-conditioning setting for most matrix families, so a grid over that setting repeats some inputs, with
-identical results. Every number on this page counts each distinct input once
+The maps hold 4,476 rows, of which 3,286 are distinct: the organizers' generator ignores or clamps the
+conditioning setting for most matrix families, ignores the seed for two, and builds two families the
+same way, so the grid the maps were run over repeats some inputs, with identical results. Every number on this page counts each distinct input once
 (`verification/inputs.py`). The `map.md` files in `results/` summarize all rows, repeats included.
 
 **The room grows with the matrix size, as the tolerances say it should.** Every tolerance is a constant
 times n times float32's machine epsilon, so the Cholesky checker, which still accepts noise on the factor
-at about one part in 20,000 for a 32 x 32 matrix, accepts it at about one part in 580 for 1024 x 1024.
-The largest defect accepted, median over every matrix family tested:
+at about one part in 20,000 for a 32 x 32 matrix, accepts it at about one part in 560 for 1024 x 1024.
+The largest defect accepted, median over the distinct inputs of every matrix family tested:
 
 | problem | defect | n = 32 | n = 1024 |
 |---|---|---|---|
-| Cholesky | relative noise on the factor L | 4.91e-05 | 1.72e-03 |
+| Cholesky | relative noise on the factor L | 4.91e-05 | 1.79e-03 |
 | eigh | a fraction of one eigenvector mixed into its neighbour | 3.77e-04 | 1.20e-02 |
 | QR | the output `(H, tau)` rounded to k significant bits | 16 bits | 13 bits |
 | QR | a correct routine run on an input rounded to k bits | 13 bits | 8 bits |
@@ -61,8 +61,9 @@ and 7 bits.
 
 ![Measured and predicted thresholds against n](docs/figures/thresholds.png)
 
-**Where a formula can be derived from the tolerance, the measurement follows it within about a factor of
-two, wherever the test the formula describes is the one that rejects.** `predict.py` derives a threshold for each defect from the
+**Where an estimate can be derived from the tolerance (14 of the 15 defects), the measurement is between
+0.45 and 1.52 times it, wherever the test the estimate describes is the one that rejects.** For the
+fifteenth, `order_swap`, the derivation gives a lower bound only. `predict.py` derives a threshold for each defect from the
 checker's own tolerances, states its assumptions, and names the inputs the model covers. Nothing is
 fitted. Measured divided by predicted on the covered inputs, as median [min, max] (rows):
 
@@ -80,20 +81,20 @@ fitted. Measured divided by predicted on the covered inputs, as median [min, max
 | eigh | precision | 0.613 [0.613, 0.613] (2) | 0.867 [0.867, 0.867] (1) |
 | eigh | value_noise | 1.19 [1.15, 1.24] (2) | 0.62 [0.62, 0.62] (1) |
 | eigh | vector_noise | 0.796 [0.796, 0.796] (2) | 0.947 [0.947, 0.947] (1) |
-| eigh | vector_tilt | 0.998 [0.998, 0.998] (50) | 0.998 [0.998, 0.998] (18) |
-| eigh | order_swap | 2.06 [1.02, 44.2] (46) | 1.1 [0.998, 162] (9) |
+| eigh | vector_tilt | 0.998 [0.998, 0.998] (45) | 0.998 [0.998, 0.998] (16) |
+| eigh | order_swap | 1.83 [1.02, 44.2] (41) | 1.2 [0.998, 162] (7) |
 | eigh | input_precision | 0.769 [0.769, 0.769] (2) | 0.769 [0.769, 0.769] (1) |
 
-On the 509 covered rows where the test the model describes is the one that rejects, the ratio runs
+On the 487 covered rows where the test the model describes is the one that rejects, the ratio runs
 from 0.451 to 1.52, and the medians by defect and size from 0.451 to 1.34. On 20 rows a different test
-rejects first, and on the 193 `order_swap` rows the prediction is a lower bound (ratios 0.998 to 471).
+rejects first, and on the 171 `order_swap` rows the prediction is a lower bound (ratios 0.998 to 471).
 These counts are over every size measured, not only the two in the table.
 
 The 20 rows are two cases, and in both the ratio in the table is not a test of the model:
 
 - **Cholesky `input_precision`, 15 rows from n = 176 up, at the ill-conditioned settings.** Rounding a
-  poorly conditioned input can make it indefinite, so that no Cholesky factor exists, long before the
-  residual reaches the tolerance. The checker then rejects on its positive-diagonal test. These rows
+  poorly conditioned input can make it indefinite, so that no Cholesky factor exists, in most of these
+  rows well before the residual reaches the tolerance. The checker then rejects on its positive-diagonal test. These rows
   pull the n = 1024 median down to 0.153 (`MATH.md` section 8).
 - **eigh `value_noise`, 5 rows from n = 352 up.** The ordering test rejects before the eigen-equation
   test the model describes (`MATH.md` 5.3).
@@ -106,8 +107,8 @@ setting only. For every other matrix family the map gives the measurement alone.
 
 **Three things the search reports as what they are, not as a number:**
 
-- `no-effect`, 140 rows: the defect cannot change that output. QR, 100 rows: for a triangular or diagonal
-  input the Householder reflectors are zero, so scaling or noise on them does nothing. Cholesky, 40 rows:
+- `no-effect`, 120 rows: the defect cannot change that output. QR, 100 rows: for a triangular or diagonal
+  input the Householder reflectors are zero, so scaling or noise on them does nothing. Cholesky, 20 rows:
   the factor of a diagonal matrix has nothing below the diagonal to mirror above it. (The n = 2048 QR map
   adds 20 more of the first kind.)
 - `always-pass`, 25 rows, all one eigh defect: swapping two neighbouring eigenpairs cannot be seen by the

@@ -27,7 +27,8 @@ desk's notes, not in this repository; take those lines as the author's statement
 | Blind review 4, of `MATH.md` and the figures | no wrong number in `results/`; found that the note attributed eigh `value_noise` to the wrong test above n = 176, that the stated range of ratio medians held only at the two tabulated sizes, wrong batch sizes for eigh, and 14 lesser points; fixed in the documents, with points 8 and 9 below left open in the code | the commits after it; the report is desk record |
 | Blind review 5, of the corrections after review 4 | two wrong figures in the corrected text (a ratio range and a count of families) and nine imprecisions; fixed | as above |
 | Blind review 6, whole code tree at the commit | no bug in the measurement code; found that the maps repeat inputs (the generator clamps the conditioning setting for most families) and that every published summary had counted the repeats, which moved several medians and counts; fixed in the documents and the docs check by counting distinct inputs (`verification/inputs.py`); points 10 to 13 below left open in the code | the commits after it; the report is desk record |
-| Economy review | about 7% of `src/` priced as cuttable; the firm cuts were made | commits; the report is desk record |
+| Blind review 7, of the distinct-input correction | the rule had missed three kinds of repeated input (two families that are one computation, two families the seed does not change, single-matrix mixed batches); rule extended, numbers recomputed and compared with the reviewer's own | `verification/inputs.py`; the report is desk record |
+| Economy review | about 7% of `src/` priced as cuttable at an earlier commit and the firm cuts made; a second read at the code commit priced 3 of 888 lines | commits; the report is desk record |
 | Live run: the audit's degraded QR control on a GPU | 1,050 rows regenerated; exact match with the record at n = 32 (150 of 150); a re-draw above that, with accepted counts by n within one of the record | `results/replay_t4/`; that it ran on a Vertex AI spot NVIDIA T4 from an image built at the commit is desk record |
 | Maps | QR (n to 1024, and 2048 at batch 1), Cholesky (n to 1024), eigh (n to 512, and 1024 at batch 1) | `results/` |
 | The README's "Run it" steps from a fresh clone | on Linux (Debian, x86-64, 8 cores): clone, pinned checkout of the checkers, `uv sync`, the suite (367 passed, 2 skipped, 39 s), the small map, the docs check; and the error when the checkout variable is unset | `verification/walkthrough.log`, run at the commit before this one, same code |
@@ -67,7 +68,7 @@ summaries in the documents were corrected for it.
    test runs on the float32 eigenvalues).
 
 10. **The maps repeat inputs.** `report.py` takes the full grid over the conditioning setting, and the
-    generator maps several settings to the same matrices: 948 of the 4,476 rows repeat another row, with
+    generator maps several settings to the same matrices: 1,190 of the 4,476 rows repeat another row, with
     identical results. The `map.md` files summarize all rows; `README.md`, `MATH.md` and the figures
     count each distinct input once. The fix in code is to drop repeated inputs when the grid is built.
 11. **`replay.md`'s "median" column is the upper of the two middle values** of 150, not their mean; it
@@ -82,7 +83,7 @@ summaries in the documents were corrected for it.
     collection aborts. The lock file has a macOS wheel for Apple silicon on macOS 14 or later only.
     `--out results` would overwrite the committed maps. The noise seed is the generator's seed; that
     the two streams are independent was not checked. `predict.py` says the `order_swap` ratio is at
-    least 1; 16 rows read 0.998 because the ratio uses the middle of the bracket.
+    least 1; some rows read 0.998 because the ratio uses the middle of the bracket.
 
 ## What did not run, and what is not covered
 
@@ -102,8 +103,8 @@ summaries in the documents were corrected for it.
   record). QR at n = 2048 is in `results/qr_v2_2048/`; eigh stops at 1024.
 - **Eigh's 18 LAPACK-style generator cases** are exercised by the tests but are not in the map.
 - **The predictions cover dense inputs only**, and for some defects one conditioning setting. On covered
-  rows, over all sizes and counting each distinct input once: 509 rows where the model's own test rejects
-  (ratios 0.451 to 1.52), 20 where another test rejects first (down to 0.0255), and 193 where the
+  rows, over all sizes and counting each distinct input once: 487 rows where the model's own test rejects
+  (ratios 0.451 to 1.52), 20 where another test rejects first (down to 0.0255), and 171 where the
   prediction is only a lower bound (up to 471). The README gives every pair at two sizes.
 - **Non-monotone verdicts narrower than the search grid** (4 octaves, then bisection) are not detected.
 - **The "Run it" steps were walked on Linux only**, with a warm package cache. macOS and Windows are
