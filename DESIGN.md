@@ -1,6 +1,6 @@
 # checker-map: design
 
-Working name. Private until its gate passes.
+Working name.
 
 ## What it is
 
@@ -78,10 +78,10 @@ the row is reported `reference-rejected`.
 
 - **GPU (one spot T4):** `replay.py` only. The organizers' generator draws from the CUDA random stream when
   a GPU is present, so the audit's exact inputs exist only on a GPU.
-- **CPU (lid sandboxes):** the map. Inputs come from the same generator code on the CPU stream: the same
+- **CPU (the author's build box):** the map. Inputs come from the same generator code on the CPU stream: the same
   families, different draws. The map says so.
 
 ## Non-goals
 
 No kernel is written, timed or ranked. No entrant is named. No claim about allclose-style checkers.
-No dependence on judge-kit.
+No dependence on any other tool of the author's.

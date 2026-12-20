@@ -7,6 +7,7 @@ import csv
 import math
 import re
 import statistics
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -15,6 +16,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "verification"))
+from inputs import distinct  # noqa: E402
 OUT = Path(__file__).resolve().parent
 EPS = 2.0**-23
 MAPS = {"QR": ("qr_v2", "qr_v2_2048"), "Cholesky": ("cholesky",), "eigh": ("eigh", "eigh_1024")}
@@ -23,10 +26,11 @@ plt.rcParams.update({"font.size": 9, "axes.grid": True, "grid.alpha": 0.3, "figu
 
 
 def rows(*names):
+    """Map rows, each distinct input once (verification/inputs.py)."""
     out = []
     for name in names:
         with open(ROOT / "results" / name / "map.csv", newline="") as f:
-            out += list(csv.DictReader(f))
+            out += distinct(list(csv.DictReader(f)))[0]
     return out
 
 
@@ -46,7 +50,9 @@ def thresholds():
                     for n in ns]
             med = [statistics.median(v) for v in by_n]
             color = f"C{i}"
-            ax.plot(ns, pred, "--" if defect == "order_swap" else "-", color=color, lw=1)
+            keep = [(n, p) for n, p in zip(ns, pred) if not (prob == "eigh" and defect == "value_noise" and n > 176)]
+            ax.plot(*zip(*keep), "--" if defect == "order_swap" else "-", color=color, lw=1,
+                    zorder=3 if defect == "order_swap" else 2)
             ax.errorbar(ns, med, yerr=[[m - min(v) for m, v in zip(med, by_n)],
                                        [max(v) - m for m, v in zip(med, by_n)]],
                         fmt="o", ms=4, color=color, capsize=2, lw=0.8, label=defect)
@@ -57,7 +63,7 @@ def thresholds():
     axes[0].set_ylabel("threshold t (middle of last accepted and first rejected)")
     fig.suptitle("Lines: derived from the checker's tolerances, nothing fitted. Points: measured "
                  "(median; bars min to max) on the inputs each derivation covers.\nDashed: a lower bound. In the eigh "
-                 "panel vector_tilt, value_noise and order_swap share one line.", fontsize=9, y=1.04)
+                 "panel vector_tilt, order_swap and (to n = 176, where its model stops) value_noise share one line.", fontsize=9, y=1.04)
     fig.savefig(OUT / "thresholds.png")
 
 

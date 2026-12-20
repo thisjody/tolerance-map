@@ -21,11 +21,26 @@ README = (ROOT / "README.md").read_text()
 MATH = (ROOT / "MATH.md").read_text()
 CODE_COMMIT = "5cdb0396139947a3a819a7cf63bceaa50cce5e7e"
 bad: list[str] = []
+_reported: set[str] = set()
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from inputs import distinct  # noqa: E402
+
+
+def raw_rows(rel):
+    with open(ROOT / "results" / rel, newline="") as f:
+        return list(csv.DictReader(f))
 
 
 def rows(rel):
-    with open(ROOT / "results" / rel, newline="") as f:
-        return list(csv.DictReader(f))
+    """Map rows with each distinct input counted once (verification/inputs.py); the replay as it is."""
+    rs = raw_rows(rel)
+    if "defect" not in rs[0]:
+        return rs
+    kept, disagree = distinct(rs)
+    if disagree and rel not in _reported:
+        _reported.add(rel)
+        bad.append(f"{rel}: {len(disagree)} groups of rows for one input do not agree, e.g. {disagree[0]}")
+    return kept
 
 
 def need(text, why):
@@ -96,22 +111,35 @@ for prob, small, big in (("QR", "qr_v2/map.csv", "qr_v2/map.csv"),
         if not any(f"| {prob} | `{defect}` |" in line and line.rstrip().endswith(
                 f"| {pred[0]:.2e} | {pred[1]:.2e} |") for line in MATH.splitlines()):
             bad.append(f"MATH.md lacks the predicted thresholds {prob} {defect}: {pred[0]:.2e} | {pred[1]:.2e}")
-need(f"Every median is between {min(medians):.3g} and {max(medians):.3g}", "range of the ratio medians")
-if f"**Every median is between {min(medians):.3g} and {max(medians):.3g}.**" not in MATH:
-    bad.append("MATH.md states a different range of ratio medians")
-# The same over every size measured, not only the two tabulated.
-all_med, all_rows = [], []
+# The headline: covered rows over every size, split by what rejected.
+model_rows, other_rows, bound_rows, model_medians = [], [], [], []
 for rels in (("qr_v2/map.csv", "qr_v2_2048/map.csv"), ("cholesky/map.csv",), ("eigh/map.csv", "eigh_1024/map.csv")):
     rs = [r for rel in rels for r in rows(rel) if r["ratio"]]
-    for key in {(r["defect"], r["n"]) for r in rs}:
-        v = [float(r["ratio"]) for r in rs if (r["defect"], r["n"]) == key]
-        all_med.append(statistics.median(v))
-        all_rows += v
-wide = (f"medians run from\n{min(all_med):.3g} to {max(all_med):.3g} and single rows from "
-        f"{min(all_rows):.3g} to {max(all_rows):.3g}")
-need(wide, "range of ratios over all sizes")
-if " ".join(wide.split()) not in " ".join(MATH.split()):
-    bad.append(f"MATH.md lacks the all-size range: {' '.join(wide.split())}")
+    for key in sorted({(r["defect"], r["n"]) for r in rs}):
+        group = [r for r in rs if (r["defect"], r["n"]) == key]
+        if key[0] == "order_swap":  # the prediction is a lower bound, not an estimate
+            bound_rows += [float(r["ratio"]) for r in group]
+            continue
+        same = [float(r["ratio"]) for r in group if r["rejected_by"] == r["expected_test"].split(" | ")[0]]
+        other_rows += [r for r in group if r["rejected_by"] != r["expected_test"].split(" | ")[0]]
+        model_rows += same
+        if same:
+            model_medians.append(statistics.median(same))
+if {(r["adapter"], r["defect"]) for r in other_rows} != {("cholesky", "input_precision"), ("eigh", "value_noise")}:
+    bad.append("rows rejected by another test are not only Cholesky input_precision and eigh value_noise")
+headline = (f"On the {len(model_rows)} covered rows where the test the model describes is the one that rejects, the "
+            f"ratio runs from {min(model_rows):.3g} to {max(model_rows):.3g}, and the medians by defect and size from "
+            f"{min(model_medians):.3g} to {max(model_medians):.3g}. On {len(other_rows)} rows a different test rejects "
+            f"first, and on the {len(bound_rows)} `order_swap` rows the prediction is a lower bound (ratios "
+            f"{min(bound_rows):.3g} to {max(bound_rows):.3g})")
+for name, text in (("README.md", README), ("MATH.md", MATH)):
+    if headline not in " ".join(text.split()):
+        bad.append(f"{name} lacks the headline: {headline}")
+total = sum(len(rows(rel)) for rel in ("qr_v2/map.csv", "qr_v2_2048/map.csv", "cholesky/map.csv", "eigh/map.csv",
+                                       "eigh_1024/map.csv"))
+raw = sum(len(raw_rows(rel)) for rel in ("qr_v2/map.csv", "qr_v2_2048/map.csv", "cholesky/map.csv", "eigh/map.csv",
+                                         "eigh_1024/map.csv"))
+need(f"{raw:,} rows, of which {total:,} are distinct", "rows and distinct rows")
 
 # Statuses.
 status = Counter()

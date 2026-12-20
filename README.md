@@ -34,14 +34,19 @@ maps were run on a CPU: the organizers' generator then draws the same matrix fam
 but not its exact matrices, in batches of 4 (smaller at the largest sizes: 2 at n = 1024 for QR and
 Cholesky and at n = 512 for eigh, 1 at n = 1024 for eigh), with one or two seeds per setting.
 
+The maps hold 4,476 rows, of which 3,528 are distinct: the organizers' generator ignores or clamps the
+conditioning setting for most matrix families, so a grid over that setting repeats some inputs, with
+identical results. Every number on this page counts each distinct input once
+(`verification/inputs.py`). The `map.md` files in `results/` summarize all rows, repeats included.
+
 **The room grows with the matrix size, as the tolerances say it should.** Every tolerance is a constant
 times n times float32's machine epsilon, so the Cholesky checker, which still accepts noise on the factor
-at about one part in 21,000 for a 32 x 32 matrix, accepts it at about one part in 580 for 1024 x 1024.
+at about one part in 20,000 for a 32 x 32 matrix, accepts it at about one part in 580 for 1024 x 1024.
 The largest defect accepted, median over every matrix family tested:
 
 | problem | defect | n = 32 | n = 1024 |
 |---|---|---|---|
-| Cholesky | relative noise on the factor L | 4.81e-05 | 1.72e-03 |
+| Cholesky | relative noise on the factor L | 4.91e-05 | 1.72e-03 |
 | eigh | a fraction of one eigenvector mixed into its neighbour | 3.77e-04 | 1.20e-02 |
 | QR | the output `(H, tau)` rounded to k significant bits | 16 bits | 13 bits |
 | QR | a correct routine run on an input rounded to k bits | 13 bits | 8 bits |
@@ -56,8 +61,8 @@ and 7 bits.
 
 ![Measured and predicted thresholds against n](docs/figures/thresholds.png)
 
-**Where a formula can be derived from the tolerance, the median measurement follows it within about a
-factor of two, and not always row by row.** `predict.py` derives a threshold for each defect from the
+**Where a formula can be derived from the tolerance, the measurement follows it within about a factor of
+two, wherever the test the formula describes is the one that rejects.** `predict.py` derives a threshold for each defect from the
 checker's own tolerances, states its assumptions, and names the inputs the model covers. Nothing is
 fitted. Measured divided by predicted on the covered inputs, as median [min, max] (rows):
 
@@ -68,25 +73,32 @@ fitted. Measured divided by predicted on the covered inputs, as median [min, max
 | QR | tau_scale | 0.752 [0.739, 0.764] (6) | 0.908 [0.908, 0.908] (6) |
 | QR | reflector_noise | 1.19 [0.941, 1.44] (6) | 1.2 [1.17, 1.24] (6) |
 | QR | input_precision | 0.961 [0.961, 0.961] (6) | 0.961 [0.961, 0.961] (6) |
-| Cholesky | precision | 0.568 [0.568, 0.568] (8) | 0.654 [0.654, 0.654] (8) |
-| Cholesky | l_noise | 0.757 [0.737, 0.812] (8) | 0.999 [0.977, 1.05] (8) |
-| Cholesky | upper_leak | 1.18 [1.13, 1.28] (8) | 1.09 [1.07, 1.13] (8) |
-| Cholesky | input_precision | 0.816 [0.816, 0.816] (7) | 0.51 [0.0255, 0.816] (8) |
+| Cholesky | precision | 0.568 [0.568, 0.568] (6) | 0.654 [0.654, 0.654] (6) |
+| Cholesky | l_noise | 0.757 [0.737, 0.812] (6) | 0.999 [0.977, 1.05] (6) |
+| Cholesky | upper_leak | 1.18 [1.13, 1.28] (6) | 1.07 [1.07, 1.13] (6) |
+| Cholesky | input_precision | 0.816 [0.816, 0.816] (5) | 0.153 [0.0255, 0.816] (6) |
 | eigh | precision | 0.613 [0.613, 0.613] (2) | 0.867 [0.867, 0.867] (1) |
 | eigh | value_noise | 1.19 [1.15, 1.24] (2) | 0.62 [0.62, 0.62] (1) |
 | eigh | vector_noise | 0.796 [0.796, 0.796] (2) | 0.947 [0.947, 0.947] (1) |
-| eigh | vector_tilt | 0.998 [0.998, 0.998] (66) | 0.998 [0.998, 0.998] (22) |
-| eigh | order_swap | 1.43 [1.02, 44.2] (54) | 1.15 [0.998, 162] (12) |
+| eigh | vector_tilt | 0.998 [0.998, 0.998] (50) | 0.998 [0.998, 0.998] (18) |
+| eigh | order_swap | 2.06 [1.02, 44.2] (46) | 1.1 [0.998, 162] (9) |
 | eigh | input_precision | 0.769 [0.769, 0.769] (2) | 0.769 [0.769, 0.769] (1) |
 
-Every median is between 0.51 and 1.43 at these two sizes. Over all sizes measured the medians run from
-0.451 to 1.43 and single rows from 0.0255 to 471 (the low median is Cholesky `precision` at n = 176; the
-high row is `order_swap`, a lower bound). Three rows need reading with care. For Cholesky `input_precision`
-the model covers dense inputs at every conditioning setting, and at n = 1024 the worst covered row is at
-0.0255 of the prediction: rounding a poorly conditioned input can make it indefinite long before the
-residual model says the checker should object. For eigh `order_swap` the prediction is a lower bound, so
-its ratio runs high by design. For eigh `value_noise` the model holds up to n = 176; from n = 352 the
-ordering test rejects first, which the model does not describe (`MATH.md` 5.3). The rows counted are those that produced a threshold. Which inputs each
+On the 509 covered rows where the test the model describes is the one that rejects, the ratio runs
+from 0.451 to 1.52, and the medians by defect and size from 0.451 to 1.34. On 20 rows a different test
+rejects first, and on the 193 `order_swap` rows the prediction is a lower bound (ratios 0.998 to 471).
+These counts are over every size measured, not only the two in the table.
+
+The 20 rows are two cases, and in both the ratio in the table is not a test of the model:
+
+- **Cholesky `input_precision`, 15 rows from n = 176 up, at the ill-conditioned settings.** Rounding a
+  poorly conditioned input can make it indefinite, so that no Cholesky factor exists, long before the
+  residual reaches the tolerance. The checker then rejects on its positive-diagonal test. These rows
+  pull the n = 1024 median down to 0.153 (`MATH.md` section 8).
+- **eigh `value_noise`, 5 rows from n = 352 up.** The ordering test rejects before the eigen-equation
+  test the model describes (`MATH.md` 5.3).
+
+The rows counted are those that produced a threshold. Which inputs each
 model covers is listed in each map's header: dense inputs only, and for some defects one conditioning
 setting only. For every other matrix family the map gives the measurement alone.
 
@@ -94,11 +106,11 @@ setting only. For every other matrix family the map gives the measurement alone.
 
 **Three things the search reports as what they are, not as a number:**
 
-- `no-effect`, 160 rows: the defect cannot change that output. QR, 120 rows: for a triangular or diagonal
+- `no-effect`, 140 rows: the defect cannot change that output. QR, 100 rows: for a triangular or diagonal
   input the Householder reflectors are zero, so scaling or noise on them does nothing. Cholesky, 40 rows:
   the factor of a diagonal matrix has nothing below the diagonal to mirror above it. (The n = 2048 QR map
-  adds 24 more of the first kind.)
-- `always-pass`, 50 rows, all one eigh defect: swapping two neighbouring eigenpairs cannot be seen by the
+  adds 20 more of the first kind.)
+- `always-pass`, 25 rows, all one eigh defect: swapping two neighbouring eigenpairs cannot be seen by the
   ordering test when their eigenvalues are equal or closer than its tolerance, at any setting of the dial.
 - `non-monotone`, 1 row (Cholesky, n = 32): rounding the input to 14 bits makes one nearly singular
   matrix indefinite, and rounding it to 13 bits does not. The checker's verdict follows.
@@ -153,7 +165,8 @@ derivation of what it should be.
 
 ## Run it
 
-Python 3.12 and [uv](https://docs.astral.sh/uv/). The checkers are not in this repository. Clone
+Python 3.12 and [uv](https://docs.astral.sh/uv/), on Linux x86-64, or on a Mac with Apple silicon and
+macOS 14 or later (the lock file has no other macOS build of PyTorch; the Mac path is untried). The checkers are not in this repository. Clone
 gpu-mode/reference-kernels at the commit in `pins.toml` and point at it:
 
 ```
@@ -164,6 +177,12 @@ uv sync
 uv run pytest -q
 uv run python -m checker_map map --adapter cholesky --cases dense --sizes 32 176 --conds 1 --seeds 101 --out /tmp/out
 ```
+
+The suite takes under a minute on 8 cores (367 passed, 2 skipped: the two GPU cases). The map takes a
+few seconds and is written to `/tmp/out/cholesky/map.md` and `map.csv`. PyTorch prints a warning that
+NumPy is not installed; it is not used. Three tests make a git commit in a temporary directory; if your git requires signed
+commits they will fail or prompt. `verification/walkthrough.log` is these steps run from a fresh clone
+on Linux. macOS and Windows have not been tried.
 
 Each checker file is loaded only if its sha256 matches `pins.toml`, and nothing else from the checkout is
 executed. Their code is under the June 9 Researcher Reciprocity License. No file of theirs is copied here;
