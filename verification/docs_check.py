@@ -1,6 +1,6 @@
 """Recompute the numbers README.md states from the files in results/ and check the README says them.
 
-Covered: both tables as whole rows, the fractions and bit counts in the text, the status counts and
+Covered: both tables as whole rows (and the same ratio table and the predicted thresholds in MATH.md), the fractions and bit counts in the text, the status counts and
 which problem each status belongs to, the replay table and its row counts, that every result's .md names
 the code commit, and that no code changed after it. Not covered: prose that is not a number, the
 citations, and whether a map.csv was produced by the run its map.md describes.
@@ -18,6 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 README = (ROOT / "README.md").read_text()
+MATH = (ROOT / "MATH.md").read_text()
 CODE_COMMIT = "5cdb0396139947a3a819a7cf63bceaa50cce5e7e"
 bad: list[str] = []
 
@@ -88,7 +89,16 @@ for prob, small, big in (("QR", "qr_v2/map.csv", "qr_v2/map.csv"),
         (c32, m32), (c1024, m1024) = ratio_cell(small, defect, 32), ratio_cell(big, defect, 1024)
         medians += [m32, m1024]
         need(f"| {prob} | {defect} | {c32} | {c1024} |", f"ratio row {prob} {defect}")
+        if f"| {prob} | `{defect}` | {c32} | {c1024} |" not in MATH:
+            bad.append(f"MATH.md lacks the ratio row {prob} {defect}: {c32} | {c1024}")
+        pred = [next(float(r["predicted"]) for r in rows(rel) if r["defect"] == defect and r["n"] == n)
+                for rel, n in ((small, "32"), (big, "1024"))]
+        if not any(f"| {prob} | `{defect}` |" in line and line.rstrip().endswith(
+                f"| {pred[0]:.2e} | {pred[1]:.2e} |") for line in MATH.splitlines()):
+            bad.append(f"MATH.md lacks the predicted thresholds {prob} {defect}: {pred[0]:.2e} | {pred[1]:.2e}")
 need(f"Every median is between {min(medians):.3g} and {max(medians):.3g}", "range of the ratio medians")
+if f"**Every median is between {min(medians):.3g} and {max(medians):.3g}.**" not in MATH:
+    bad.append("MATH.md states a different range of ratio medians")
 
 # Statuses.
 status = Counter()

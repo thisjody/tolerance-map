@@ -18,6 +18,15 @@ is still FP32 accuracy" (`qr_v2/task.yml`). A contributor's review in their trac
 tolerances the same way (issue #148). The map shows how much room those gates leave at each size. No
 entry and no entrant is examined or named.
 
+## Where to start
+
+- This page: what was measured and what came out.
+- [`MATH.md`](MATH.md): the acceptance tests and perturbations in symbols, the derivation of every
+  predicted threshold, and the two results that are not thresholds. Written to be checked.
+- [`VERIFICATION.md`](VERIFICATION.md): what was tested, on which commit, and what was not.
+- "Run it", below: the suite and a small map in a few minutes on a laptop CPU.
+- "Feedback", at the end: how to send a correction.
+
 ## What it found
 
 All numbers below are from the files in `results/`, each of which names the commit that produced it. The
@@ -43,6 +52,8 @@ The largest defect accepted, median over every matrix family tested:
 The last row is the kind of control an earlier audit used: bfloat16 keeps 8 significant bits. At n = 1024
 the median case accepts it. At n = 2048 (`results/qr_v2_2048/`, batch 1) the same two rows read 12 bits
 and 7 bits.
+
+![Measured and predicted thresholds against n](docs/figures/thresholds.png)
 
 **Where a formula can be derived from the tolerance, the measurement follows it within a factor of two
 in the median, and not always row by row.** `predict.py` derives a threshold for each defect from the
@@ -75,6 +86,8 @@ its ratio runs high by design. The rows counted are those that produced a thresh
 model covers is listed in each map's header: dense inputs only, and for some defects one conditioning
 setting only. For every other matrix family the map gives the measurement alone.
 
+![Measured over predicted, all fifteen pairs](docs/figures/ratios.png)
+
 **Three things the search reports as what they are, not as a number:**
 
 - `no-effect`, 160 rows: the defect cannot change that output. QR, 120 rows: for a triangular or diagonal
@@ -85,7 +98,7 @@ setting only. For every other matrix family the map gives the measurement alone.
   ordering test when their eigenvalues are equal or closer than its tolerance, at any setting of the dial.
 - `non-monotone`, 1 row (Cholesky, n = 32): rounding the input to 14 bits makes one nearly singular
   matrix indefinite, and rounding it to 13 bits does not. The checker's verdict follows.
-  `verification/a3_cholesky_nonmonotone.log` has the evidence.
+  `verification/a3_cholesky_nonmonotone.log` has the evidence, and `MATH.md` section 8 the explanation.
 
 ## Checked against a published result, and what that check is worth
 
@@ -119,6 +132,8 @@ n = 2048 differ row by row; those are different draws near the tolerance. The re
 replay needs a B200; that run has not been done.
 
 The four rows skipped use the audit's own matrix generator, which is not the organizers'.
+
+![Recorded against regenerated residuals by n](docs/figures/replay.png)
 
 ## How it relates to earlier work
 
@@ -161,4 +176,20 @@ the recorded inputs at n = 32; above that, as far as this work can tell, only th
 - `replay.py`: the comparison with the audit's record.
 - `results/`: the maps and the replay. `verification/`: evidence for `VERIFICATION.md`.
 
-See `DESIGN.md` for the parts and `VERIFICATION.md` for what was checked, on which commit, and what was not.
+- `docs/figures/`: the figures and the script that draws them from `results/`.
+
+See `DESIGN.md` for the parts, `MATH.md` for the derivations and `VERIFICATION.md` for what was
+checked, on which commit, and what was not.
+
+## Feedback
+
+Corrections are wanted, on the mathematics most of all. `MATH.md` ends with the six questions where a
+second opinion would help most.
+
+- Open an issue on this repository, one point per issue, citing the section of `MATH.md` or the file
+  and line. A one-line "section 5.1, A2 is wrong because ..." is enough.
+- If something does not run, paste the command and the output.
+- If a statement here reads stronger than its evidence, say which one. That is the most useful kind.
+
+Every correction is fixed with a failing check first where one is possible, and is credited in
+`VERIFICATION.md` unless you ask otherwise.
