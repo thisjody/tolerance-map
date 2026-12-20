@@ -2,7 +2,8 @@
 
 Runs 1 to 3 below had mutants 1 to 20. Run 4 adds mutants 21 to 33: 33 caught, none survived. Run 5,
 after the review of round six, re-anchors four of them and adds mutants 34 to 38 (section "Run 5" at
-the end): 38 caught, none survived.
+the end): 38 caught, none survived. Run 6, after the label rule changed, re-anchors mutant 34 and
+re-runs only the seven mutants in `report.py` (section "Run 6"): 7 caught.
 
 Each mutant was planted alone, as an exact string replacement, in a scratch `git worktree` of the commit
 named below. The full suite ran (`pytest -q tests`), the failing tests were recorded, and the file was
@@ -194,3 +195,25 @@ Caught by (failures):
 
 "The skip check" is `test_checkout_tests_skip_without_the_variable_and_fail_naming_it_on_a_wrong_path`,
 which runs four test files in a subprocess and so sees their failures.
+
+## Run 6
+
+Only the mutants in `report.py` (21 to 25, 34, 35), on the suite at the commit "mutants: re-anchor
+mutant 34 on the new label rule", raw output `verification/mutants_run6.json`. Under each mutant the suite
+ran 447 tests, 2 of them skipped. Wall times are inflated:
+two smoke maps ran alongside. 7 caught, none survived.
+
+Mutant 34 is re-anchored, because the label is now the grid point the most of the defects run cover
+(`max` over the group, the first of a tie): `key=lambda s: sum(covers(` to
+`key=lambda s: 0 * sum(covers(`, so every grid point ties and the group's first labels the row. The
+intent is the same: the label ignores coverage.
+
+| # | run 6: caught by (failures) |
+|---|---|
+| 21 | test_qr `test_map_md_summary_columns_on_unequal_rows`, the skip check (2) |
+| 22 | test_qr `test_map_md_summary_columns_on_unequal_rows`, the skip check (2) |
+| 23 | test_cholesky `test_the_map_drops_repeated_inputs_when_the_grid_is_built`, the four eigh repeat tests and test_eigh `test_the_label_is_the_grid_point_the_most_defects_cover` (6) |
+| 24 | test_cholesky `test_a_covered_row_rejected_by_another_test_gets_no_ratio`, test_eigh `test_value_noise_has_a_ratio_only_where_the_eigen_test_rejects`, test_report `test_compared_with_says_what_happened` (3) |
+| 25 | test_qr `test_a_lower_bound_ratio_is_at_least_1_as_printed`, test_eigh `test_a_real_order_swap_row_prints_a_lower_bound_ratio_of_at_least_1`, the skip check (3) |
+| 34 | test_eigh `test_a_repeated_input_is_labelled_by_the_grid_point_a_model_covers[cases0]`, `test_reversing_the_grid_changes_no_measurement_and_no_group`, `test_the_label_is_the_grid_point_the_most_defects_cover` (3) |
+| 35 | test_report `test_compared_with_says_what_happened` (5) |

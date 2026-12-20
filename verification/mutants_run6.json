@@ -1,0 +1,82 @@
+{
+ "21": {
+  "file": "src/tolerance_map/report.py",
+  "old": "return f\"{statistics.median(xs):.3g}",
+  "new": "return f\"{statistics.mean(xs):.3g}",
+  "failed": [
+   "tests/test_adapters.py::test_checkout_tests_skip_without_the_variable_and_fail_naming_it_on_a_wrong_path",
+   "tests/test_qr.py::test_map_md_summary_columns_on_unequal_rows"
+  ],
+  "summary": "2 failed, 443 passed, 2 skipped in 64.57s (0:01:04)"
+ },
+ "22": {
+  "file": "src/tolerance_map/report.py",
+  "old": "Counter(r[\"status\"] for r in rs)",
+  "new": "Counter(r[\"status\"] for r in found)",
+  "failed": [
+   "tests/test_adapters.py::test_checkout_tests_skip_without_the_variable_and_fail_naming_it_on_a_wrong_path",
+   "tests/test_qr.py::test_map_md_summary_columns_on_unequal_rows"
+  ],
+  "summary": "2 failed, 443 passed, 2 skipped in 53.72s"
+ },
+ "23": {
+  "file": "src/tolerance_map/report.py",
+  "old": "input_digest(adapter.generate(spec)) or object()",
+  "new": "object()",
+  "failed": [
+   "tests/test_cholesky.py::test_the_map_drops_repeated_inputs_when_the_grid_is_built",
+   "tests/test_eigh.py::test_a_repeated_input_is_labelled_by_the_grid_point_a_model_covers[cases0]",
+   "tests/test_eigh.py::test_a_repeated_input_is_labelled_by_the_grid_point_a_model_covers[cases1]",
+   "tests/test_eigh.py::test_reversing_the_grid_changes_no_measurement_and_no_group",
+   "tests/test_eigh.py::test_the_label_is_the_grid_point_the_most_defects_cover",
+   "tests/test_eigh.py::test_a_case_that_only_repeats_another_is_named_not_lost"
+  ],
+  "summary": "6 failed, 439 passed, 2 skipped in 52.92s"
+ },
+ "24": {
+  "file": "src/tolerance_map/report.py",
+  "old": "else \"model\" if by == modelled_test(adapter.name, d.name)",
+  "new": "else \"model\" if True",
+  "failed": [
+   "tests/test_cholesky.py::test_a_covered_row_rejected_by_another_test_gets_no_ratio",
+   "tests/test_eigh.py::test_value_noise_has_a_ratio_only_where_the_eigen_test_rejects[352-eigenvalues",
+   "tests/test_report.py::test_compared_with_says_what_happened[<lambda>-None-dense-threshold-other_test]"
+  ],
+  "summary": "3 failed, 442 passed, 2 skipped in 55.76s"
+ },
+ "25": {
+  "file": "src/tolerance_map/report.py",
+  "old": "(r.rejected if bound else",
+  "new": "(r.accepted if bound else",
+  "failed": [
+   "tests/test_adapters.py::test_checkout_tests_skip_without_the_variable_and_fail_naming_it_on_a_wrong_path",
+   "tests/test_eigh.py::test_a_real_order_swap_row_prints_a_lower_bound_ratio_of_at_least_1",
+   "tests/test_qr.py::test_a_lower_bound_ratio_is_at_least_1_as_printed"
+  ],
+  "summary": "3 failed, 442 passed, 2 skipped in 55.87s"
+ },
+ "34": {
+  "file": "src/tolerance_map/report.py",
+  "old": "key=lambda s: sum(covers(",
+  "new": "key=lambda s: 0 * sum(covers(",
+  "failed": [
+   "tests/test_eigh.py::test_a_repeated_input_is_labelled_by_the_grid_point_a_model_covers[cases0]",
+   "tests/test_eigh.py::test_reversing_the_grid_changes_no_measurement_and_no_group",
+   "tests/test_eigh.py::test_the_label_is_the_grid_point_the_most_defects_cover"
+  ],
+  "summary": "3 failed, 442 passed, 2 skipped in 55.09s"
+ },
+ "35": {
+  "file": "src/tolerance_map/report.py",
+  "old": "\"no_threshold\" if r.status != \"threshold\"",
+  "new": "\"model\" if r.status != \"threshold\"",
+  "failed": [
+   "tests/test_report.py::test_compared_with_says_what_happened[<lambda>-None-dense-always-pass-no_threshold]",
+   "tests/test_report.py::test_compared_with_says_what_happened[<lambda>-None-dense-always-fail-no_threshold]",
+   "tests/test_report.py::test_compared_with_says_what_happened[<lambda>-None-dense-non-monotone-no_threshold]",
+   "tests/test_report.py::test_compared_with_says_what_happened[<lambda>-<lambda>-dense-no-effect-no_threshold]",
+   "tests/test_report.py::test_compared_with_says_what_happened[<lambda>-None-dense-reference-rejected-no_threshold]"
+  ],
+  "summary": "5 failed, 440 passed, 2 skipped in 56.56s"
+ }
+}
