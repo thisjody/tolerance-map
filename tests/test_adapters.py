@@ -324,7 +324,7 @@ def test_map_samples_provenance_before_any_work(tmp_path, events, no_work):
 def no_work(tmp_path, monkeypatch, events):
     """map and replay with the work stubbed out; returns a sweep.csv of one row."""
     monkeypatch.setattr(tolerance_map.__main__, "map_rows",
-                        lambda *args: events.append("work") or ([], 0))
+                        lambda *args: events.append("work") or [])
     monkeypatch.setattr(tolerance_map.replay, "replay_row", lambda row, control: events.append(
         "work") or dict(status="replayed", pass_v2_ours=False, factor_scaled_ours=1.0,
                         rel_diff=0.0))

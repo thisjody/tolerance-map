@@ -16,7 +16,7 @@ from tolerance_map.search import measure, prepare
 
 FIELDS = ["adapter", "defect", "case", "n", "cond", "seed", "batch", "status", "accepted",
           "rejected", "predicted", "ratio", "compared_with", "expected_test", "rejected_by",
-          "reason", "evals", "source_hash"]
+          "reason", "evals", "same_input_as", "source_hash"]
 
 
 def input_digest(x) -> str:
@@ -32,40 +32,57 @@ def input_digest(x) -> str:
     return h.hexdigest()
 
 
-def map_rows(adapter, defects, cases, sizes, batches, conds, seeds, log=print):
-    """(rows, repeats): one row per defect for each grid point whose generated input differs
-    from every earlier grid point's, and the number of grid points dropped as repeats. The
-    generators clamp or ignore cond for most families, some draw nothing from the seed, and a
-    mixed batch of one is a single family's matrix: the input itself is compared, not a rule."""
-    rows, seen, repeats = [], {}, 0
-    for (n, batch), case, cond, seed in product(zip(sizes, batches), cases, conds, seeds):
-        spec = dict(batch=batch, n=n, cond=cond, seed=seed, case=case)
-        inp = adapter.generate(spec)
-        first = seen.setdefault(input_digest(inp), spec)
-        if first is not spec:
-            repeats += 1
-            log(f"{case} n={n} cond={cond} seed={seed}: dropped, the input of {first}")
-            continue
-        prepared = prepare(adapter, spec, inp)
-        for d in defects:
-            r = measure(adapter, d, spec, PRECISION_DIAL, prepared)
-            pred = predict(adapter.name, d.name, n) if covers(adapter.name, d.name, case, cond) else None
-            by = r.reason.split(":")[0] if r.rejected else ""
-            compared = ("" if pred is None else "other_test" if r.status == "threshold"
-                        and by != modelled_test(adapter.name, d.name) else "model")
-            ratio = None
-            if r.status == "threshold" and compared == "model":
-                # Against a lower bound p, rejected > p always holds; accepted can be below p.
-                bound = (adapter.name, d.name) in LOWER_BOUNDS
-                ratio = (r.rejected if bound else math.sqrt(r.accepted * r.rejected)) / pred
-            row = dict(adapter=adapter.name, defect=d.name, **spec, status=r.status,
-                       accepted=r.accepted, rejected=r.rejected, predicted=pred, ratio=ratio,
-                       compared_with=compared, expected_test=" | ".join(d.expects),
-                       rejected_by=by, reason=r.reason, evals=r.evals)
-            log(f"{d.name} {case} n={n} cond={cond} seed={seed}: {r.status} "
-                f"{r.accepted} {r.rejected} {row['rejected_by']}")
-            rows.append(row)
-    return rows, repeats
+def _label(spec: dict) -> str:
+    return f"{spec['case']}/{spec['cond']}/{spec['seed']}"
+
+
+def map_rows(adapter, defects, cases, sizes, batches, conds, seeds, log=print) -> list[dict]:
+    """One row per defect for each distinct generated input of the grid. The generators clamp
+    or ignore cond for most families, some draw nothing from the seed, and a mixed batch of one
+    is a single family's matrix: the input itself is compared, not a rule.
+
+    Per size, every grid point's input is generated and digested (one in memory at a time),
+    and the grid points are grouped by digest. A group is measured once, labelled by its first
+    grid point (in the order cases x conds x seeds as given) that a model covers for any of
+    `defects`, else by its first; `same_input_as` lists the others. Only the label's input is
+    generated again, and must digest the same."""
+    rows = []
+    for n, batch in zip(sizes, batches):
+        groups: dict[str, list[dict]] = {}
+        for case, cond, seed in product(cases, conds, seeds):
+            spec = dict(batch=batch, n=n, cond=cond, seed=seed, case=case)
+            groups.setdefault(input_digest(adapter.generate(spec)), []).append(spec)
+        for digest, specs in groups.items():
+            spec = next((s for s in specs if any(covers(adapter.name, d.name, s["case"], s["cond"])
+                                                 for d in defects)), specs[0])
+            same = ";".join(_label(s) for s in specs if s is not spec)
+            if same:
+                log(f"n={n} {_label(spec)}: the same input as {same}")
+            inp = adapter.generate(spec)
+            if input_digest(inp) != digest:
+                raise RuntimeError(f"{spec}: the generator gave a different input the second time")
+            prepared = prepare(adapter, spec, inp)
+            case, cond, seed = spec["case"], spec["cond"], spec["seed"]
+            for d in defects:
+                r = measure(adapter, d, spec, PRECISION_DIAL, prepared)
+                pred = (predict(adapter.name, d.name, n) if covers(adapter.name, d.name, case, cond)
+                        else None)
+                by = r.reason.split(":")[0] if r.rejected else ""
+                compared = ("" if pred is None else "other_test" if r.status == "threshold"
+                            and by != modelled_test(adapter.name, d.name) else "model")
+                ratio = None
+                if r.status == "threshold" and compared == "model":
+                    # Against a lower bound p, rejected > p always holds; accepted can be below p.
+                    bound = (adapter.name, d.name) in LOWER_BOUNDS
+                    ratio = (r.rejected if bound else math.sqrt(r.accepted * r.rejected)) / pred
+                row = dict(adapter=adapter.name, defect=d.name, **spec, status=r.status,
+                           accepted=r.accepted, rejected=r.rejected, predicted=pred, ratio=ratio,
+                           compared_with=compared, expected_test=" | ".join(d.expects),
+                           rejected_by=by, reason=r.reason, evals=r.evals, same_input_as=same)
+                log(f"{d.name} {case} n={n} cond={cond} seed={seed}: {r.status} "
+                    f"{r.accepted} {r.rejected} {row['rejected_by']}")
+                rows.append(row)
+    return rows
 
 
 def write_map(rows, out_dir: Path, header: str) -> None:
@@ -78,7 +95,7 @@ def write_map(rows, out_dir: Path, header: str) -> None:
     for r in rows:
         groups[(r["defect"], r["n"])].append(r)
     adapter = rows[0]["adapter"] if rows else ""
-    lines = [header, "",
+    lines = [header, *_repeat_lines(rows), "",
              "predicted is given only for the inputs each defect's model covers (predict.py):",
              *[f"- {d}: {coverage(adapter, d)}" for d in dict.fromkeys(r["defect"] for r in rows)],
              "", "A covered row has a ratio only if the checker test its model describes is the one "
@@ -109,6 +126,22 @@ def write_map(rows, out_dir: Path, header: str) -> None:
         lines.append(f"| {defect} | {n} | {pred} | {_spread(meas)} | "
                      f"{_spread(ratios)}{covered} | {statuses} | {by} |")
     (out_dir / "map.md").write_text("\n".join(lines) + "\n")
+
+
+def _repeat_lines(rows) -> list[str]:
+    """Header lines: per case, its grid points measured under another case's row's label."""
+    same = {(r["n"], r["batch"], r["case"], r["cond"], r["seed"]): r["same_input_as"] for r in rows}
+    own = Counter(key[2] for key in same)
+    other = Counter(p.split("/")[0] for s in same.values() for p in s.split(";") if p)
+    cases = dict.fromkeys([*own, *other])
+    lines = [f"- {len(same) + other.total()} grid points, {len(same)} distinct inputs: a grid "
+             "point whose generated input is bit-identical to another's (sha256 of the "
+             "tensors) is measured once, under the label of the first of them a model covers, "
+             "else the first (map.csv same_input_as names the others)",
+             "- grid points measured under another label, per case: "
+             + ", ".join(f"{c} {other[c]} of {own[c] + other[c]}" for c in cases)]
+    lonely = [c for c in cases if not own[c]]
+    return lines + (["- no row of its own: " + ", ".join(lonely)] if lonely else [])
 
 
 def _other_first(rs) -> str:

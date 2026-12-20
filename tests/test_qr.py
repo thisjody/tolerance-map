@@ -91,8 +91,8 @@ def test_coverage_ignores_letter_case_as_the_generator_does():
 
 def test_map_md_counts_the_covered_rows_and_marks_the_lower_bound(tmp_path):
     p, q = predict("eigh", "order_swap", 32), predict("eigh", "value_noise", 32)
-    row = dict(adapter="eigh", n=32, cond=0, status="threshold", rejected_by="sort",
-               predicted=None, ratio=None)
+    row = dict(adapter="eigh", n=32, batch=1, cond=0, seed=1, status="threshold",
+               rejected_by="sort", predicted=None, ratio=None, same_input_as="")
     write_map([dict(row, defect="order_swap", case=c, accepted=p, rejected=4 * p, predicted=p,
                     ratio=2.0) for c in ("dense", "band")]
               + [dict(row, defect="value_noise", case="dense", accepted=q, rejected=q,
@@ -113,8 +113,9 @@ def test_map_md_summary_columns_on_unequal_rows(tmp_path):
     ratios 0.5, 3, 1 on the three covered rows, median 1; four thresholds and one always-pass;
     three rejected by the factor test and one by orthogonality."""
     p, F, O = predict("qr_v2", "r_noise", 32), qr_v2.FACTOR_MSG, qr_v2.ORTH_MSG
-    row = dict(adapter="qr_v2", defect="r_noise", case="dense", n=32, cond=0, status="threshold",
-               predicted=p, compared_with="model", rejected_by=F)
+    row = dict(adapter="qr_v2", defect="r_noise", case="dense", n=32, batch=1, cond=0, seed=1,
+               status="threshold", predicted=p, compared_with="model", rejected_by=F,
+               same_input_as="")
     write_map([dict(row, accepted=1.0, rejected=4.0, ratio=0.5),
                dict(row, accepted=4.0, rejected=9.0, ratio=3.0),
                dict(row, case="band", accepted=9.0, rejected=16.0, predicted=None, ratio=None,
@@ -136,7 +137,7 @@ def test_a_lower_bound_ratio_is_at_least_1_as_printed():
                                  reference=lambda inp: 0.0,
                                  check=lambda inp, out: (out < 1.0001 * p, f"{eigh.SORT_MSG}: x"))
     swap = Defect("order_swap", "continuous", (eigh.SORT_MSG,), lambda inp, out, t, seed: out + t)
-    [row], _ = map_rows(sort, [swap], ["dense"], [32], [1], [0], [1], log=lambda s: None)
+    [row] = map_rows(sort, [swap], ["dense"], [32], [1], [0], [1], log=lambda s: None)
     assert row["accepted"] < p < row["rejected"], row
     assert row["ratio"] == row["rejected"] / p and row["ratio"] >= 1, row
 
@@ -145,7 +146,7 @@ def test_a_lower_bound_ratio_is_at_least_1_as_printed():
 def test_map_md_has_no_replay_line_on_cuda(tmp_path, monkeypatch):
     monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
     monkeypatch.setattr(torch.cuda, "get_device_name", lambda i=0: "some GPU")
-    monkeypatch.setattr(tolerance_map.__main__, "map_rows", lambda *args: ([], 0))
+    monkeypatch.setattr(tolerance_map.__main__, "map_rows", lambda *args: [])
     main(["map", "--adapter", "qr_v2", "--cases", "dense", "--sizes", "8", "--seeds", "1",
           "--out", str(tmp_path)])
     md = (tmp_path / "qr_v2" / "map.md").read_text()

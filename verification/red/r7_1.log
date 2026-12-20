@@ -1,0 +1,124 @@
+# RED for item 1: the new tests against the code before the fix (PYTHONPATH=worktree of the commit before, src/tolerance_map/report.py from there)
+FFF.F                                                                    [100%]
+=================================== FAILURES ===================================
+__ test_a_repeated_input_is_labelled_by_the_grid_point_a_model_covers[cases0] __
+
+cases = ['mixed', 'dense']
+tmp_path = PosixPath('/tmp/pytest-of-discobox/pytest-10/test_a_repeated_input_is_label0')
+
+    @pytest.mark.parametrize("cases", [["mixed", "dense"], ["dense", "mixed"]])
+    def test_a_repeated_input_is_labelled_by_the_grid_point_a_model_covers(cases, tmp_path):
+        """mixed and dense are one input; value_noise's model covers dense at cond 0 only, so the row
+        is dense's, with its prediction and ratio, whichever case is listed first."""
+        [row] = eigh_map(tmp_path, cases, ["0"])
+>       assert (row["case"], row["cond"], row["seed"]) == ("dense", "0", "6"), row
+E       AssertionError: {'adapter': 'eigh', 'defect': 'value_noise', 'case': 'mixed', 'n': '16', ...}
+E       assert ('mixed', '0', '6') == ('dense', '0', '6')
+E         
+E         At index 0 diff: 'mixed' != 'dense'
+E         Use -v to get more diff
+
+tests/test_eigh.py:52: AssertionError
+----------------------------- Captured stdout call -----------------------------
+value_noise mixed n=16 cond=0 seed=6: threshold 0.00026623723942022893 0.0002780245690323954 A @ Q - Q @ diag(L) is too large
+dense n=16 cond=0 seed=6: dropped, the input of {'batch': 1, 'n': 16, 'cond': 0, 'seed': 6, 'case': 'mixed'}
+__ test_a_repeated_input_is_labelled_by_the_grid_point_a_model_covers[cases1] __
+
+cases = ['dense', 'mixed']
+tmp_path = PosixPath('/tmp/pytest-of-discobox/pytest-10/test_a_repeated_input_is_label1')
+
+    @pytest.mark.parametrize("cases", [["mixed", "dense"], ["dense", "mixed"]])
+    def test_a_repeated_input_is_labelled_by_the_grid_point_a_model_covers(cases, tmp_path):
+        """mixed and dense are one input; value_noise's model covers dense at cond 0 only, so the row
+        is dense's, with its prediction and ratio, whichever case is listed first."""
+        [row] = eigh_map(tmp_path, cases, ["0"])
+        assert (row["case"], row["cond"], row["seed"]) == ("dense", "0", "6"), row
+        assert row["predicted"] and row["ratio"], row
+>       assert row["same_input_as"] == "mixed/0/6", row
+               ^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'same_input_as'
+
+tests/test_eigh.py:54: KeyError
+----------------------------- Captured stdout call -----------------------------
+value_noise dense n=16 cond=0 seed=6: threshold 0.00026623723942022893 0.0002780245690323954 A @ Q - Q @ diag(L) is too large
+mixed n=16 cond=0 seed=6: dropped, the input of {'batch': 1, 'n': 16, 'cond': 0, 'seed': 6, 'case': 'dense'}
+_________ test_reversing_the_grid_changes_no_measurement_and_no_group __________
+
+tmp_path = PosixPath('/tmp/pytest-of-discobox/pytest-10/test_reversing_the_grid_change0')
+
+    def test_reversing_the_grid_changes_no_measurement_and_no_group(tmp_path):
+        """The grid in one order and in reverse: the same measured columns, and the same grid points
+        behind each row. Only the label of an input no model covers may change (the first grid
+        point of its group)."""
+        def groups(rows):
+            return {(r["defect"], frozenset([f"{r['case']}/{r['cond']}/{r['seed']}",
+                                             *r["same_input_as"].split(";")])): [r[c] for c in MEASURED]
+                    for r in rows}
+        forward = eigh_map(tmp_path / "f", ["mixed", "dense"], ["0", "2"])
+        backward = eigh_map(tmp_path / "b", ["dense", "mixed"], ["2", "0"])
+>       assert sorted([r[c] for c in MEASURED] for r in forward) == sorted(
+            [r[c] for c in MEASURED] for r in backward), (forward, backward)
+E       AssertionError: ([{'adapter': 'eigh', 'defect': 'value_noise', 'case': 'mixed', 'n': '16', ...}, {'adapter': 'eigh', 'defect': 'value_...ise', 'case': 'dense', 'n': '16', ...}, {'adapter': 'eigh', 'defect': 'value_noise', 'case': 'dense', 'n': '16', ...}])
+E       assert [['threshold'... large', ...]] == [['threshold'... large', ...]]
+E         
+E         At index 0 diff: ['threshold', '0.00026623723942022893', '0.0002780245690323954', '', '', 'A @ Q - Q @ diag(L) is too large', '17'] != ['threshold', '0.00026623723942022893', '0.0002780245690323954', '0.00019073486328125', '1.4264150305227423', 'A @ Q - Q @ diag(L) is too large', '17']
+E         Use -v to get more diff
+
+tests/test_eigh.py:67: AssertionError
+----------------------------- Captured stdout call -----------------------------
+value_noise mixed n=16 cond=0 seed=6: threshold 0.00026623723942022893 0.0002780245690323954 A @ Q - Q @ diag(L) is too large
+value_noise mixed n=16 cond=2 seed=6: threshold 0.00036055325828601064 0.0003765163147968606 A @ Q - Q @ diag(L) is too large
+dense n=16 cond=0 seed=6: dropped, the input of {'batch': 1, 'n': 16, 'cond': 0, 'seed': 6, 'case': 'mixed'}
+dense n=16 cond=2 seed=6: dropped, the input of {'batch': 1, 'n': 16, 'cond': 2, 'seed': 6, 'case': 'mixed'}
+value_noise dense n=16 cond=2 seed=6: threshold 0.00036055325828601064 0.0003765163147968606 A @ Q - Q @ diag(L) is too large
+value_noise dense n=16 cond=0 seed=6: threshold 0.00026623723942022893 0.0002780245690323954 A @ Q - Q @ diag(L) is too large
+mixed n=16 cond=2 seed=6: dropped, the input of {'batch': 1, 'n': 16, 'cond': 2, 'seed': 6, 'case': 'dense'}
+mixed n=16 cond=0 seed=6: dropped, the input of {'batch': 1, 'n': 16, 'cond': 0, 'seed': 6, 'case': 'dense'}
+___________ test_a_case_that_only_repeats_another_is_named_not_lost ____________
+
+tmp_path = PosixPath('/tmp/pytest-of-discobox/pytest-10/test_a_case_that_only_repeats_0')
+
+    def test_a_case_that_only_repeats_another_is_named_not_lost(tmp_path):
+        """rowscale at cond 0 and 4 is dense at cond 4: one row, labelled dense (first in the grid,
+        neither covered), naming both rowscale grid points; map.md says rowscale has no row."""
+        rows = eigh_map(tmp_path, ["dense", "rowscale"], ["0", "4"])
+        md = (tmp_path / "eigh" / "map.md").read_text()
+>       assert "- no row of its own: rowscale" in md, md
+E       AssertionError: # eigh acceptance map
+E         
+E         - torch 2.16.0+cpu, threads 6
+E         - torch.cuda.is_available() = False
+E         - device: cpu
+E         - input stream: CPU: different input stream from the audit's; expect different draws, not the recorded inputs
+E         - code commit: 6f241d0c06018b3ac4bc19fe69d78a041348879a
+E         - source hash: 82d332bf3705551eb9f411f1047dbd00e2e925e5638ebbbcc9cb7ce0e736d8ff
+E         - checker problems/linalg/eigh_py/reference.py sha256: 56c91b22d96a078dcb2d77c89b8f5a74e6873a2ccee5c22b6853c04b9e666c7c
+E         - reference-kernels commit (pinned): 5b8c7e99bf1fb04d20f23cd30e6da324330c33df
+E         - sizes [16], batch [1], cases 2, cond [0, 4], seeds [6]
+E         - 2 of 4 grid points dropped as repeats: the generated input was bit-identical to an earlier grid point's (sha256 of the tensors); each row is a distinct input
+E         
+E         predicted is given only for the inputs each defect's model covers (predict.py):
+E         - value_noise: dense at cond 0
+E         
+E         A covered row has a ratio only if the checker test its model describes is the one that rejected (map.csv compared_with = model). A covered row that another test rejected first has no ratio (compared_with = other_test); it is counted below as "another test rejected first", with that test.
+E         
+E         measured = sqrt(accepted * rejected), the geometric middle of the final bracket; ratio = measured / predicted, except against a lower bound, where ratio = rejected / predicted, at least 1 by construction. Counts are over the distinct inputs of the grid cases x cond x seed.
+E         
+E         | defect | n | predicted | measured median [min, max] | ratio median [min, max] | statuses | rejected by |
+E         |---|---|---|---|---|---|---|
+E         | value_noise | 16 | 0.000191 | 0.00032 [0.000272, 0.000368] | 1.43 [1.43, 1.43] (1 covered row, 1 with a threshold) | threshold 2 | A @ Q - Q @ diag(L) is too large 2 |
+E         
+E       assert '- no row of its own: rowscale' in '# eigh acceptance map\n\n- torch 2.16.0+cpu, threads 6\n- torch.cuda.is_available() = False\n- device: cpu\n- input s...000368] | 1.43 [1.43, 1.43] (1 covered row, 1 with a threshold) | threshold 2 | A @ Q - Q @ diag(L) is too large 2 |\n'
+
+tests/test_eigh.py:85: AssertionError
+----------------------------- Captured stdout call -----------------------------
+value_noise dense n=16 cond=0 seed=6: threshold 0.00026623723942022893 0.0002780245690323954 A @ Q - Q @ diag(L) is too large
+value_noise dense n=16 cond=4 seed=6: threshold 0.00036055325828601064 0.0003765163147968606 A @ Q - Q @ diag(L) is too large
+rowscale n=16 cond=0 seed=6: dropped, the input of {'batch': 1, 'n': 16, 'cond': 4, 'seed': 6, 'case': 'dense'}
+rowscale n=16 cond=4 seed=6: dropped, the input of {'batch': 1, 'n': 16, 'cond': 4, 'seed': 6, 'case': 'dense'}
+=========================== short test summary info ============================
+FAILED tests/test_eigh.py::test_a_repeated_input_is_labelled_by_the_grid_point_a_model_covers[cases0]
+FAILED tests/test_eigh.py::test_a_repeated_input_is_labelled_by_the_grid_point_a_model_covers[cases1]
+FAILED tests/test_eigh.py::test_reversing_the_grid_changes_no_measurement_and_no_group
+FAILED tests/test_eigh.py::test_a_case_that_only_repeats_another_is_named_not_lost
+4 failed, 1 passed, 9 deselected in 2.27s

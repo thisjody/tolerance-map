@@ -34,7 +34,10 @@ def test_the_map_drops_repeated_inputs_when_the_grid_is_built(tmp_path):
         ("diagonal", "2", "101"), ("tridiagonal", "0", "101"), ("tridiagonal", "0", "202")]
     kept, disagree = inputs.distinct(rows)
     assert len(kept) == len(rows) and not disagree
-    assert "- 12 of 18 grid points dropped as repeats" in (tmp_path / "cholesky" / "map.md").read_text()
+    md = (tmp_path / "cholesky" / "map.md").read_text()
+    assert "- 18 grid points, 6 distinct inputs" in md, md
+    assert ("- grid points measured under another label, per case: dense 4 of 6, diagonal 4 of 6, "
+            "tridiagonal 4 of 6\n") in md, md
 
 
 def test_a_covered_row_rejected_by_another_test_gets_no_ratio(tmp_path):

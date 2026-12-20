@@ -1,6 +1,9 @@
 """Row b for eigh: the adapter, its six defects, and their predicted thresholds."""
+import csv
+
 import pytest
 
+from tolerance_map.__main__ import main
 from tolerance_map.adapters import eigh
 from tolerance_map.adapters.base import load_pinned
 from tolerance_map.defects import EIGH_DEFECTS, PRECISION_DIAL
@@ -24,10 +27,65 @@ def test_value_noise_on_repeated_eigenvalues_is_rejected_by_the_sort_test():
 def test_value_noise_has_a_ratio_only_where_the_eigen_test_rejects(n, by, compared):
     """The value_noise model describes the eigen-equation test; from n = 352 the ordering test
     rejects first, and those rows get no ratio."""
-    [row], _ = map_rows(eigh, [EIGH_DEFECTS["value_noise"]], ["dense"], [n], [1], [0], [101],
+    [row] = map_rows(eigh, [EIGH_DEFECTS["value_noise"]], ["dense"], [n], [1], [0], [101],
                      log=lambda s: None)
     assert (row["rejected_by"], row["compared_with"]) == (by, compared), row
     assert (row["ratio"] is not None) == (compared == "model"), row
+
+
+MEASURED = ("status", "accepted", "rejected", "predicted", "ratio", "rejected_by", "evals")
+
+
+def eigh_map(out, cases, conds, defects=("value_noise",)) -> list[dict]:
+    """map.csv of an eigh map at n = 16, batch 1, seed 6: there the mixed batch is one dense
+    matrix, and rowscale at any cond is dense at cond max(cond, 4)."""
+    main(["map", "--adapter", "eigh", "--cases", *cases, "--sizes", "16", "--batch", "1",
+          "--conds", *conds, "--seeds", "6", "--defects", *defects, "--out", str(out)])
+    return list(csv.DictReader(open(out / "eigh" / "map.csv")))
+
+
+@pytest.mark.parametrize("cases", [["mixed", "dense"], ["dense", "mixed"]])
+def test_a_repeated_input_is_labelled_by_the_grid_point_a_model_covers(cases, tmp_path):
+    """mixed and dense are one input; value_noise's model covers dense at cond 0 only, so the row
+    is dense's, with its prediction and ratio, whichever case is listed first."""
+    [row] = eigh_map(tmp_path, cases, ["0"])
+    assert (row["case"], row["cond"], row["seed"]) == ("dense", "0", "6"), row
+    assert row["predicted"] and row["ratio"], row
+    assert row["same_input_as"] == "mixed/0/6", row
+
+
+def test_reversing_the_grid_changes_no_measurement_and_no_group(tmp_path):
+    """The grid in one order and in reverse: the same measured columns, and the same grid points
+    behind each row. Only the label of an input no model covers may change (the first grid
+    point of its group)."""
+    def groups(rows):
+        return {(r["defect"], frozenset([f"{r['case']}/{r['cond']}/{r['seed']}",
+                                         *r["same_input_as"].split(";")])): [r[c] for c in MEASURED]
+                for r in rows}
+    forward = eigh_map(tmp_path / "f", ["mixed", "dense"], ["0", "2"])
+    backward = eigh_map(tmp_path / "b", ["dense", "mixed"], ["2", "0"])
+    assert sorted([r[c] for c in MEASURED] for r in forward) == sorted(
+        [r[c] for c in MEASURED] for r in backward), (forward, backward)
+    assert groups(forward) == groups(backward) and len(forward) == 2, (forward, backward)
+
+
+def test_a_model_covering_every_case_makes_the_first_grid_point_the_label(tmp_path):
+    """The documented rule: covered for ANY defect run. order_swap's model covers every case,
+    so mixed, listed first, keeps the row and value_noise loses its prediction there."""
+    rows = eigh_map(tmp_path, ["mixed", "dense"], ["0"], ["value_noise", "order_swap"])
+    assert [(r["defect"], r["case"], bool(r["predicted"])) for r in rows] == [
+        ("value_noise", "mixed", False), ("order_swap", "mixed", True)], rows
+
+
+def test_a_case_that_only_repeats_another_is_named_not_lost(tmp_path):
+    """rowscale at cond 0 and 4 is dense at cond 4: one row, labelled dense (first in the grid,
+    neither covered), naming both rowscale grid points; map.md says rowscale has no row."""
+    rows = eigh_map(tmp_path, ["dense", "rowscale"], ["0", "4"])
+    md = (tmp_path / "eigh" / "map.md").read_text()
+    assert "- no row of its own: rowscale" in md, md
+    assert "- grid points measured under another label, per case: dense 0 of 2, rowscale 2 of 2" in md, md
+    assert {(r["case"], r["cond"]): r["same_input_as"] for r in rows} == {
+        ("dense", "0"): "", ("dense", "4"): "rowscale/0/6;rowscale/4/6"}, rows
 
 
 @pytest.mark.parametrize("name", EIGH_DEFECTS)
