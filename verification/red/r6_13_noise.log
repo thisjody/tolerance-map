@@ -1,0 +1,13 @@
+$ pytest -q --tb=short tests/test_defects.py -k "correlated or seeded_stream"   # before the fix
+    assert not torch.equal(_sign_noise((64,), s), same_stream), s
+E   AssertionError: 0
+E   assert not True
+E    +  where True = <built-in method equal of type object at 0x7f5e8c868ba0>(tensor([-1.,  1.,  1., -1.,  1.,  1.,  1.,  1.,  1.,  1.,  1., -1., -1.,  1.,\n        -1., -1., -1., -1., -1.,  1., -1... 1.,  1., -1.,  1., -1.,  1.,  1.,  1.,  1., -1.,\n         1., -1., -1.,  1.,  1., -1.,  1., -1.], dtype=torch.float64), tensor([-1.,  1.,  1., -1.,  1.,  1.,  1.,  1.,  1.,  1.,  1., -1., -1.,  1.,\n        -1., -1., -1., -1., -1.,  1., -1... 1.,  1., -1.,  1., -1.,  1.,  1.,  1.,  1., -1.,\n         1., -1., -1.,  1.,  1., -1.,  1., -1.], dtype=torch.float64))
+E    +    where <built-in method equal of type object at 0x7f5e8c868ba0> = torch.equal
+E    +    and   tensor([-1.,  1.,  1., -1.,  1.,  1.,  1.,  1.,  1.,  1.,  1., -1., -1.,  1.,\n        -1., -1., -1., -1., -1.,  1., -1... 1.,  1., -1.,  1., -1.,  1.,  1.,  1.,  1., -1.,\n         1., -1., -1.,  1.,  1., -1.,  1., -1.], dtype=torch.float64) = _sign_noise((64,), 0)
+============================= slowest 2 durations ==============================
+1.34s call     tests/test_defects.py::test_noise_is_not_correlated_with_the_input_draws
+0.01s call     tests/test_defects.py::test_noise_does_not_reuse_the_generators_seeded_stream
+=========================== short test summary info ============================
+FAILED tests/test_defects.py::test_noise_does_not_reuse_the_generators_seeded_stream
+1 failed, 1 passed, 50 deselected in 3.21s

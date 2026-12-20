@@ -48,7 +48,11 @@ that is only declared (a container has no `.git`) can be checked against it.
 ## Adapters and their defects
 
 Every defect is seeded, returns the output bit-identical at `t = 0`, and names the checker test it is
-expected to trip. A defect that cannot change an output (for example noise on reflectors that are all
+expected to trip. The noise of the noise defects is a random sign from `torch.Generator` seeded with
+`noise_seed(seed)`: the first 8 bytes, big-endian, of sha256 of the text `tolerance-map noise <seed>`,
+shifted right one bit. The organizers' generators seed their own `torch.Generator` with `seed` itself,
+so the noise does not come from the stream that drew the input. (Before this, it did; no correlation
+between the two was measurable, see `tests/test_defects.py`.) A defect that cannot change an output (for example noise on reflectors that are all
 zero) is reported `no-effect`, never `always-pass`.
 
 **QR** (`qr_v2`; output `(H, tau)`, Householder form; tolerances 20 n eps32 on the factor residual and

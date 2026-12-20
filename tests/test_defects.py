@@ -8,7 +8,7 @@ from torch.utils._pytree import tree_leaves
 
 from tolerance_map.adapters import cholesky, eigh, qr_v2
 from tolerance_map.defects import (CHOLESKY_DEFECTS, DEFECTS, EIGH_DEFECTS, PRECISION_DIAL,
-                                 QR_DEFECTS, Defect, bits, round_bits)
+                                 QR_DEFECTS, Defect, _sign_noise, bits, round_bits)
 from tolerance_map.search import FLOOR, identical
 
 
@@ -72,6 +72,33 @@ def test_noise_follows_the_seed(name):
     out = torch.randn(2, 8, 8, generator=torch.Generator().manual_seed(0)).tril()
     assert identical(apply(None, out, 0.1, 101), apply(None, out, 0.1, 101))
     assert not identical(apply(None, out, 0.1, 101), apply(None, out, 0.1, 202))
+
+
+def generator_draws(seed: int, n: int) -> torch.Tensor:
+    """The organizers' generators seed torch.Generator(seed) and draw randn first (CPU stream)."""
+    return torch.randn(n, generator=torch.Generator().manual_seed(seed)).double()
+
+
+def test_noise_is_not_correlated_with_the_input_draws():
+    """Over 100 seeds, the mean correlation of the sign noise with the generator's first draws
+    (their sign, value and size), at lags 0..16 (randn pairs draws 8 apart), is within 5 standard
+    errors of 0. It held before the noise had its own stream too (REPORT, item 13)."""
+    n, seeds = 4096, range(1, 101)
+    se = (1 / n) ** 0.5 / len(seeds) ** 0.5
+    for lag in range(17):
+        for f in (torch.sign, lambda a: a, torch.abs):
+            mean = sum(torch.corrcoef(torch.stack([
+                _sign_noise((n,), s)[:n - lag], f(generator_draws(s, n))[lag:]]))[0, 1].item()
+                for s in seeds) / len(seeds)
+            assert abs(mean) < 5 * se, (lag, mean / se)
+
+
+def test_noise_does_not_reuse_the_generators_seeded_stream():
+    """Seed s must not give the noise the stream torch.Generator().manual_seed(s) gives the input."""
+    for s in (0, 101, 202):
+        same_stream = torch.randint(0, 2, (64,), generator=torch.Generator().manual_seed(s),
+                                    dtype=torch.float64).mul_(2).sub_(1)
+        assert not torch.equal(_sign_noise((64,), s), same_stream), s
 
 
 def slow_round(x: float, k: int) -> float:

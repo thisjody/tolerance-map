@@ -2,8 +2,10 @@
 
 Every dial is a relative size. The two precision defects are discrete: `t = 2**-k` is the
 unit roundoff of a float with k significand bits (k = 8 is bfloat16, k = 11 is float16's
-significand). Noise is a seeded random sign, so `|t * x * z| = t * |x|` entrywise.
+significand). Noise is a seeded random sign, so `|t * x * z| = t * |x|` entrywise. Its stream
+is seeded with `noise_seed(seed)`, not with the seed the input generator used.
 """
+import hashlib
 import math
 from dataclasses import dataclass
 from typing import Callable
@@ -52,8 +54,15 @@ def bits(t: float) -> int:
     return round(-math.log2(t))
 
 
+def noise_seed(seed: int) -> int:
+    """The first 8 bytes (big-endian, top bit cleared) of sha256("tolerance-map noise <seed>"):
+    a stream of its own, not torch.Generator(seed)'s, which the organizers' generators draw from."""
+    digest = hashlib.sha256(f"tolerance-map noise {seed}".encode()).digest()
+    return int.from_bytes(digest[:8], "big") >> 1
+
+
 def _sign_noise(shape, seed: int) -> torch.Tensor:
-    gen = torch.Generator().manual_seed(seed)
+    gen = torch.Generator().manual_seed(noise_seed(seed))
     return torch.randint(0, 2, shape, generator=gen, dtype=torch.float64).mul_(2).sub_(1)
 
 

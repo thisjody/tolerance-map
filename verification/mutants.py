@@ -25,7 +25,7 @@ MUTANTS = {
         "torch.equal(a, b)"),
     8: (D, "drop = 24 - k", "drop = 23 - k"),
     9: (D, "+ ((1 << (drop - 1)) - 1) + lsb)", "+ ((1 << (drop - 1)) - 1))"),
-    10: (D, "manual_seed(seed)", "manual_seed(0)"),
+    10: (D, "manual_seed(noise_seed(seed))", "manual_seed(0)"),
     11: (D, "(1 + t * z * mask)", "(1 + 2 * t * z * mask)"),
     12: (D, "return torch.where(h == 0, h, (h.double() * (1 + t * z * mask)).float())",
          "return (h.double() * (1 + t * z * mask)).float()"),
