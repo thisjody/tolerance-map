@@ -1,0 +1,57 @@
+$ pytest -q tests/test_qr.py -k per_n_what_it_measured   # before the fix
+F                                                                        [100%]
+=================================== FAILURES ===================================
+__________________ test_replay_states_per_n_what_it_measured ___________________
+
+tmp_path = PosixPath('/tmp/pytest-of-discobox/pytest-16/test_replay_states_per_n_what_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ff6d757dcd0>
+
+    def test_replay_states_per_n_what_it_measured(tmp_path, monkeypatch):
+        """Counts of matching rows, the diagonal case apart; a recorded 0 that we also get matches.
+        The exact routine on a diagonal or upper input has factor_scaled 0."""
+        monkeypatch.setitem(CONTROLS, "exact", qr_v2.reference)
+        a = qr_v2.generate(dict(batch=2, n=8, cond=2, seed=101, case="dense"))
+        same = factor_scaled(a, *qr_v2.reference(a))
+        write_sweep(tmp_path / "sweep.csv", [
+            ["exact", "dense", 8, 2, 2, 101, "True", repr(same)],
+            ["exact", "diagonal", 8, 2, 0, 101, "True", 0.0],
+            ["exact", "upper", 8, 2, 0, 101, "True", 1e-3],
+            ["exact", "dense", 16, 2, 2, 101, "True", 1e-3],
+            ["exact", "diagonal", 16, 2, 0, 101, "True", 1e-3]])
+        replay(tmp_path / "sweep.csv", "exact", tmp_path / "out", log=lambda s: None)
+        md = (tmp_path / "out" / "replay.md").read_text()
+        assert ("- n = 8: 2 of 3 rows match the record's factor_scaled "
+                "(diagonal case: 1 of 1; other cases: 1 of 2)") in md, md
+        assert ("- n = 16: 0 of 2 rows match the record's factor_scaled "
+                "(diagonal case: 0 of 1; other cases: 0 of 1)") in md, md
+>       assert ("- An `upper`-case row that differs indicates a different input, assuming the GPU "
+                "routine leaves a triangular input unreflected (tau exactly zero), as LAPACK's does; "
+                "Q is then diag(+-1) and the residual depends on the input alone. The assumption is "
+                "checked only where rows match the record exactly. 1 such row.") in md, md
+E       AssertionError: # replay of `exact` from the audit's qr/sweep.csv
+E         
+E         - torch 2.16.0+cpu
+E         - torch.cuda.is_available() = False
+E         - device: cpu
+E         - input stream: CPU: different input stream from the audit's; expect different draws, not the recorded inputs
+E         - code commit: 20cf29f2e1c53632dbc4f07449a1d11f7d8fe303
+E         - checker problems/linalg/qr_v2/reference.py sha256: 56db6700958f3f0108790a65f6e26a0e37f8494c0b96ecd016f711a31adb57d5
+E         - reference-kernels commit (pinned): 5b8c7e99bf1fb04d20f23cd30e6da324330c33df
+E         - sweep.csv sha256: c8f1567243aad04917e1c1b4ceb226046de48b953bca79b4eaa78bce37969943
+E         - rows: 5, replayed: 5, skipped: 0
+E         - a row matches the record when its factor_scaled equals the recorded one to 1e-09 relative
+E         - n = 8: 2 of 3 rows match the record's factor_scaled (diagonal case: 1 of 1; other cases: 1 of 2)
+E         - n = 16: 0 of 2 rows match the record's factor_scaled (diagonal case: 0 of 1; other cases: 0 of 1)
+E         - An `upper`-case row that differs proves a different input (Q is diag(+-1) for a triangular matrix, so its residual depends on the input alone): 1 such row.
+E         
+E         | n | rows | pass recorded | pass ours | verdicts agree | factor_scaled rel. diff median | max |
+E         |---|---|---|---|---|---|---|
+E         | 8 | 3 | 3 | 3 | 3 | 0 | 1 |
+E         | 16 | 2 | 2 | 2 | 2 | 23.3 | 45.6 |
+E         
+E       assert '- An `upper`-case row that differs indicates a different input, assuming the GPU routine leaves a triangular input un...e residual depends on the input alone. The assumption is checked only where rows match the record exactly. 1 such row.' in "# replay of `exact` from the audit's qr/sweep.csv\n\n- torch 2.16.0+cpu\n- torch.cuda.is_available() = False\n- devic...f median | max |\n|---|---|---|---|---|---|---|\n| 8 | 3 | 3 | 3 | 3 | 0 | 1 |\n| 16 | 2 | 2 | 2 | 2 | 23.3 | 45.6 |\n"
+
+tests/test_qr.py:184: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_qr.py::test_replay_states_per_n_what_it_measured - Assertio...
+1 failed, 28 deselected in 1.91s

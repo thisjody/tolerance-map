@@ -5,8 +5,9 @@ inputs exist only there, and a GPU other than the audit's can draw different mat
 replay.md counts, per n, the rows whose factor_scaled equals the recorded one to MATCH_RTOL
 relative, the diagonal case apart (its residual does not depend on the draws). A match shows
 the same input; a mismatch can be a different input or the same input through a different
-build of the vendor routine, except in the upper case, where Q = diag(+-1) and the residual
-depends on the input alone.
+build of the vendor routine, except in the upper case if the routine, like LAPACK's, leaves a
+triangular input unreflected (tau = 0): then Q = diag(+-1) and the residual depends on the
+input alone. That assumption is checked only on rows that match the record exactly.
 """
 import csv
 import hashlib
@@ -104,8 +105,10 @@ def replay(sweep: Path, target: str, out_dir: Path, sizes=None, log=print) -> No
                f"(diagonal case: {_matched([r for r in rs if r['case'] == 'diagonal'])}; "
                f"other cases: {_matched([r for r in rs if r['case'] != 'diagonal'])})"
                for n, rs in sorted(by_n.items())],
-             "- An `upper`-case row that differs proves a different input (Q is diag(+-1) for a "
-             "triangular matrix, so its residual depends on the input alone): "
+             "- An `upper`-case row that differs indicates a different input, assuming the GPU "
+             "routine leaves a triangular input unreflected (tau exactly zero), as LAPACK's "
+             "does; Q is then diag(+-1) and the residual depends on the input alone. The "
+             "assumption is checked only where rows match the record exactly. "
              f"{upper} such row{'' if upper == 1 else 's'}.", "",
              "| n | rows | pass recorded | pass ours | verdicts agree | "
              "factor_scaled rel. diff median | max |", "|---|---|---|---|---|---|---|"]

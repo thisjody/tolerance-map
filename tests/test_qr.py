@@ -181,8 +181,11 @@ def test_replay_states_per_n_what_it_measured(tmp_path, monkeypatch):
             "(diagonal case: 1 of 1; other cases: 1 of 2)") in md, md
     assert ("- n = 16: 0 of 2 rows match the record's factor_scaled "
             "(diagonal case: 0 of 1; other cases: 0 of 1)") in md, md
-    assert ("- An `upper`-case row that differs proves a different input (Q is diag(+-1) for a "
-            "triangular matrix, so its residual depends on the input alone): 1 such row.") in md
+    assert ("- An `upper`-case row that differs indicates a different input, assuming the GPU "
+            "routine leaves a triangular input unreflected (tau exactly zero), as LAPACK's does; "
+            "Q is then diag(+-1) and the residual depends on the input alone. The assumption is "
+            "checked only where rows match the record exactly. 1 such row.") in md, md
+    assert "proves" not in md, md
     assert ": same inputs" not in md and ": different draws" not in md, md
 
 
