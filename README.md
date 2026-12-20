@@ -34,21 +34,20 @@ maps were run on a CPU: the organizers' generator then draws the same matrix fam
 but not its exact matrices, in batches of 4 (smaller at the largest sizes: 2 at n = 1024 for QR and
 Cholesky and at n = 512 for eigh, 1 at n = 1024 for eigh), with one or two seeds per setting.
 
-The maps hold 4,476 rows, of which 3,286 are distinct: the organizers' generator ignores or clamps the
-conditioning setting for most matrix families, ignores the seed for two, and builds two families the
-same way, so the grid the maps were run over repeats some inputs, with identical results. Every number on this page counts each distinct input once
-(`verification/inputs.py`). The `map.md` files in `results/` summarize all rows, repeats included; they
-were made before the map learned to drop a grid point whose generated input repeats an earlier one, as it
-now does, saying how many it dropped.
+The grid the maps run over names more inputs than it has: the organizers' generator ignores or clamps
+the conditioning setting for most matrix families, ignores the seed for two, and builds two families the
+same way. The map generates every grid point's input, measures each distinct input once, and records the
+other grid points that produced it (`map.csv`, column `same_input_as`). Over the five maps, 886 grid points give 650 distinct inputs and 3,286 rows,
+one row for each defect on each distinct input. Every number on this page is over those rows.
 
 **The room grows with the matrix size, as the tolerances say it should.** Every tolerance is a constant
 times n times float32's machine epsilon, so the Cholesky checker, which still accepts noise on the factor
-at about one part in 20,000 for a 32 x 32 matrix, accepts it at about one part in 560 for 1024 x 1024.
+at about one part in 19,000 for a 32 x 32 matrix, accepts it at about one part in 530 for 1024 x 1024.
 The largest defect accepted, median over the distinct inputs of every matrix family tested:
 
 | problem | defect | n = 32 | n = 1024 |
 |---|---|---|---|
-| Cholesky | relative noise on the factor L | 4.91e-05 | 1.79e-03 |
+| Cholesky | relative noise on the factor L | 5.13e-05 | 1.87e-03 |
 | eigh | a fraction of one eigenvector mixed into its neighbour | 3.77e-04 | 1.20e-02 |
 | QR | the output `(H, tau)` rounded to k significant bits | 16 bits | 13 bits |
 | QR | a correct routine run on an input rounded to k bits | 13 bits | 8 bits |
@@ -67,39 +66,46 @@ and 7 bits.
 0.45 and 1.52 times it, wherever the test the estimate describes is the one that rejects.** For the
 fifteenth, `order_swap`, the derivation gives a lower bound only. `predict.py` derives a threshold for each defect from the
 checker's own tolerances, states its assumptions, and names the inputs the model covers. Nothing is
-fitted. Measured divided by predicted on the covered inputs, as median [min, max] (rows):
+fitted. Measured divided by predicted, as median [min, max] (rows), over the covered rows that the test the
+model describes rejected. Measured is the geometric middle of the last accepted and first rejected
+values; for `order_swap`, whose prediction is a lower bound, the ratio is the first rejected value over
+the bound:
 
 | problem | defect | n = 32 | n = 1024 |
 |---|---|---|---|
 | QR | precision | 0.758 [0.758, 0.758] (6) | 1.07 [1.07, 1.07] (6) |
 | QR | r_noise | 1.11 [1.11, 1.11] (2) | 1.02 [1.02, 1.02] (2) |
 | QR | tau_scale | 0.752 [0.739, 0.764] (6) | 0.908 [0.908, 0.908] (6) |
-| QR | reflector_noise | 1.19 [0.941, 1.44] (6) | 1.2 [1.17, 1.24] (6) |
+| QR | reflector_noise | 0.901 [0.901, 1.22] (5) | 1.33 [1.29, 1.36] (6) |
 | QR | input_precision | 0.961 [0.961, 0.961] (6) | 0.961 [0.961, 0.961] (6) |
 | Cholesky | precision | 0.568 [0.568, 0.568] (6) | 0.654 [0.654, 0.654] (6) |
-| Cholesky | l_noise | 0.757 [0.737, 0.812] (6) | 0.999 [0.977, 1.05] (6) |
+| Cholesky | l_noise | 0.889 [0.812, 0.966] (6) | 1.04 [1.02, 1.08] (6) |
 | Cholesky | upper_leak | 1.18 [1.13, 1.28] (6) | 1.07 [1.07, 1.13] (6) |
-| Cholesky | input_precision | 0.816 [0.816, 0.816] (5) | 0.153 [0.0255, 0.816] (6) |
+| Cholesky | input_precision | 0.816 [0.816, 0.816] (5) | 0.816 [0.816, 0.816] (2) |
 | eigh | precision | 0.613 [0.613, 0.613] (2) | 0.867 [0.867, 0.867] (1) |
-| eigh | value_noise | 1.19 [1.15, 1.24] (2) | 0.62 [0.62, 0.62] (1) |
-| eigh | vector_noise | 0.796 [0.796, 0.796] (2) | 0.947 [0.947, 0.947] (1) |
+| eigh | value_noise | 1.19 [1.15, 1.24] (2) | another test rejects first (1) |
+| eigh | vector_noise | 0.739 [0.707, 0.771] (2) | 0.916 [0.916, 0.916] (1) |
 | eigh | vector_tilt | 0.998 [0.998, 0.998] (45) | 0.998 [0.998, 0.998] (16) |
-| eigh | order_swap | 1.83 [1.02, 44.2] (41) | 1.2 [0.998, 162] (7) |
+| eigh | order_swap | 1.85 [1.03, 44.7] (41) | 1.23 [1.01, 164] (7) |
 | eigh | input_precision | 0.769 [0.769, 0.769] (2) | 0.769 [0.769, 0.769] (1) |
 
-On the 487 covered rows where the test the model describes is the one that rejects, the ratio runs
-from 0.451 to 1.52, and the medians by defect and size from 0.451 to 1.34. On 20 rows a different test
-rejects first, and on the 171 `order_swap` rows the prediction is a lower bound (ratios 0.998 to 471).
+On the 485 covered rows where the test the model describes is the one that rejects, the ratio runs
+from 0.451 to 1.52, and the medians by defect and size from 0.451 to 1.33. On 22 covered rows a different
+test rejects first, and those carry no ratio. On the 171 `order_swap` rows the prediction is a lower bound
+(ratios 1.01 to 477).
 These counts are over every size measured, not only the two in the table.
 
-The 20 rows are two cases, and in both the ratio in the table is not a test of the model:
+The 22 rows are three cases. In each the model says nothing about the threshold, so the map gives the
+measurement and names the test that rejected (`map.csv`, `compared_with = other_test`):
 
 - **Cholesky `input_precision`, 15 rows from n = 176 up, at the ill-conditioned settings.** Rounding a
   poorly conditioned input can make it indefinite, so that no Cholesky factor exists, in most of these
-  rows well before the residual reaches the tolerance. The checker then rejects on its positive-diagonal test. These rows
-  pull the n = 1024 median down to 0.153 (`MATH.md` section 8).
-- **eigh `value_noise`, 5 rows from n = 352 up.** The ordering test rejects before the eigen-equation
-  test the model describes (`MATH.md` 5.3).
+  rows well before the residual reaches the tolerance. The checker then rejects on its positive-diagonal
+  test (`MATH.md` section 8). At n = 1024 that is 4 of the 6 covered rows.
+- **eigh `value_noise`, 6 rows from n = 176 up.** The ordering test rejects before the eigen-equation
+  test the model describes (`MATH.md` 5.3): one of the two rows at n = 176 and every row above it.
+- **QR `reflector_noise`, 1 row at n = 32.** The factor test rejects just before the orthogonality test
+  the model describes; the two thresholds are close for this defect at that size.
 
 The rows counted are those that produced a threshold. Which inputs each
 model covers is listed in each map's header: dense inputs only, and for some defects one conditioning
@@ -182,13 +188,14 @@ uv run pytest -q
 uv run python -m tolerance_map map --adapter cholesky --cases dense --sizes 32 176 --conds 1 --seeds 101 --out /tmp/out
 ```
 
-The suite takes under a minute on 8 cores (367 passed, 2 skipped: the two GPU cases). The map takes a
+The suite takes under a minute on 8 cores (445 passed, 2 skipped: the two GPU cases). The map takes a
 few seconds and is written to `/tmp/out/cholesky/map.md` and `map.csv`. A map of another adapter can go
 into the same `--out`; a second map of the same adapter there is refused unless you pass `--force`. PyTorch prints a warning that
 NumPy is not installed; it is not used. Some tests make a git commit in a temporary directory, with
 signing turned off, a throwaway identity, and git's global and system configuration replaced by an empty
-file, so no hook or template from your git configuration runs while they are made (the tool's own
-`git rev-parse` and `git status` in them read your configuration as git always does). Without
+file (git 2.32 or later; on an older git, or with `GIT_TEMPLATE_DIR` or `GIT_CONFIG_COUNT` exported, your
+own hooks and templates can still run while they are made). The tool's own `git rev-parse` and
+`git status` read your configuration as git always does. Without
 `TOLERANCE_MAP_REFKERNELS` the tests that need the checkout are skipped; set to a wrong path, they fail
 and name it. `verification/walkthrough.log` is these steps run from a fresh clone
 on Linux. macOS and Windows have not been tried.

@@ -9,7 +9,9 @@ Run from the repo root of a fresh clone: `python verification/docs_check.py`. No
 Exits non-zero and lists each mismatch.
 """
 import csv
+import hashlib
 import math
+import re
 import statistics
 import subprocess
 import sys
@@ -19,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 README = (ROOT / "README.md").read_text()
 MATH = (ROOT / "MATH.md").read_text()
-CODE_COMMIT = "5cdb0396139947a3a819a7cf63bceaa50cce5e7e"
+CODE_COMMIT = "28bd3cecb9f6800393d214af14a9abb06b18e9a4"
 bad: list[str] = []
 _reported: set[str] = set()
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -74,7 +76,12 @@ def median_accepted(rel, defect, n):
 
 
 def ratio_cell(rel, defect, n):
-    v = [float(r["ratio"]) for r in rows(rel) if r["defect"] == defect and r["n"] == str(n) and r["ratio"]]
+    """median [min, max] (rows) over the rows with a ratio; where every covered row was rejected by
+    another test first, the cell says so with their count."""
+    rs = [r for r in rows(rel) if r["defect"] == defect and r["n"] == str(n)]
+    v = [float(r["ratio"]) for r in rs if r["ratio"]]
+    if not v:
+        return f"another test rejects first ({sum(r['compared_with'] == 'other_test' for r in rs)})", None
     return f"{statistics.median(v):.3g} [{min(v):.3g}, {max(v):.3g}] ({len(v)})", statistics.median(v)
 
 
@@ -111,35 +118,44 @@ for prob, small, big in (("QR", "qr_v2/map.csv", "qr_v2/map.csv"),
         if not any(f"| {prob} | `{defect}` |" in line and line.rstrip().endswith(
                 f"| {pred[0]:.2e} | {pred[1]:.2e} |") for line in MATH.splitlines()):
             bad.append(f"MATH.md lacks the predicted thresholds {prob} {defect}: {pred[0]:.2e} | {pred[1]:.2e}")
-# The headline: covered rows over every size, split by what rejected.
-model_rows, other_rows, bound_rows, model_medians = [], [], [], []
+# The headline: covered rows over every size, split by map.csv's compared_with.
+MAPS = ("qr_v2/map.csv", "qr_v2_2048/map.csv", "cholesky/map.csv", "eigh/map.csv", "eigh_1024/map.csv")
+model_rows, bound_rows, model_medians, other_rows = [], [], [], []
+for rel in MAPS:
+    for r in rows(rel):
+        if (r["compared_with"] == "model") != bool(r["ratio"]):
+            bad.append(f"{rel}: a ratio without compared_with = model, or the reverse: {r['defect']} {r['case']} {r['n']}")
+        if r["compared_with"] == "other_test" and r["rejected_by"] == r["expected_test"].split(" | ")[0]:
+            bad.append(f"{rel}: other_test row rejected by the modelled test: {r['defect']} {r['case']} {r['n']}")
+other_rows = [r for rel in MAPS for r in rows(rel) if r["compared_with"] == "other_test"]
 for rels in (("qr_v2/map.csv", "qr_v2_2048/map.csv"), ("cholesky/map.csv",), ("eigh/map.csv", "eigh_1024/map.csv")):
     rs = [r for rel in rels for r in rows(rel) if r["ratio"]]
     for key in sorted({(r["defect"], r["n"]) for r in rs}):
-        group = [r for r in rs if (r["defect"], r["n"]) == key]
+        group = [float(r["ratio"]) for r in rs if (r["defect"], r["n"]) == key]
         if key[0] == "order_swap":  # the prediction is a lower bound, not an estimate
-            bound_rows += [float(r["ratio"]) for r in group]
+            bound_rows += group
             continue
-        same = [float(r["ratio"]) for r in group if r["rejected_by"] == r["expected_test"].split(" | ")[0]]
-        other_rows += [r for r in group if r["rejected_by"] != r["expected_test"].split(" | ")[0]]
-        model_rows += same
-        if same:
-            model_medians.append(statistics.median(same))
-if {(r["adapter"], r["defect"]) for r in other_rows} != {("cholesky", "input_precision"), ("eigh", "value_noise")}:
-    bad.append("rows rejected by another test are not only Cholesky input_precision and eigh value_noise")
+        model_rows += group
+        model_medians.append(statistics.median(group))
+others = Counter((r["adapter"], r["defect"]) for r in other_rows)
+if others != Counter({("cholesky", "input_precision"): 15, ("eigh", "value_noise"): 6, ("qr_v2", "reflector_noise"): 1}):
+    bad.append(f"rows another test rejected first are not the ones the documents name: {dict(others)}")
 headline = (f"On the {len(model_rows)} covered rows where the test the model describes is the one that rejects, the "
             f"ratio runs from {min(model_rows):.3g} to {max(model_rows):.3g}, and the medians by defect and size from "
-            f"{min(model_medians):.3g} to {max(model_medians):.3g}. On {len(other_rows)} rows a different test rejects "
-            f"first, and on the {len(bound_rows)} `order_swap` rows the prediction is a lower bound (ratios "
-            f"{min(bound_rows):.3g} to {max(bound_rows):.3g})")
+            f"{min(model_medians):.3g} to {max(model_medians):.3g}. On {len(other_rows)} covered rows a different test "
+            f"rejects first, and those carry no ratio. On the {len(bound_rows)} `order_swap` rows the prediction is a "
+            f"lower bound (ratios {min(bound_rows):.3g} to {max(bound_rows):.3g})")
 for name, text in (("README.md", README), ("MATH.md", MATH)):
     if headline not in " ".join(text.split()):
         bad.append(f"{name} lacks the headline: {headline}")
-total = sum(len(rows(rel)) for rel in ("qr_v2/map.csv", "qr_v2_2048/map.csv", "cholesky/map.csv", "eigh/map.csv",
-                                       "eigh_1024/map.csv"))
-raw = sum(len(raw_rows(rel)) for rel in ("qr_v2/map.csv", "qr_v2_2048/map.csv", "cholesky/map.csv", "eigh/map.csv",
-                                         "eigh_1024/map.csv"))
-need(f"{raw:,} rows, of which {total:,} are distinct", "rows and distinct rows")
+total = sum(len(rows(rel)) for rel in MAPS)
+if total != sum(len(raw_rows(rel)) for rel in MAPS):
+    bad.append("a map.csv repeats an input (verification/inputs.py), which the map should no longer do")
+grid, inputs = 0, 0
+for rel in MAPS:
+    m = re.search(r"- (\d+) grid points, (\d+) distinct inputs", (ROOT / "results" / rel).with_suffix(".md").read_text())
+    grid, inputs = grid + int(m[1]), inputs + int(m[2])
+need(f"{grid:,} grid points give {inputs:,} distinct inputs and {total:,} rows", "grid points, inputs and rows")
 
 # Statuses.
 status = Counter()
@@ -187,11 +203,20 @@ if {r["n"] for r in rep if r["verdict_agrees"] != "True"} != {"2048"}:
     bad.append("verdict flips are not all at n = 2048")
 need(f"{len(rows('replay_t4/replay.csv')):,} evaluations", "replay row count")
 
-# Every result names the code commit, clean; no code changed after it.
+# Every result names the code commit, clean, and the source hash of that commit's files; no code changed after it.
+paths = sorted([p.relative_to(ROOT).as_posix() for p in (ROOT / "src" / "tolerance_map").rglob("*.py")]
+               + ["pins.toml", "pyproject.toml", "uv.lock"])
+source = hashlib.sha256("".join(f"{hashlib.sha256((ROOT / p).read_bytes()).hexdigest()}  {p}\n"
+                                for p in paths).encode()).hexdigest()
 for md in sorted((ROOT / "results").glob("*/*.md")):
     head = md.read_text()
     if f"code commit: {CODE_COMMIT}" not in head or f"{CODE_COMMIT} dirty" in head:
         bad.append(f"{md.relative_to(ROOT)} does not name the clean code commit")
+    if f"source hash: {source}" not in head:
+        bad.append(f"{md.relative_to(ROOT)} does not carry the source hash of this tree's code, {source}")
+for rel in MAPS:
+    if {r["source_hash"] for r in raw_rows(rel)} != {source}:
+        bad.append(f"{rel}: source_hash column is not this tree's")
 diff = subprocess.run(["git", "-C", str(ROOT), "diff", "--stat", CODE_COMMIT, "HEAD", "--",
                        "src", "tests", "pins.toml", "pyproject.toml", "uv.lock"],
                       capture_output=True, text=True)

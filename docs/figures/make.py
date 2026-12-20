@@ -62,7 +62,7 @@ def thresholds():
         ax.legend(fontsize=7, loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=3)
     axes[0].set_ylabel("threshold t (middle of last accepted and first rejected)")
     fig.suptitle("Lines: derived from the checker's tolerances, nothing fitted. Points: measured "
-                 "(median; bars min to max) on the inputs each derivation covers.\nDashed: a lower bound. In the eigh "
+                 "(median; bars min to max) on the covered rows the modelled test rejected.\nDashed: a lower bound. In the eigh "
                  "panel vector_tilt, order_swap and (to n = 176, where its model stops) value_noise share one line.", fontsize=9, y=1.04)
     fig.savefig(OUT / "thresholds.png")
 
@@ -79,16 +79,19 @@ def ratios():
     fig, ax = plt.subplots(figsize=(7.5, 5))
     for y, pair in enumerate(data):
         for dy, v, color, n in ((-0.15, pair[0], "C0", 32), (0.15, pair[1], "C3", 1024)):
+            if not v:  # every covered row at this size was rejected by another test first: no ratio
+                continue
             m = statistics.median(v)
             ax.errorbar(m, y + dy, xerr=[[m - min(v)], [max(v) - m]], fmt="o", ms=4, color=color,
                         capsize=2, lw=0.8, label=f"n = {n}" if y == 0 else None)
     ax.axvline(1, color="k", lw=0.8)
     ax.axvspan(0.5, 2, color="k", alpha=0.06)
-    ax.set(xscale="log", xlabel="measured / predicted (median; bars min to max over covered rows)",
+    ax.set(xscale="log", xlabel="measured / predicted (median; bars min to max over the covered rows the modelled test rejected)",
            yticks=range(len(labels)), yticklabels=labels)
     ax.invert_yaxis()
-    ax.legend(loc="upper left")
-    ax.set_title("Shaded: within a factor of two. eigh order_swap's prediction is a lower bound.",
+    ax.legend(loc="lower right")
+    ax.set_title("Shaded: within a factor of two. eigh order_swap's prediction is a lower bound. No point: another test "
+                 "rejected first (eigh value_noise at n = 1024).",
                  fontsize=9)
     fig.savefig(OUT / "ratios.png")
 

@@ -139,14 +139,17 @@ bit-identical at its largest setting (noise on reflectors that are all zero). `a
 at every setting, and the output did change. `non-monotone`: the grid's verdicts are not accept...accept,
 reject...reject. Non-monotonicity narrower than 4 octaves on a continuous dial is not detected.
 
-**Rows and distinct inputs.** The maps were run over a plain grid of family, conditioning setting and
+**Grid points and distinct inputs.** The maps run over a plain grid of family, conditioning setting and
 seed, and the organizers' generator maps several grid points to the same matrices: it ignores or clamps
 the conditioning setting for most families (the Cholesky dense family uses $`\max(c_A, 2)`$), it draws
 nothing random for the diagonal families of Cholesky and eigh, its eigh `rowscale` family is its dense
-family at a fixed scaling, and a `mixed` batch of one matrix is another family's matrix. Such rows give
-identical results: 4,476 rows, of which 3,286 are distinct. Every count and median in this note and in
-`README.md` takes each distinct input once. The rule is `verification/inputs.py`; the docs check fails
-if two rows it treats as one input disagree.
+family at a fixed scaling, and a `mixed` batch of one matrix is another family's matrix. The map
+generates every grid point's input, compares the tensors themselves (a sha256 of their bytes), measures
+each distinct input once, and records the other grid points that gave it in `map.csv`
+(`same_input_as`). A row is labelled by the grid point that the most of the perturbations have a model
+covering, so no prediction is lost to the order of the grid. Over the five maps, 886 grid points give
+650 distinct inputs and 3,286 rows. `verification/inputs.py` is an independent rule for the same thing,
+written from reading the generators; the docs check fails if it finds a repeat in a map.
 
 **Inputs.** The organizers' generator, on the CPU random stream: the same matrix families as the
 competition, not its matrices. QR: 10 families; Cholesky: 6; eigh: 11. The derivations below cover the
@@ -257,7 +260,7 @@ with $`\gamma`$ Euler's constant. $`t^* = 100\,n\,\varepsilon\,\sqrt\pi / (6 (\l
 
 This is the weakest model in the note. The harmonic sum is dominated by small $`m`$, exactly where A1
 ($`m \gg 1`$) and the Gaussian approximation fail, and the last column need not be the largest. The
-measured ratio sits between 1.14 and 1.34 at every size with no trend toward 1. Read it as the right order of
+measured ratio's median is 0.90 at $`n = 32`$ and between 1.26 and 1.33 at every larger size, with no trend toward 1. Read it as the right order of
 growth, $`n / \ln n`$, with a constant that is not established.
 
 Where A1 and A2 fail the estimate is not offered: upper-triangular and diagonal inputs (no reflectors,
@@ -325,13 +328,14 @@ closest one.
 $`-t z_j w_j q_j`$, so the 1-norm is
 $`t \max_j |w_j|\,\|q_j\|_1 \approx t \sqrt{2n}\,\sqrt{2n/\pi} = 2 t\,\|A\|_1`$.
 $`t^* = 100\,n\,\varepsilon`$. **From $`n = 352`$ the order test rejects first and this model does not
-apply.** An adjacent pair of gap $`g`$ near the edge of the spectrum, given the signs that push it together, is
+apply; at $`n = 176`$ it already does so on one of the two rows.** An adjacent pair of gap $`g`$ near the edge of the spectrum, given the signs that push it together, is
 reversed by about $`2 t \max|w| - g`$, which exceeds the band $`100\,n\,\varepsilon\,\max|w|`$ at
-$`t \approx 50\,n\,\varepsilon + g / (2 \max|w|)`$: $`50\,n\,\varepsilon`$ in the limit of small gaps. The measured ratio
-against $`100\,n\,\varepsilon`$ falls accordingly: 1.19, 1.11, 0.73, 0.69, 0.62 at
-$`n = 32, 176, 352, 512, 1024`$. Each model in `predict.py` names the test it describes, and a map row
-that another test rejected first gets no ratio (`compared_with = other_test` in `map.csv`); the maps in
-`results/` were made before that rule.
+$`t \approx 50\,n\,\varepsilon + g / (2 \max|w|)`$: $`50\,n\,\varepsilon`$ in the limit of small gaps. Measured over
+$`100\,n\,\varepsilon`$ falls accordingly: 1.24 and 1.15 at $`n = 32`$; 1.13 and 0.95 at 176 (the second
+rejected by the order test); 0.80 and 0.84 at 352; 0.68 and 0.71 at 512; 0.60 at 1024. Each model in
+`predict.py` names the test it describes, and a map row that another test rejected first carries no
+ratio (`compared_with = other_test` in `map.csv`); the figures here for those rows are computed from the
+`accepted`, `rejected` and `predicted` columns.
 
 **`vector_noise` (orthogonality).** Entry $`(i, j)`$ of $`Q^{\mathsf T} \delta Q + \delta Q^{\mathsf T} Q`$
 is $`t \sum_k q_{ki} q_{kj} (z_{ki} + z_{kj})`$, of standard deviation $`t \sqrt{2/n}`$; the column sum is
@@ -348,7 +352,7 @@ $`t^* = 200\,n\,\varepsilon / \rho_2`$.
 **`order_swap` (order test).** See section 9. $`100\,n\,\varepsilon`$ is a lower bound on the threshold,
 not an estimate of it. A rejection needs a swapped gap above the band, so the rejected end of the
 bracket is always above the bound, while the accepted end can be below it; the map takes this ratio
-from the rejected end (the maps in `results/` took the middle of the bracket).
+from the rejected end.
 
 ## 6. How the threshold scales with $`n`$
 
@@ -392,8 +396,9 @@ Predicted $`t^*`$ from section 5:
 | eigh | `input_precision` | 200 | $`\rho_2`$ | 1.80e-03 | 5.75e-02 |
 | eigh | `order_swap` | 100 | lower bound | 3.81e-04 | 1.22e-02 |
 
-Measured divided by predicted, on the inputs each model covers, as median [min, max] (rows). "Measured"
-is the geometric middle of the final bracket. This is the table in `README.md`, which
+Measured divided by predicted, as median [min, max] (rows), over the covered rows that the test the
+model describes rejected. "Measured" is the geometric middle of the final bracket; for `order_swap`,
+whose prediction is a lower bound, the ratio is the first rejected value over the bound. This is the table in `README.md`, which
 `verification/docs_check.py` recomputes from `results/`.
 
 | problem | perturbation | $`n = 32`$ | $`n = 1024`$ |
@@ -401,44 +406,49 @@ is the geometric middle of the final bracket. This is the table in `README.md`, 
 | QR | `precision` | 0.758 [0.758, 0.758] (6) | 1.07 [1.07, 1.07] (6) |
 | QR | `r_noise` | 1.11 [1.11, 1.11] (2) | 1.02 [1.02, 1.02] (2) |
 | QR | `tau_scale` | 0.752 [0.739, 0.764] (6) | 0.908 [0.908, 0.908] (6) |
-| QR | `reflector_noise` | 1.19 [0.941, 1.44] (6) | 1.2 [1.17, 1.24] (6) |
+| QR | `reflector_noise` | 0.901 [0.901, 1.22] (5) | 1.33 [1.29, 1.36] (6) |
 | QR | `input_precision` | 0.961 [0.961, 0.961] (6) | 0.961 [0.961, 0.961] (6) |
 | Cholesky | `precision` | 0.568 [0.568, 0.568] (6) | 0.654 [0.654, 0.654] (6) |
-| Cholesky | `l_noise` | 0.757 [0.737, 0.812] (6) | 0.999 [0.977, 1.05] (6) |
+| Cholesky | `l_noise` | 0.889 [0.812, 0.966] (6) | 1.04 [1.02, 1.08] (6) |
 | Cholesky | `upper_leak` | 1.18 [1.13, 1.28] (6) | 1.07 [1.07, 1.13] (6) |
-| Cholesky | `input_precision` | 0.816 [0.816, 0.816] (5) | 0.153 [0.0255, 0.816] (6) |
+| Cholesky | `input_precision` | 0.816 [0.816, 0.816] (5) | 0.816 [0.816, 0.816] (2) |
 | eigh | `precision` | 0.613 [0.613, 0.613] (2) | 0.867 [0.867, 0.867] (1) |
-| eigh | `value_noise` | 1.19 [1.15, 1.24] (2) | 0.62 [0.62, 0.62] (1) |
-| eigh | `vector_noise` | 0.796 [0.796, 0.796] (2) | 0.947 [0.947, 0.947] (1) |
+| eigh | `value_noise` | 1.19 [1.15, 1.24] (2) | another test rejects first (1) |
+| eigh | `vector_noise` | 0.739 [0.707, 0.771] (2) | 0.916 [0.916, 0.916] (1) |
 | eigh | `vector_tilt` | 0.998 [0.998, 0.998] (45) | 0.998 [0.998, 0.998] (16) |
-| eigh | `order_swap` | 1.83 [1.02, 44.2] (41) | 1.2 [0.998, 162] (7) |
+| eigh | `order_swap` | 1.85 [1.03, 44.7] (41) | 1.23 [1.01, 164] (7) |
 | eigh | `input_precision` | 0.769 [0.769, 0.769] (2) | 0.769 [0.769, 0.769] (1) |
 
 ![Measured over predicted, all fifteen pairs](docs/figures/ratios.png)
 
 How to read it:
 
-- **The headline.** On the 487 covered rows where the test the model describes is the one that rejects, the ratio runs
-  from 0.451 to 1.52, and the medians by defect and size from 0.451 to 1.34. On 20 rows a different test
-  rejects first, and on the 171 `order_swap` rows the prediction is a lower bound (ratios 0.998 to 471).
+- **The headline.** On the 485 covered rows where the test the model describes is the one that rejects, the ratio runs
+  from 0.451 to 1.52, and the medians by defect and size from 0.451 to 1.33. On 22 covered rows a different
+  test rejects first, and those carry no ratio. On the 171 `order_swap` rows the prediction is a lower bound
+  (ratios 1.01 to 477).
   These counts are over every size measured, not only the two in the table. The lowest median is
-  Cholesky `precision` at $`n = 176`$.
+  Cholesky `precision` at $`n = 176`$; the highest is QR `reflector_noise` at $`n = 1024`$.
 - **The discrete dials can only take values a factor of 2 apart**, so their ratios are quantized: the
   geometric middle of a one-bit bracket is within a factor $`\sqrt 2`$ of any threshold inside it. Many
   identical ratios in a row (0.961 six times) are that, not agreement to three digits.
 - **Row counts are small** where a model covers one family at one conditioning setting (eigh, 1 or 2
   rows). Those are spot checks, not distributions.
-- **Cholesky `input_precision`, 0.153 [0.0255, 0.816] at $`n = 1024`$.** Two different events are in that
-  cell: rows rejected on the residual (0.816) and rows rejected because no factor exists (0.204 and
-  below). Only the first tests the model. Section 8.
-- **eigh `order_swap`, maximum 162.** The prediction is a lower bound. Section 9.
-- **eigh `value_noise` at 0.62 ($`n = 1024`$).** A different test rejects first from $`n = 352`$ (5.3).
+- **Cholesky `input_precision`, 2 rows at $`n = 1024`$ where there were 6 covered.** The other 4 were
+  rejected because no factor exists, not on the residual the model describes, and carry no ratio.
+  Section 8.
+- **eigh `order_swap`, maximum 164.** The prediction is a lower bound. Section 9.
+- **eigh `value_noise`, no ratio at $`n = 1024`$.** A different test rejects first there, and on 6 of the
+  9 covered rows in all (5.3).
+- **QR `reflector_noise`, 5 rows at $`n = 32`$ where there were 6 covered.** On the sixth the factor test
+  rejected just before the orthogonality test; the two thresholds are close for this perturbation at
+  that size.
 - **Cholesky `precision` (medians 0.45 to 0.65) and eigh `precision` (0.61 at $`n = 32`$)** are the largest
   departures among the models that are estimates. For the first, 5.2 gives the likely reason.
 
 ## 8. The non-monotone row, and the low Cholesky ratios
 
-One row of the 3,286 distinct ones is reported `non-monotone`: Cholesky, `input_precision`, dense, $`n = 32`$, the most
+One row of the 3,286 is reported `non-monotone`: Cholesky, `input_precision`, dense, $`n = 32`$, the most
 ill-conditioned setting, seed 202. The verdicts by number of bits $`k`$:
 
 | $`k`$ | 23 to 15 | 14 | 13 | 12 and below |
@@ -471,14 +481,14 @@ This is a property of the perturbation and the problem, not of the checker's tol
 Evidence: `verification/a3_cholesky_nonmonotone.log` (made before the code commit, when the dial still
 went down to 1 bit; its rows for 2 bits and up are the ones the pinned code produces).
 
-The same event explains the low ratios in the Cholesky `input_precision` row at $`n = 1024`$. At the two
-most ill-conditioned settings the four rows are rejected by the positive-diagonal test, at ratios
-0.0255, 0.051, 0.102 and 0.204, well before the reconstruction residual reaches its tolerance. (From
-$`n = 176`$ up, 15 covered rows in all are rejected by that test, one of them above the prediction.) The
-residual model does not describe them and should not be read as covering them. The coverage label
-(dense, every conditioning setting) is unchanged; instead a map now gives such a row no ratio, because
-a test other than the one the model describes rejected it (`compared_with = other_test`). The maps in
-`results/` were made before that rule.
+The same event explains why the Cholesky `input_precision` model is compared on so few rows at the
+larger sizes. At $`n = 1024`$ the four rows at the two most ill-conditioned settings are rejected by the
+positive-diagonal test at 0.0255, 0.051, 0.102 and 0.204 of the predicted threshold, well before the
+reconstruction residual reaches its tolerance. (From $`n = 176`$ up, 15 covered rows in all are rejected by
+that test, one of them above the prediction.) The residual model does not describe them. The coverage
+label (dense, every conditioning setting) is unchanged; the map gives such a row no ratio, because a
+test other than the one the model describes rejected it (`compared_with = other_test`), and the four
+figures above are computed from its `accepted`, `rejected` and `predicted` columns.
 
 ## 9. Swapping two close eigenpairs
 
@@ -509,7 +519,7 @@ $`[-\max|w|, \max|w|]`$ have a mean adjacent gap of $`2 \max|w| / n`$, which is 
 $`n = 410`$. It is a guide only. Whether every pair is inside the band depends on the family's spacing,
 and five families, the dense one among them, still have thresholds at $`n = 1024`$.
 Where a threshold exists it is the smallest pair gap above the band, which is why
-$`100\,n\,\varepsilon`$ is a lower bound and the ratio runs high (to 44 at $`n = 32`$ and 162 at
+$`100\,n\,\varepsilon`$ is a lower bound and the ratio runs high (to 45 at $`n = 32`$ and 164 at
 $`n = 1024`$).
 
 One reading of the code that the maps do not test: the scale has a floor of 1, so for a matrix whose
@@ -559,18 +569,20 @@ would not change the maps, which use the CPU stream, and it says nothing about a
 
 `VERIFICATION.md` is the full account. In short:
 
-- **Checked.** A test suite (367 passed, 2 skipped) run at the code commit; a property test of the search (random
-  monotone thresholds over 12 orders of magnitude are bracketed); 20 planted single-line bugs, of which
-  14 were caught at first, the other 6 were given tests, and all 20 are caught now; seven blind reviews
-  by isolated AI reviewers, three of them of this note and its corrections; every number in `README.md`, and the two tables of
+- **Checked.** A test suite (445 passed, 2 skipped) run at the code commit; a property test of the search (random
+  monotone thresholds over 12 orders of magnitude are bracketed); 38 planted single-line bugs, all
+  caught by the suite (of the first 20, 14 were caught at first and the other 6 were given tests); a
+  security scan of the code at the code commit, with no findings; nine blind reviews by isolated AI
+  reviewers, three of them of this note and its corrections; every number in `README.md`, and the two tables of
   section 7, recomputed from `results/` by a script. The first review found the replay overstated
   (corrected, section 10). The fourth found that this note attributed `value_noise` to the wrong test
-  above $`n = 176`$ and stated the range of medians for two sizes as if for all (both corrected). The sixth, of the whole code tree, found that the maps repeat some inputs and that the
-  summaries had counted the repeats (corrected: every number now counts a distinct input once). None
-  found a wrong threshold in `results/`.
+  at the larger sizes and stated the range of medians for two sizes as if for all (both corrected). The
+  sixth, of the whole code tree, found that the maps repeated some inputs and that the summaries had
+  counted the repeats (corrected: the map now measures each distinct input once). The eighth and ninth
+  read the code changes that followed. None found a wrong threshold in `results/`.
 - **Not checked, or open.** No exact replay above $`n = 32`$. The maps are CPU draws, one or two seeds,
-  batches of 4 or fewer. The derivations cover the dense family only. No map at $`n = 4096`$. Six small
-  code points from the third review and seven found since are open; none changes a number in
+  batches of 4 or fewer. The derivations cover the dense family only. No map at $`n = 4096`$. The
+  points the last review left open in the code are listed in `VERIFICATION.md`; none changes a number in
   `results/`. No human mathematician has read this note. The models' assumptions (A1 to A3
   and the dense models) are checked only through the ratios in section 7.
 - **Scope.** Three checkers at one pinned commit. Nothing here is a statement about any entry or
