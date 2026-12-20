@@ -3,11 +3,13 @@
 The organizers' generator draws from the CUDA stream when a GPU is present; the audit's
 inputs exist only there, and a GPU other than the audit's can draw different matrices.
 replay.md counts, per n, the rows whose factor_scaled equals the recorded one to MATCH_RTOL
-relative, the diagonal case apart (its residual does not depend on the draws). A match shows
-the same input; a mismatch can be a different input or the same input through a different
-build of the vendor routine, except in the upper case if the routine, like LAPACK's, leaves a
-triangular input unreflected (tau = 0): then Q = diag(+-1) and the residual depends on the
-input alone. That assumption is checked only on rows that match the record exactly.
+relative, the diagonal case apart (its residual does not depend on the draws). A match is
+consistent with the same input; it does not prove it. A mismatch can be a different input or
+the same input through a different build of the vendor routine, except in the upper case if
+the routine, like LAPACK's, leaves a triangular input unreflected (tau = 0): then Q = diag(+-1)
+and the residual depends on the input alone. This code does not check that assumption.
+A non-finite factor_scaled of ours never matches; it is counted apart and left out of the
+median and maximum rel_diff.
 """
 import csv
 import hashlib
@@ -52,8 +54,12 @@ def replay_row(row: dict, control, chunk: int = CHUNK) -> dict:
                 rel_diff=0.0 if ours == rec else abs(ours - rec) / rec if rec else math.inf)
 
 
+def _matches(r) -> bool:
+    return math.isfinite(r["factor_scaled_ours"]) and r["rel_diff"] <= MATCH_RTOL
+
+
 def _matched(rs) -> str:
-    return f"{sum(r['rel_diff'] <= MATCH_RTOL for r in rs)} of {len(rs)}"
+    return f"{sum(map(_matches, rs))} of {len(rs)}"
 
 
 def environment() -> list[str]:
@@ -91,8 +97,7 @@ def replay(sweep: Path, target: str, out_dir: Path, sizes=None, log=print) -> No
     for r in out:
         if r["status"] == "replayed":
             by_n[int(r["n"])].append(r)
-    upper = sum(r["case"] == "upper" and r["rel_diff"] > MATCH_RTOL
-                for rs in by_n.values() for r in rs)
+    upper = sum(r["case"] == "upper" and not _matches(r) for rs in by_n.values() for r in rs)
     lines = [f"# replay of `{target}` from the audit's qr/sweep.csv"
              + (f", n in {sorted(sizes)}" if sizes else ""), "",
              *[f"- {e}" for e in environment() + sampled],
@@ -100,22 +105,27 @@ def replay(sweep: Path, target: str, out_dir: Path, sizes=None, log=print) -> No
              f"- rows: {len(out)}, replayed: {sum(map(len, by_n.values()))}, "
              f"skipped: {len(out) - sum(map(len, by_n.values()))}",
              f"- a row matches the record when its factor_scaled equals the recorded one to "
-             f"{MATCH_RTOL:g} relative",
+             f"MATCH_RTOL = {MATCH_RTOL:g} relative; a non-finite factor_scaled of ours never "
+             "matches, and is counted in its own column and left out of the median and max",
+             "- A row that matches is consistent with the same input; it does not prove it. A "
+             "row that differs can be a different input, or the same input through a different "
+             "build of the vendor routine.",
              *[f"- n = {n}: {_matched(rs)} rows match the record's factor_scaled "
                f"(diagonal case: {_matched([r for r in rs if r['case'] == 'diagonal'])}; "
                f"other cases: {_matched([r for r in rs if r['case'] != 'diagonal'])})"
                for n, rs in sorted(by_n.items())],
              "- An `upper`-case row that differs indicates a different input, assuming the GPU "
              "routine leaves a triangular input unreflected (tau exactly zero), as LAPACK's "
-             "does; Q is then diag(+-1) and the residual depends on the input alone. The "
-             "assumption is checked only where rows match the record exactly. "
-             f"{upper} such row{'' if upper == 1 else 's'}.", "",
-             "| n | rows | pass recorded | pass ours | verdicts agree | "
-             "factor_scaled rel. diff median | max |", "|---|---|---|---|---|---|---|"]
+             "does; Q is then diag(+-1) and the residual depends on the input alone. This code "
+             f"does not check that assumption. {upper} such row{'' if upper == 1 else 's'}.", "",
+             "| n | rows | pass recorded | pass ours | verdicts agree | factor_scaled ours "
+             "non-finite | factor_scaled rel. diff median | max |",
+             "|---|---|---|---|---|---|---|---|"]
     for n, rs in sorted(by_n.items()):
-        diffs = [r["rel_diff"] for r in rs]
+        diffs = [r["rel_diff"] for r in rs if math.isfinite(r["factor_scaled_ours"])]
         lines.append(f"| {n} | {len(rs)} | {sum(r['pass_v2_recorded'] for r in rs)} | "
                      f"{sum(r['pass_v2_ours'] for r in rs)} | "
-                     f"{sum(r['verdict_agrees'] for r in rs)} | "
-                     f"{statistics.median(diffs):.3g} | {max(diffs):.3g} |")
+                     f"{sum(r['verdict_agrees'] for r in rs)} | {len(rs) - len(diffs)} | "
+                     + (f"{statistics.median(diffs):.3g} | {max(diffs):.3g} |" if diffs
+                        else "- | - |"))
     (out_dir / "replay.md").write_text("\n".join(lines) + "\n")

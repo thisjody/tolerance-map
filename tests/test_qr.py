@@ -232,10 +232,14 @@ def test_replay_states_per_n_what_it_measured(tmp_path, monkeypatch):
             "(diagonal case: 1 of 1; other cases: 1 of 2)") in md, md
     assert ("- n = 16: 0 of 2 rows match the record's factor_scaled "
             "(diagonal case: 0 of 1; other cases: 0 of 1)") in md, md
+    assert "equals the recorded one to MATCH_RTOL = 1e-09 relative" in md, md
+    assert ("- A row that matches is consistent with the same input; it does not prove it. A "
+            "row that differs can be a different input, or the same input through a different "
+            "build of the vendor routine.") in md, md
     assert ("- An `upper`-case row that differs indicates a different input, assuming the GPU "
             "routine leaves a triangular input unreflected (tau exactly zero), as LAPACK's does; "
-            "Q is then diag(+-1) and the residual depends on the input alone. The assumption is "
-            "checked only where rows match the record exactly. 1 such row.") in md, md
+            "Q is then diag(+-1) and the residual depends on the input alone. This code does not "
+            "check that assumption. 1 such row.") in md, md
     assert "proves" not in md, md
     assert ": same inputs" not in md and ": different draws" not in md, md
 
@@ -262,7 +266,24 @@ def test_replay_table_median_is_the_median(tmp_path, monkeypatch):
     write_sweep(tmp_path / "sweep.csv", [["geqrf_bf16in", "dense", 8, 2, 2, s, "True", 1.0]
                                          for s in range(4)])
     replay(tmp_path / "sweep.csv", "geqrf_bf16in", tmp_path / "out", log=lambda s: None)
-    assert "| 8 | 4 | 4 | 4 | 4 | 2 | 10 |" in (tmp_path / "out" / "replay.md").read_text()
+    assert "| 8 | 4 | 4 | 4 | 4 | 0 | 2 | 10 |" in (tmp_path / "out" / "replay.md").read_text()
+
+
+@needs_checkout
+def test_a_non_finite_factor_scaled_differs_and_stays_out_of_median_and_max(tmp_path, monkeypatch):
+    """ours, recorded: 1 and 1 (match), nan and 1, inf and inf (equal, still not a match), 3 and
+    1 (rel_diff 2). Median and max over the two finite rows: 1 and 2."""
+    results = iter([(1.0, 0.0), (math.nan, math.nan), (math.inf, 0.0), (3.0, 2.0)])
+    monkeypatch.setattr(tolerance_map.replay, "replay_row", lambda row, control: dict(
+        zip(("factor_scaled_ours", "rel_diff"), next(results)), status="replayed",
+        pass_v2_ours=True))
+    write_sweep(tmp_path / "sweep.csv", [["geqrf_bf16in", "upper", 8, 2, 2, s, "True", rec]
+                                         for s, rec in enumerate([1.0, 1.0, math.inf, 1.0])])
+    replay(tmp_path / "sweep.csv", "geqrf_bf16in", tmp_path / "out", log=lambda s: None)
+    md = (tmp_path / "out" / "replay.md").read_text()
+    assert "| 8 | 4 | 4 | 4 | 4 | 2 | 1 | 2 |" in md, md
+    assert "- n = 8: 1 of 4 rows match the record's factor_scaled" in md, md
+    assert "3 such rows" in md, md
 
 
 @needs_checkout

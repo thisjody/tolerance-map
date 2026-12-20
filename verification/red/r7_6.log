@@ -1,0 +1,121 @@
+# RED for item 6: the replay tests against the code before the fix (PYTHONPATH=worktree of the commit 'provenance: one source hash per run, of the tree named; *.py only, LF; no GIT_ variables; unknown commits; declared commit checked')
+..FFF                                                                    [100%]
+=================================== FAILURES ===================================
+__________________ test_replay_states_per_n_what_it_measured ___________________
+
+tmp_path = PosixPath('/tmp/pytest-of-discobox/pytest-37/test_replay_states_per_n_what_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7eff4d6a25a0>
+
+    @needs_checkout
+    def test_replay_states_per_n_what_it_measured(tmp_path, monkeypatch):
+        """Counts of matching rows, the diagonal case apart; a recorded 0 that we also get matches.
+        The exact routine on a diagonal or upper input has factor_scaled 0."""
+        monkeypatch.setitem(CONTROLS, "exact", qr_v2.reference)
+        a = qr_v2.generate(dict(batch=2, n=8, cond=2, seed=101, case="dense"))
+        same = factor_scaled(a, *qr_v2.reference(a))
+        write_sweep(tmp_path / "sweep.csv", [
+            ["exact", "dense", 8, 2, 2, 101, "True", repr(same)],
+            ["exact", "diagonal", 8, 2, 0, 101, "True", 0.0],
+            ["exact", "upper", 8, 2, 0, 101, "True", 1e-3],
+            ["exact", "dense", 16, 2, 2, 101, "True", 1e-3],
+            ["exact", "diagonal", 16, 2, 0, 101, "True", 1e-3]])
+        replay(tmp_path / "sweep.csv", "exact", tmp_path / "out", log=lambda s: None)
+        md = (tmp_path / "out" / "replay.md").read_text()
+        assert ("- n = 8: 2 of 3 rows match the record's factor_scaled "
+                "(diagonal case: 1 of 1; other cases: 1 of 2)") in md, md
+        assert ("- n = 16: 0 of 2 rows match the record's factor_scaled "
+                "(diagonal case: 0 of 1; other cases: 0 of 1)") in md, md
+>       assert ("- A row that matches is consistent with the same input; it does not prove it. A "
+                "row that differs can be a different input, or the same input through a different "
+                "build of the vendor routine.") in md, md
+E       AssertionError: # replay of `exact` from the audit's qr/sweep.csv
+E         
+E         - torch 2.16.0+cpu
+E         - torch.cuda.is_available() = False
+E         - device: cpu
+E         - input stream: CPU: different input stream from the audit's; expect different draws, not the recorded inputs
+E         - code commit: 62a43027af877568d1bc3ad9a4ffd278978d209c
+E         - source hash: b7a7aa3f79fc763e715db3f2ff0d44af134da8215ea3f27d6924b8463fdb0353
+E         - checker problems/linalg/qr_v2/reference.py sha256: 56db6700958f3f0108790a65f6e26a0e37f8494c0b96ecd016f711a31adb57d5
+E         - reference-kernels commit (pinned): 5b8c7e99bf1fb04d20f23cd30e6da324330c33df
+E         - sweep.csv sha256: c8f1567243aad04917e1c1b4ceb226046de48b953bca79b4eaa78bce37969943
+E         - rows: 5, replayed: 5, skipped: 0
+E         - a row matches the record when its factor_scaled equals the recorded one to 1e-09 relative
+E         - n = 8: 2 of 3 rows match the record's factor_scaled (diagonal case: 1 of 1; other cases: 1 of 2)
+E         - n = 16: 0 of 2 rows match the record's factor_scaled (diagonal case: 0 of 1; other cases: 0 of 1)
+E         - An `upper`-case row that differs indicates a different input, assuming the GPU routine leaves a triangular input unreflected (tau exactly zero), as LAPACK's does; Q is then diag(+-1) and the residual depends on the input alone. The assumption is checked only where rows match the record exactly. 1 such row.
+E         
+E         | n | rows | pass recorded | pass ours | verdicts agree | factor_scaled rel. diff median | max |
+E         |---|---|---|---|---|---|---|
+E         | 8 | 3 | 3 | 3 | 3 | 0 | 1 |
+E         | 16 | 2 | 2 | 2 | 2 | 23.3 | 45.6 |
+E         
+E       assert '- A row that matches is consistent with the same input; it does not prove it. A row that differs can be a different input, or the same input through a different build of the vendor routine.' in "# replay of `exact` from the audit's qr/sweep.csv\n\n- torch 2.16.0+cpu\n- torch.cuda.is_available() = False\n- devic...f median | max |\n|---|---|---|---|---|---|---|\n| 8 | 3 | 3 | 3 | 3 | 0 | 1 |\n| 16 | 2 | 2 | 2 | 2 | 23.3 | 45.6 |\n"
+
+tests/test_qr.py:235: AssertionError
+____________________ test_replay_table_median_is_the_median ____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-discobox/pytest-37/test_replay_table_median_is_th0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7eff6974c740>
+
+    @needs_checkout
+    def test_replay_table_median_is_the_median(tmp_path, monkeypatch):
+        """Four rows with rel_diff 0, 1, 3, 10: the median is 2, not the upper middle value 3."""
+        diffs = iter([0.0, 1.0, 3.0, 10.0])
+        monkeypatch.setattr(tolerance_map.replay, "replay_row", lambda row, control: dict(
+            status="replayed", pass_v2_ours=True, factor_scaled_ours=1.0, rel_diff=next(diffs)))
+        write_sweep(tmp_path / "sweep.csv", [["geqrf_bf16in", "dense", 8, 2, 2, s, "True", 1.0]
+                                             for s in range(4)])
+        replay(tmp_path / "sweep.csv", "geqrf_bf16in", tmp_path / "out", log=lambda s: None)
+>       assert "| 8 | 4 | 4 | 4 | 4 | 0 | 2 | 10 |" in (tmp_path / "out" / "replay.md").read_text()
+E       assert '| 8 | 4 | 4 | 4 | 4 | 0 | 2 | 10 |' in "# replay of `geqrf_bf16in` from the audit's qr/sweep.csv\n\n- torch 2.16.0+cpu\n- torch.cuda.is_available() = False\n...rdicts agree | factor_scaled rel. diff median | max |\n|---|---|---|---|---|---|---|\n| 8 | 4 | 4 | 4 | 4 | 2 | 10 |\n"
+E        +  where "# replay of `geqrf_bf16in` from the audit's qr/sweep.csv\n\n- torch 2.16.0+cpu\n- torch.cuda.is_available() = False\n...rdicts agree | factor_scaled rel. diff median | max |\n|---|---|---|---|---|---|---|\n| 8 | 4 | 4 | 4 | 4 | 2 | 10 |\n" = read_text()
+E        +    where read_text = ((PosixPath('/tmp/pytest-of-discobox/pytest-37/test_replay_table_median_is_th0') / 'out') / 'replay.md').read_text
+
+tests/test_qr.py:268: AssertionError
+___ test_a_non_finite_factor_scaled_differs_and_stays_out_of_median_and_max ____
+
+tmp_path = PosixPath('/tmp/pytest-of-discobox/pytest-37/test_a_non_finite_factor_scale0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7eff4cd7e600>
+
+    @needs_checkout
+    def test_a_non_finite_factor_scaled_differs_and_stays_out_of_median_and_max(tmp_path, monkeypatch):
+        """ours, recorded: 1 and 1 (match), nan and 1, inf and inf (equal, still not a match), 3 and
+        1 (rel_diff 2). Median and max over the two finite rows: 1 and 2."""
+        results = iter([(1.0, 0.0), (math.nan, math.nan), (math.inf, 0.0), (3.0, 2.0)])
+        monkeypatch.setattr(tolerance_map.replay, "replay_row", lambda row, control: dict(
+            zip(("factor_scaled_ours", "rel_diff"), next(results)), status="replayed",
+            pass_v2_ours=True))
+        write_sweep(tmp_path / "sweep.csv", [["geqrf_bf16in", "upper", 8, 2, 2, s, "True", rec]
+                                             for s, rec in enumerate([1.0, 1.0, math.inf, 1.0])])
+        replay(tmp_path / "sweep.csv", "geqrf_bf16in", tmp_path / "out", log=lambda s: None)
+        md = (tmp_path / "out" / "replay.md").read_text()
+>       assert "| 8 | 4 | 4 | 4 | 4 | 2 | 1 | 2 |" in md, md
+E       AssertionError: # replay of `geqrf_bf16in` from the audit's qr/sweep.csv
+E         
+E         - torch 2.16.0+cpu
+E         - torch.cuda.is_available() = False
+E         - device: cpu
+E         - input stream: CPU: different input stream from the audit's; expect different draws, not the recorded inputs
+E         - code commit: 62a43027af877568d1bc3ad9a4ffd278978d209c
+E         - source hash: b7a7aa3f79fc763e715db3f2ff0d44af134da8215ea3f27d6924b8463fdb0353
+E         - checker problems/linalg/qr_v2/reference.py sha256: 56db6700958f3f0108790a65f6e26a0e37f8494c0b96ecd016f711a31adb57d5
+E         - reference-kernels commit (pinned): 5b8c7e99bf1fb04d20f23cd30e6da324330c33df
+E         - sweep.csv sha256: 535ee2efc646cb5e277eb66aaf567bcd161e040f3919a21fb964b5e1ea8de3a0
+E         - rows: 4, replayed: 4, skipped: 0
+E         - a row matches the record when its factor_scaled equals the recorded one to 1e-09 relative
+E         - n = 8: 2 of 4 rows match the record's factor_scaled (diagonal case: 0 of 0; other cases: 2 of 4)
+E         - An `upper`-case row that differs indicates a different input, assuming the GPU routine leaves a triangular input unreflected (tau exactly zero), as LAPACK's does; Q is then diag(+-1) and the residual depends on the input alone. The assumption is checked only where rows match the record exactly. 1 such row.
+E         
+E         | n | rows | pass recorded | pass ours | verdicts agree | factor_scaled rel. diff median | max |
+E         |---|---|---|---|---|---|---|
+E         | 8 | 4 | 4 | 4 | 4 | nan | 2 |
+E         
+E       assert '| 8 | 4 | 4 | 4 | 4 | 2 | 1 | 2 |' in "# replay of `geqrf_bf16in` from the audit's qr/sweep.csv\n\n- torch 2.16.0+cpu\n- torch.cuda.is_available() = False\n...dicts agree | factor_scaled rel. diff median | max |\n|---|---|---|---|---|---|---|\n| 8 | 4 | 4 | 4 | 4 | nan | 2 |\n"
+
+tests/test_qr.py:283: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_qr.py::test_replay_states_per_n_what_it_measured - Assertio...
+FAILED tests/test_qr.py::test_replay_table_median_is_the_median - assert '| 8...
+FAILED tests/test_qr.py::test_a_non_finite_factor_scaled_differs_and_stays_out_of_median_and_max
+3 failed, 2 passed, 27 deselected in 2.24s
