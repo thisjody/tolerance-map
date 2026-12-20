@@ -42,8 +42,8 @@ MUTANTS = {
     # sizes, the replay median and the provenance code.
     21: (M, "return f\"{statistics.median(xs):.3g}", "return f\"{statistics.mean(xs):.3g}"),
     22: (M, 'Counter(r["status"] for r in rs)', 'Counter(r["status"] for r in found)'),
-    23: (M, "        if first is not spec:", "        if False:"),
-    24: (M, "and by != modelled_test(adapter.name, d.name) else", "and False else"),
+    23: (M, "input_digest(adapter.generate(spec)) or object()", "object()"),
+    24: (M, 'else "model" if by == modelled_test(adapter.name, d.name)', 'else "model" if True'),
     25: (M, "(r.rejected if bound else", "(r.accepted if bound else"),
     26: (D, "(tau.double() * (1 + t)).float()", "(tau.double() * (1 + t + t * t)).float()"),
     27: (D, "(t * z * out.double().mT).triu(1)", "(t * t * z * out.double().mT).triu(1)"),
@@ -51,8 +51,16 @@ MUTANTS = {
     29: (D, "< t * scale).long()", "<= t * scale).long()"),
     30: (R, "{statistics.median(diffs):.3g}", "{sorted(diffs)[len(diffs) // 2]:.3g}"),
     31: (B, "if status.returncode else", "if False else"),
-    32: (B, 'if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")}', "}"),
-    33: (B, 'and "__pycache__" not in p.parts]', "]"),
+    32: (B, 'if not k.startswith("GIT_")}', "}"),
+    33: (B, 'pkg.rglob("*.py")', 'pkg.rglob("*") if p.is_file()'),
+    # Added with the review of round six: the row label, compared_with, the declared commit,
+    # the replay's non-finite values, the tree the source hash describes.
+    34: (M, 'if any(covers(adapter.name, d.name, s["case"], s["cond"])',
+         'if False and any(covers(adapter.name, d.name, s["case"], s["cond"])'),
+    35: (M, '"no_threshold" if r.status != "threshold"', '"model" if r.status != "threshold"'),
+    36: (B, '"[0-9a-fA-F]{7,40}"', '"[0-9a-zA-Z]{1,64}"'),
+    37: (R, 'return math.isfinite(r["factor_scaled_ours"]) and r["rel_diff"]', 'return r["rel_diff"]'),
+    38: (B, 'digest or source_hash(root, root / "src" / "tolerance_map")', "digest or source_hash()"),
 }
 
 
