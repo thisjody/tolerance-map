@@ -1,5 +1,7 @@
 """Row b for Cholesky: the adapter, its four defects, and their predicted thresholds."""
 import csv
+import sys
+from pathlib import Path
 
 import pytest
 import torch
@@ -10,7 +12,26 @@ from tolerance_map.defects import CHOLESKY_DEFECTS, PRECISION_DIAL
 from tolerance_map.predict import predict
 from tolerance_map.search import measure
 
+sys.path.insert(0, str(Path(__file__).parents[1] / "verification"))
+import inputs  # noqa: E402  the independent repeat rule
+
 SPEC = dict(batch=4, n=64, cond=2, seed=101, case="dense")
+
+
+def test_the_map_drops_repeated_inputs_when_the_grid_is_built(tmp_path):
+    """dense reads max(cond, 2), diagonal max(cond, 1) and draws nothing from the seed,
+    tridiagonal ignores cond: of 18 grid points 6 are distinct inputs. verification/inputs.py,
+    an independent rule, must then find no two rows for one input."""
+    main(["map", "--adapter", "cholesky", "--cases", "dense", "diagonal", "tridiagonal",
+          "--sizes", "32", "--conds", "0", "1", "2", "--seeds", "101", "202",
+          "--defects", "upper_leak", "--out", str(tmp_path)])
+    rows = list(csv.DictReader(open(tmp_path / "cholesky" / "map.csv")))
+    assert sorted((r["case"], r["cond"], r["seed"]) for r in rows) == [
+        ("dense", "0", "101"), ("dense", "0", "202"), ("diagonal", "0", "101"),
+        ("diagonal", "2", "101"), ("tridiagonal", "0", "101"), ("tridiagonal", "0", "202")]
+    kept, disagree = inputs.distinct(rows)
+    assert len(kept) == len(rows) and not disagree
+    assert "- 12 of 18 grid points dropped as repeats" in (tmp_path / "cholesky" / "map.md").read_text()
 
 
 def test_a_covered_row_rejected_by_another_test_gets_no_ratio(tmp_path):

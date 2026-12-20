@@ -1,0 +1,47 @@
+$ pytest -q tests/test_cholesky.py -k repeated   # before the fix
+F                                                                        [100%]
+=================================== FAILURES ===================================
+__________ test_the_map_drops_repeated_inputs_when_the_grid_is_built ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-discobox/pytest-11/test_the_map_drops_repeated_in0')
+
+    def test_the_map_drops_repeated_inputs_when_the_grid_is_built(tmp_path):
+        """dense reads max(cond, 2), diagonal max(cond, 1) and draws nothing from the seed,
+        tridiagonal ignores cond: of 18 grid points 6 are distinct inputs. verification/inputs.py,
+        an independent rule, must then find no two rows for one input."""
+        main(["map", "--adapter", "cholesky", "--cases", "dense", "diagonal", "tridiagonal",
+              "--sizes", "32", "--conds", "0", "1", "2", "--seeds", "101", "202",
+              "--defects", "upper_leak", "--out", str(tmp_path)])
+        rows = list(csv.DictReader(open(tmp_path / "cholesky" / "map.csv")))
+>       assert sorted((r["case"], r["cond"], r["seed"]) for r in rows) == [
+            ("dense", "0", "101"), ("dense", "0", "202"), ("diagonal", "0", "101"),
+            ("diagonal", "2", "101"), ("tridiagonal", "0", "101"), ("tridiagonal", "0", "202")]
+E       AssertionError: assert [('dense', '0..., '202'), ...] == [('dense', '0..., '0', '202')]
+E         
+E         At index 2 diff: ('dense', '1', '101') != ('diagonal', '0', '101')
+E         Left contains 12 more items, first extra item: ('diagonal', '0', '101')
+E         Use -v to get more diff
+
+tests/test_cholesky.py:29: AssertionError
+----------------------------- Captured stdout call -----------------------------
+upper_leak dense n=32 cond=0 seed=101: threshold 4.132859945486123e-05 4.315837287515549e-05 output is not lower triangular enough
+upper_leak dense n=32 cond=0 seed=202: threshold 4.7064539349607573e-05 4.809511856408345e-05 output is not lower triangular enough
+upper_leak dense n=32 cond=1 seed=101: threshold 4.132859945486123e-05 4.315837287515549e-05 output is not lower triangular enough
+upper_leak dense n=32 cond=1 seed=202: threshold 4.7064539349607573e-05 4.809511856408345e-05 output is not lower triangular enough
+upper_leak dense n=32 cond=2 seed=101: threshold 4.132859945486123e-05 4.315837287515549e-05 output is not lower triangular enough
+upper_leak dense n=32 cond=2 seed=202: threshold 4.7064539349607573e-05 4.809511856408345e-05 output is not lower triangular enough
+upper_leak diagonal n=32 cond=0 seed=101: no-effect None None 
+upper_leak diagonal n=32 cond=0 seed=202: no-effect None None 
+upper_leak diagonal n=32 cond=1 seed=101: no-effect None None 
+upper_leak diagonal n=32 cond=1 seed=202: no-effect None None 
+upper_leak diagonal n=32 cond=2 seed=101: no-effect None None 
+upper_leak diagonal n=32 cond=2 seed=202: no-effect None None 
+upper_leak tridiagonal n=32 cond=0 seed=101: threshold 0.00039318611619854846 0.00041059395276060284 L @ L.T does not reconstruct A
+upper_leak tridiagonal n=32 cond=0 seed=202: threshold 0.00039318611619854846 0.00041059395276060284 L @ L.T does not reconstruct A
+upper_leak tridiagonal n=32 cond=1 seed=101: threshold 0.00039318611619854846 0.00041059395276060284 L @ L.T does not reconstruct A
+upper_leak tridiagonal n=32 cond=1 seed=202: threshold 0.00039318611619854846 0.00041059395276060284 L @ L.T does not reconstruct A
+upper_leak tridiagonal n=32 cond=2 seed=101: threshold 0.00039318611619854846 0.00041059395276060284 L @ L.T does not reconstruct A
+upper_leak tridiagonal n=32 cond=2 seed=202: threshold 0.00039318611619854846 0.00041059395276060284 L @ L.T does not reconstruct A
+=========================== short test summary info ============================
+FAILED tests/test_cholesky.py::test_the_map_drops_repeated_inputs_when_the_grid_is_built
+1 failed, 8 deselected in 2.08s

@@ -101,7 +101,7 @@ def test_map_md_counts_the_covered_rows_and_marks_the_lower_bound(tmp_path):
 def test_map_md_has_no_replay_line_on_cuda(tmp_path, monkeypatch):
     monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
     monkeypatch.setattr(torch.cuda, "get_device_name", lambda i=0: "some GPU")
-    monkeypatch.setattr(tolerance_map.__main__, "map_rows", lambda *args: [])
+    monkeypatch.setattr(tolerance_map.__main__, "map_rows", lambda *args: ([], 0))
     main(["map", "--adapter", "qr_v2", "--cases", "dense", "--sizes", "8", "--seeds", "1",
           "--out", str(tmp_path)])
     md = (tmp_path / "qr_v2" / "map.md").read_text()

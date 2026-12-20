@@ -26,7 +26,7 @@ def test_value_noise_on_repeated_eigenvalues_is_rejected_by_the_sort_test():
 def test_value_noise_has_a_ratio_only_where_the_eigen_test_rejects(n, by, compared):
     """The value_noise model describes the eigen-equation test; from n = 352 the ordering test
     rejects first, and those rows get no ratio."""
-    [row] = map_rows(eigh, [EIGH_DEFECTS["value_noise"]], ["dense"], [n], [1], [0], [101],
+    [row], _ = map_rows(eigh, [EIGH_DEFECTS["value_noise"]], ["dense"], [n], [1], [0], [101],
                      log=lambda s: None)
     assert (row["rejected_by"], row["compared_with"]) == (by, compared), row
     assert (row["ratio"] is not None) == (compared == "model"), row

@@ -228,7 +228,7 @@ def events(monkeypatch):
 
 def test_map_samples_provenance_before_any_work(tmp_path, monkeypatch, events):
     monkeypatch.setattr(tolerance_map.__main__, "map_rows",
-                        lambda *args: events.append("work") or [])
+                        lambda *args: events.append("work") or ([], 0))
     tolerance_map.__main__.main(["map", "--adapter", "qr_v2", "--cases", "dense", "--sizes", "8",
                                "--seeds", "1", "--out", str(tmp_path)])
     assert events == ["provenance", "work"]

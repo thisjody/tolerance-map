@@ -1,10 +1,14 @@
 """Run the map and write results/<adapter>/map.csv and map.md."""
 import csv
+import ctypes
+import hashlib
 import math
 import statistics
 from collections import Counter, defaultdict
 from itertools import product
 from pathlib import Path
+
+import torch
 
 from tolerance_map.defects import PRECISION_DIAL
 from tolerance_map.predict import LOWER_BOUNDS, coverage, covers, modelled_test, predict
@@ -15,10 +19,34 @@ FIELDS = ["adapter", "defect", "case", "n", "cond", "seed", "batch", "status", "
           "reason", "evals"]
 
 
+def input_digest(x) -> str:
+    """sha256 over an input's tensors (dtype, shape, bytes): equal digests, same matrices."""
+    h = hashlib.sha256()
+    for t in x if isinstance(x, tuple) else (x,):
+        if isinstance(t, torch.Tensor):
+            t = t.detach().cpu().contiguous()
+            h.update(f"{t.dtype} {tuple(t.shape)}".encode())
+            h.update(ctypes.string_at(t.data_ptr(), t.numel() * t.element_size()))
+        else:
+            h.update(repr(t).encode())
+    return h.hexdigest()
+
+
 def map_rows(adapter, defects, cases, sizes, batches, conds, seeds, log=print):
+    """(rows, repeats): one row per defect for each grid point whose generated input differs
+    from every earlier grid point's, and the number of grid points dropped as repeats. The
+    generators clamp or ignore cond for most families, some draw nothing from the seed, and a
+    mixed batch of one is a single family's matrix: the input itself is compared, not a rule."""
+    rows, seen, repeats = [], {}, 0
     for (n, batch), case, cond, seed in product(zip(sizes, batches), cases, conds, seeds):
         spec = dict(batch=batch, n=n, cond=cond, seed=seed, case=case)
-        prepared = prepare(adapter, spec)
+        inp = adapter.generate(spec)
+        first = seen.setdefault(input_digest(inp), spec)
+        if first is not spec:
+            repeats += 1
+            log(f"{case} n={n} cond={cond} seed={seed}: dropped, the input of {first}")
+            continue
+        prepared = prepare(adapter, spec, inp)
         for d in defects:
             r = measure(adapter, d, spec, PRECISION_DIAL, prepared)
             pred = predict(adapter.name, d.name, n) if covers(adapter.name, d.name, case, cond) else None
@@ -33,7 +61,8 @@ def map_rows(adapter, defects, cases, sizes, batches, conds, seeds, log=print):
                        rejected_by=by, reason=r.reason, evals=r.evals)
             log(f"{d.name} {case} n={n} cond={cond} seed={seed}: {r.status} "
                 f"{r.accepted} {r.rejected} {row['rejected_by']}")
-            yield row
+            rows.append(row)
+    return rows, repeats
 
 
 def write_map(rows, out_dir: Path, header: str) -> None:
@@ -54,7 +83,8 @@ def write_map(rows, out_dir: Path, header: str) -> None:
              "rejected first has no ratio (compared_with = other_test); it is counted below as "
              "\"another test rejected first\", with that test.", "",
              "measured = sqrt(accepted * rejected), the geometric middle of the final bracket; "
-             "ratio = measured / predicted. Counts are over cases x cond x seed.", "",
+             "ratio = measured / predicted. Counts are over the distinct inputs of the grid "
+             "cases x cond x seed.", "",
              "| defect | n | predicted | measured median [min, max] | ratio median [min, max] "
              "| statuses | rejected by |", "|---|---|---|---|---|---|---|"]
     for (defect, n), rs in groups.items():

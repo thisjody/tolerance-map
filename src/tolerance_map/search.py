@@ -70,9 +70,10 @@ def bisect(verdict: Verdict, floor: float = FLOOR, ceiling: float = CEILING) -> 
     return res
 
 
-def prepare(adapter, spec: dict) -> tuple:
-    """The spec's input, its reference output, and the checker's verdict on the reference."""
-    inp = adapter.generate(spec)
+def prepare(adapter, spec: dict, inp=None) -> tuple:
+    """The spec's input (generated unless given), its reference output, and the checker's
+    verdict on the reference."""
+    inp = adapter.generate(spec) if inp is None else inp
     ref = adapter.reference(inp)
     return inp, ref, adapter.check(inp, ref)
 
