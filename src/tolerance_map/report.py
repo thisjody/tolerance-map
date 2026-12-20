@@ -45,10 +45,11 @@ def map_rows(adapter, defects, cases, sizes, batches, conds, seeds, log=print) -
     is a single family's matrix: the input itself is compared, not a rule.
 
     Per size, every grid point's input is generated and digested (one in memory at a time),
-    and the grid points are grouped by digest. A group is measured once, labelled by its first
-    grid point (in the order cases x conds x seeds as given) that a model covers for any of
-    `defects`, else by its first; `same_input_as` lists the others. Only the label's input is
-    generated again, and must digest the same."""
+    and the grid points are grouped by digest. A group is measured once, labelled by its grid
+    point that the most of `defects` cover (covers()), the first of a tie in the order cases x
+    conds x seeds as given; `same_input_as` lists the others. A prediction another grid point
+    of the group would have received is lost only if two grid points are covered by different
+    defects. Only the label's input is generated again, and must digest the same."""
     rows = []
     for n, batch in zip(sizes, batches):
         groups: dict = {}  # digest (a new object() for an input with none) -> grid points
@@ -56,8 +57,8 @@ def map_rows(adapter, defects, cases, sizes, batches, conds, seeds, log=print) -
             spec = dict(batch=batch, n=n, cond=cond, seed=seed, case=case)
             groups.setdefault(input_digest(adapter.generate(spec)) or object(), []).append(spec)
         for digest, specs in groups.items():
-            spec = next((s for s in specs if any(covers(adapter.name, d.name, s["case"], s["cond"])
-                                                 for d in defects)), specs[0])
+            spec = max(specs, key=lambda s: sum(covers(adapter.name, d.name, s["case"], s["cond"])
+                                                for d in defects))  # max keeps the first of a tie
             same = ";".join(_label(s) for s in specs if s is not spec)
             if same:
                 log(f"n={n} {_label(spec)}: the same input as {same}")
@@ -142,8 +143,9 @@ def _repeat_lines(rows) -> list[str]:
     cases = dict.fromkeys([*own, *other])
     lines = [f"- {len(same) + other.total()} grid points, {len(same)} distinct inputs: a grid "
              "point whose generated input is bit-identical to another's (sha256 of the "
-             "tensors) is measured once, under the label of the first of them a model covers, "
-             "else the first (map.csv same_input_as names the others)",
+             "tensors) is measured once, under the label of the one that the most of the defects "
+             "run have a model covering (the first of a tie, in the order cases x cond x seed as "
+             "given); map.csv same_input_as names the others",
              "- grid points measured under another label, per case: "
              + ", ".join(f"{c} {other[c]} of {own[c] + other[c]}" for c in cases)]
     lonely = [c for c in cases if not own[c]]

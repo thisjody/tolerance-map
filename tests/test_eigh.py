@@ -56,8 +56,8 @@ def test_a_repeated_input_is_labelled_by_the_grid_point_a_model_covers(cases, tm
 
 def test_reversing_the_grid_changes_no_measurement_and_no_group(tmp_path):
     """The grid in one order and in reverse: the same measured columns, and the same grid points
-    behind each row. Only the label of an input no model covers may change (the first grid
-    point of its group)."""
+    behind each row. Only a label may change, between grid points the same number of defects
+    cover (the first of the tie in the grid)."""
     def groups(rows):
         return {(r["defect"], frozenset([f"{r['case']}/{r['cond']}/{r['seed']}",
                                          *r["same_input_as"].split(";")])): [r[c] for c in MEASURED]

@@ -30,7 +30,7 @@ dial, and the per-size acceptance threshold.
 | `defects/` | spoil a correct output by a dial `t >= 0`; `t = 0` returns the output unchanged | see below |
 | `search.py` | for one (adapter, defect, spec): the largest `t` accepted and the smallest rejected, by bisection on a monotone dial; reports `always-pass`, `always-fail`, `non-monotone`, `no-effect` and `reference-rejected` as such, never as a number | shared |
 | `predict.py` | the same threshold derived from the checker's tolerances, with its assumptions stated; "no closed form" where none holds; never a fitted constant | all three adapters |
-| `report.py` | the map as CSV plus a short Markdown table: measured, predicted, ratio; grid points whose generated inputs are bit-identical (sha256 of the tensors) are measured once, under the first of them a model covers for any defect run (else the first), and the row names the others (`same_input_as`) | shared |
+| `report.py` | the map as CSV plus a short Markdown table: measured, predicted, ratio; grid points whose generated inputs are bit-identical (sha256 of the tensors) are measured once, under the one that the most of the defects run cover (`covers()`; the first of a tie in grid order), and the row names the others (`same_input_as`) | shared |
 | `replay.py` | re-run recorded evaluations from the audit's `qr/sweep.csv` and compare verdict and scaled residual row by row | QR degraded control |
 
 The checker source is an input, not part of this repo. `TOLERANCE_MAP_REFKERNELS` points at a checkout of
