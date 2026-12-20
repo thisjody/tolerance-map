@@ -1,0 +1,58 @@
+Item 12: the new tests, each run against code with one planted bug (verification/mutants.py, ids 21 22 26-29), in a scratch worktree of the commit that added them.
+
+=================== b_mutant21.log
+mutant 21: src/tolerance_map/report.py
+- return f"{statistics.median(xs):.3g}
++ return f"{statistics.mean(xs):.3g}
+$ pytest tests/test_qr.py::test_map_md_summary_columns_on_unequal_rows tests/test_defects.py::test_tau_scale_changes_tau_by_exactly_t_relative tests/test_defects.py::test_upper_leak_puts_exactly_t_times_the_mirror_entry_above_the_diagonal tests/test_defects.py::test_vector_tilt_adds_exactly_t_q_k_to_the_closest_pairs_second_vector tests/test_defects.py::test_order_swap_swaps_exactly_the_pairs_closer_than_t_scale
+=========================== short test summary info ============================
+FAILED tests/test_qr.py::test_map_md_summary_columns_on_unequal_rows - assert...
+1 failed, 7 passed in 2.05s
+
+=================== b_mutant22.log
+mutant 22: src/tolerance_map/report.py
+- Counter(r["status"] for r in rs)
++ Counter(r["status"] for r in found)
+$ pytest tests/test_qr.py::test_map_md_summary_columns_on_unequal_rows tests/test_defects.py::test_tau_scale_changes_tau_by_exactly_t_relative tests/test_defects.py::test_upper_leak_puts_exactly_t_times_the_mirror_entry_above_the_diagonal tests/test_defects.py::test_vector_tilt_adds_exactly_t_q_k_to_the_closest_pairs_second_vector tests/test_defects.py::test_order_swap_swaps_exactly_the_pairs_closer_than_t_scale
+=========================== short test summary info ============================
+FAILED tests/test_qr.py::test_map_md_summary_columns_on_unequal_rows - assert...
+1 failed, 7 passed in 2.01s
+
+=================== b_mutant26.log
+mutant 26: src/tolerance_map/defects.py
+- (tau.double() * (1 + t)).float()
++ (tau.double() * (1 + t + t * t)).float()
+$ pytest tests/test_qr.py::test_map_md_summary_columns_on_unequal_rows tests/test_defects.py::test_tau_scale_changes_tau_by_exactly_t_relative tests/test_defects.py::test_upper_leak_puts_exactly_t_times_the_mirror_entry_above_the_diagonal tests/test_defects.py::test_vector_tilt_adds_exactly_t_q_k_to_the_closest_pairs_second_vector tests/test_defects.py::test_order_swap_swaps_exactly_the_pairs_closer_than_t_scale
+=========================== short test summary info ============================
+FAILED tests/test_defects.py::test_tau_scale_changes_tau_by_exactly_t_relative[0.001]
+FAILED tests/test_defects.py::test_tau_scale_changes_tau_by_exactly_t_relative[0.3]
+2 failed, 6 passed in 2.12s
+
+=================== b_mutant27.log
+mutant 27: src/tolerance_map/defects.py
+- (t * z * out.double().mT).triu(1)
++ (t * t * z * out.double().mT).triu(1)
+$ pytest tests/test_qr.py::test_map_md_summary_columns_on_unequal_rows tests/test_defects.py::test_tau_scale_changes_tau_by_exactly_t_relative tests/test_defects.py::test_upper_leak_puts_exactly_t_times_the_mirror_entry_above_the_diagonal tests/test_defects.py::test_vector_tilt_adds_exactly_t_q_k_to_the_closest_pairs_second_vector tests/test_defects.py::test_order_swap_swaps_exactly_the_pairs_closer_than_t_scale
+=========================== short test summary info ============================
+FAILED tests/test_defects.py::test_upper_leak_puts_exactly_t_times_the_mirror_entry_above_the_diagonal[0.001]
+FAILED tests/test_defects.py::test_upper_leak_puts_exactly_t_times_the_mirror_entry_above_the_diagonal[0.3]
+2 failed, 6 passed in 1.98s
+
+=================== b_mutant28.log
+mutant 28: src/tolerance_map/defects.py
+- q[b, :, k + 1] += t * q[b, :, k]
++ q[b, :, k + 1] += t * q[b, :, k + 1]
+$ pytest tests/test_qr.py::test_map_md_summary_columns_on_unequal_rows tests/test_defects.py::test_tau_scale_changes_tau_by_exactly_t_relative tests/test_defects.py::test_upper_leak_puts_exactly_t_times_the_mirror_entry_above_the_diagonal tests/test_defects.py::test_vector_tilt_adds_exactly_t_q_k_to_the_closest_pairs_second_vector tests/test_defects.py::test_order_swap_swaps_exactly_the_pairs_closer_than_t_scale
+=========================== short test summary info ============================
+FAILED tests/test_defects.py::test_vector_tilt_adds_exactly_t_q_k_to_the_closest_pairs_second_vector[0.001]
+FAILED tests/test_defects.py::test_vector_tilt_adds_exactly_t_q_k_to_the_closest_pairs_second_vector[0.3]
+2 failed, 6 passed in 1.98s
+
+=================== b_mutant29.log
+mutant 29: src/tolerance_map/defects.py
+- < t * scale).long()
++ <= t * scale).long()
+$ pytest tests/test_qr.py::test_map_md_summary_columns_on_unequal_rows tests/test_defects.py::test_tau_scale_changes_tau_by_exactly_t_relative tests/test_defects.py::test_upper_leak_puts_exactly_t_times_the_mirror_entry_above_the_diagonal tests/test_defects.py::test_vector_tilt_adds_exactly_t_q_k_to_the_closest_pairs_second_vector tests/test_defects.py::test_order_swap_swaps_exactly_the_pairs_closer_than_t_scale
+=========================== short test summary info ============================
+FAILED tests/test_defects.py::test_order_swap_swaps_exactly_the_pairs_closer_than_t_scale
+1 failed, 7 passed in 1.94s
