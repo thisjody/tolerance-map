@@ -11,6 +11,7 @@ depends on the input alone.
 import csv
 import hashlib
 import math
+import statistics
 from collections import defaultdict
 from pathlib import Path
 
@@ -109,9 +110,9 @@ def replay(sweep: Path, target: str, out_dir: Path, sizes=None, log=print) -> No
              "| n | rows | pass recorded | pass ours | verdicts agree | "
              "factor_scaled rel. diff median | max |", "|---|---|---|---|---|---|---|"]
     for n, rs in sorted(by_n.items()):
-        diffs = sorted(r["rel_diff"] for r in rs)
+        diffs = [r["rel_diff"] for r in rs]
         lines.append(f"| {n} | {len(rs)} | {sum(r['pass_v2_recorded'] for r in rs)} | "
                      f"{sum(r['pass_v2_ours'] for r in rs)} | "
                      f"{sum(r['verdict_agrees'] for r in rs)} | "
-                     f"{diffs[len(diffs) // 2]:.3g} | {diffs[-1]:.3g} |")
+                     f"{statistics.median(diffs):.3g} | {max(diffs):.3g} |")
     (out_dir / "replay.md").write_text("\n".join(lines) + "\n")

@@ -1,0 +1,25 @@
+$ pytest -q tests/test_qr.py -k median   # before the fix
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____________________ test_replay_table_median_is_the_median ____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-discobox/pytest-14/test_replay_table_median_is_th0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f4648307a40>
+
+    def test_replay_table_median_is_the_median(tmp_path, monkeypatch):
+        """Four rows with rel_diff 0, 1, 3, 10: the median is 2, not the upper middle value 3."""
+        diffs = iter([0.0, 1.0, 3.0, 10.0])
+        monkeypatch.setattr(tolerance_map.replay, "replay_row", lambda row, control: dict(
+            status="replayed", pass_v2_ours=True, factor_scaled_ours=1.0, rel_diff=next(diffs)))
+        write_sweep(tmp_path / "sweep.csv", [["geqrf_bf16in", "dense", 8, 2, 2, s, "True", 1.0]
+                                             for s in range(4)])
+        replay(tmp_path / "sweep.csv", "geqrf_bf16in", tmp_path / "out", log=lambda s: None)
+>       assert "| 8 | 4 | 4 | 4 | 4 | 2 | 10 |" in (tmp_path / "out" / "replay.md").read_text()
+E       assert '| 8 | 4 | 4 | 4 | 4 | 2 | 10 |' in "# replay of `geqrf_bf16in` from the audit's qr/sweep.csv\n\n- torch 2.16.0+cpu\n- torch.cuda.is_available() = False\n...rdicts agree | factor_scaled rel. diff median | max |\n|---|---|---|---|---|---|---|\n| 8 | 4 | 4 | 4 | 4 | 3 | 10 |\n"
+E        +  where "# replay of `geqrf_bf16in` from the audit's qr/sweep.csv\n\n- torch 2.16.0+cpu\n- torch.cuda.is_available() = False\n...rdicts agree | factor_scaled rel. diff median | max |\n|---|---|---|---|---|---|---|\n| 8 | 4 | 4 | 4 | 4 | 3 | 10 |\n" = read_text()
+E        +    where read_text = ((PosixPath('/tmp/pytest-of-discobox/pytest-14/test_replay_table_median_is_th0') / 'out') / 'replay.md').read_text
+
+tests/test_qr.py:209: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_qr.py::test_replay_table_median_is_the_median - assert '| 8...
+1 failed, 28 deselected in 1.91s

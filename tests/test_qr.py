@@ -6,6 +6,7 @@ import pytest
 import torch
 
 import tolerance_map.__main__
+import tolerance_map.replay
 from tolerance_map.__main__ import main
 from tolerance_map.adapters import qr_v2
 from tolerance_map.adapters.base import provenance
@@ -195,6 +196,17 @@ def test_chunked_and_whole_batch_verdicts_agree():
     row = dict(case="dense", n="8", batch="12", cond="0", seed="101", factor_scaled="1")
     whole, chunked = replay_row(row, control, chunk=12), replay_row(row, control, chunk=5)
     assert whole == chunked and whole["pass_v2_ours"] is False
+
+
+def test_replay_table_median_is_the_median(tmp_path, monkeypatch):
+    """Four rows with rel_diff 0, 1, 3, 10: the median is 2, not the upper middle value 3."""
+    diffs = iter([0.0, 1.0, 3.0, 10.0])
+    monkeypatch.setattr(tolerance_map.replay, "replay_row", lambda row, control: dict(
+        status="replayed", pass_v2_ours=True, factor_scaled_ours=1.0, rel_diff=next(diffs)))
+    write_sweep(tmp_path / "sweep.csv", [["geqrf_bf16in", "dense", 8, 2, 2, s, "True", 1.0]
+                                         for s in range(4)])
+    replay(tmp_path / "sweep.csv", "geqrf_bf16in", tmp_path / "out", log=lambda s: None)
+    assert "| 8 | 4 | 4 | 4 | 4 | 2 | 10 |" in (tmp_path / "out" / "replay.md").read_text()
 
 
 def test_rel_diff_is_relative_to_the_record():
