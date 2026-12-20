@@ -16,7 +16,7 @@ from tolerance_map.search import measure, prepare
 
 FIELDS = ["adapter", "defect", "case", "n", "cond", "seed", "batch", "status", "accepted",
           "rejected", "predicted", "ratio", "compared_with", "expected_test", "rejected_by",
-          "reason", "evals"]
+          "reason", "evals", "source_hash"]
 
 
 def input_digest(x) -> str:

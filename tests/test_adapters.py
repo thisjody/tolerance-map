@@ -15,7 +15,7 @@ import test_eigh
 import test_qr
 import tolerance_map.__main__
 import tolerance_map.replay
-from tolerance_map.adapters import cholesky, eigh, qr_v2
+from tolerance_map.adapters import base, cholesky, eigh, qr_v2
 from tolerance_map.adapters.base import load_pinned, provenance
 from tolerance_map.defects import DEFECTS, PRECISION_DIAL
 from tolerance_map.predict import modelled_test, predict
@@ -157,18 +157,72 @@ def code_commit(root):
     return provenance(qr_v2.REL_PATH, root=root)[0]
 
 
+def make_repo(root: Path) -> str:
+    """A one-commit repository at root holding src/f; returns its HEAD."""
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", str(root)]
+    (root / "src").mkdir()
+    (root / "src" / "f").write_text("1")
+    subprocess.run([*git, "init", "-q"], check=True)
+    subprocess.run([*git, "add", "src"], check=True)
+    subprocess.run([*git, "commit", "-qm", "c"], check=True)
+    return subprocess.run([*git, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+
+
 @pytest.fixture
 def repo(tmp_path, monkeypatch):
     """A one-commit repository holding src/f, and its HEAD."""
     monkeypatch.delenv("TOLERANCE_MAP_CODE_COMMIT", raising=False)
-    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", str(tmp_path)]
-    (tmp_path / "src").mkdir()
-    (tmp_path / "src" / "f").write_text("1")
-    subprocess.run([*git, "init", "-q"], check=True)
-    subprocess.run([*git, "add", "src"], check=True)
-    subprocess.run([*git, "commit", "-qm", "c"], check=True)
-    head = subprocess.run([*git, "rev-parse", "HEAD"], capture_output=True, text=True)
-    return tmp_path, head.stdout.strip()
+    return tmp_path, make_repo(tmp_path)
+
+
+@needs_checkout
+def test_provenance_ignores_git_variables_naming_another_repository(repo, tmp_path_factory,
+                                                                    monkeypatch):
+    """As inside another repository's hook: GIT_DIR and friends point elsewhere."""
+    root, head = repo
+    other = tmp_path_factory.mktemp("other")
+    make_repo(other)
+    (other / "src" / "f").write_text("other is dirty")
+    monkeypatch.setenv("GIT_DIR", str(other / ".git"))
+    monkeypatch.setenv("GIT_WORK_TREE", str(other))
+    monkeypatch.setenv("GIT_INDEX_FILE", str(other / ".git" / "index"))
+    assert code_commit(root) == f"code commit: {head}"
+
+
+@needs_checkout
+def test_provenance_says_state_unknown_when_git_status_fails(repo):
+    root, head = repo
+    (root / ".git" / "index").write_bytes(b"not an index")
+    assert code_commit(root) == f"code commit: {head} (state unknown: git status failed)"
+
+
+def test_source_hash_is_over_the_running_files_and_the_three_root_files(tmp_path):
+    pkg = tmp_path / "src" / "tolerance_map"
+    files = {"src/tolerance_map/a.py": b"1", "src/tolerance_map/adapters/b.py": b"2",
+             "pins.toml": b"p", "pyproject.toml": b"q", "uv.lock": b"u", "README.md": b"not code"}
+    for rel, data in files.items():
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_bytes(data)
+    (pkg / "__pycache__").mkdir()
+    (pkg / "__pycache__" / "a.pyc").write_bytes(b"compiled")
+    del files["README.md"]
+    lines = "".join(f"{hashlib.sha256(files[p]).hexdigest()}  {p}\n" for p in sorted(files))
+    want = hashlib.sha256(lines.encode()).hexdigest()
+    assert base.source_hash(tmp_path, pkg) == want
+    (pkg / "__pycache__" / "a.pyc").write_bytes(b"recompiled")
+    assert base.source_hash(tmp_path, pkg) == want
+    (pkg / "a.py").write_bytes(b"3")
+    assert base.source_hash(tmp_path, pkg) != want
+
+
+def test_source_hash_command_prints_the_hash_of_this_tree(capsys):
+    tolerance_map.__main__.main(["source-hash"])
+    assert capsys.readouterr().out == f"{base.source_hash()}\n"
+
+
+@needs_checkout
+def test_provenance_lines_carry_the_source_hash():
+    assert f"source hash: {base.source_hash()}" in provenance(qr_v2.REL_PATH)
 
 
 @needs_checkout

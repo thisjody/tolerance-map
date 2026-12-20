@@ -1,0 +1,46 @@
+$ pytest -q -rf tests/test_adapters.py -k "git_variables or status_fails or source_hash"; pytest -q -rf tests/test_qr.py   # before the fix
+FFFFF                                                                    [100%]
+=================================== FAILURES ===================================
+E   AssertionError: assert 'code commit:... git checkout' == 'code commit:...f89a06223bfbd'
+      
+      - code commit: cd3131857e85804a1aa937eac39f89a06223bfbd
+      + code commit: not a git checkout
+/home/jodyNew/scratch/tm-round6/src/tests/test_adapters.py:189: AssertionError: assert 'code commit:... git checkout' == 'code commit:...f89a06223bfbd'
+E   AssertionError: assert 'code commit:...f89a06223bfbd' == 'code commit:...tatus failed)'
+      
+      Skipping 42 identical leading characters in diff, use -v to show
+      - 9a06223bfbd (state unknown: git status failed)
+      + 9a06223bfbd
+/home/jodyNew/scratch/tm-round6/src/tests/test_adapters.py:196: AssertionError: assert 'code commit:...f89a06223bfbd' == 'code commit:...tatus failed)'
+E   AttributeError: module 'tolerance_map.adapters.base' has no attribute 'source_hash'
+/home/jodyNew/scratch/tm-round6/src/tests/test_adapters.py:211: AttributeError: module 'tolerance_map.adapters.base' has no attribute 'source_hash'
+E   argparse.ArgumentError: argument cmd: invalid choice: 'source-hash' (choose from map, replay)
+
+During handling of the above exception, another exception occurred:
+E   SystemExit: 2
+----------------------------- Captured stderr call -----------------------------
+usage: tolerance_map [-h] {map,replay} ...
+tolerance_map: error: argument cmd: invalid choice: 'source-hash' (choose from map, replay)
+/home/jodyNew/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/argparse.py:2637: SystemExit: 2
+E   AttributeError: module 'tolerance_map.adapters.base' has no attribute 'source_hash'
+/home/jodyNew/scratch/tm-round6/src/tests/test_adapters.py:225: AttributeError: module 'tolerance_map.adapters.base' has no attribute 'source_hash'
+=========================== short test summary info ============================
+FAILED tests/test_adapters.py::test_provenance_ignores_git_variables_naming_another_repository
+FAILED tests/test_adapters.py::test_provenance_says_state_unknown_when_git_status_fails
+FAILED tests/test_adapters.py::test_source_hash_is_over_the_running_files_and_the_three_root_files
+FAILED tests/test_adapters.py::test_source_hash_command_prints_the_hash_of_this_tree
+FAILED tests/test_adapters.py::test_provenance_lines_carry_the_source_hash - ...
+5 failed, 270 deselected in 2.09s
+............F...........F....                                            [100%]
+=================================== FAILURES ===================================
+E   KeyError: 'source_hash'
+----------------------------- Captured stdout call -----------------------------
+tau_scale dense n=8 cond=0 seed=1: threshold 4.947050303081549e-06 5.055376598967519e-06 Q is not orthogonal enough
+tau_scale dense n=16 cond=0 seed=1: threshold 9.07293025972535e-06 9.474623200023529e-06 Q is not orthogonal enough
+/home/jodyNew/scratch/tm-round6/src/tests/test_qr.py:61: KeyError: 'source_hash'
+E   AttributeError: module 'tolerance_map.adapters.base' has no attribute 'source_hash'
+/home/jodyNew/scratch/tm-round6/src/tests/test_qr.py:158: AttributeError: module 'tolerance_map.adapters.base' has no attribute 'source_hash'
+=========================== short test summary info ============================
+FAILED tests/test_qr.py::test_map_command_takes_one_batch_per_size_and_writes_lf
+FAILED tests/test_qr.py::test_replay_on_cpu_labels_its_stream - AttributeErro...
+2 failed, 27 passed in 7.26s

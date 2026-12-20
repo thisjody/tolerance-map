@@ -37,6 +37,14 @@ The checker source is an input, not part of this repo. `TOLERANCE_MAP_REFKERNELS
 gpu-mode/reference-kernels at the pinned commit in `pins.toml`; the adapter refuses to run if the checker
 file's sha256 differs from the pin.
 
+Every result header (`map.md`, `replay.md`, and a column of `map.csv`) names the code commit and a
+`source hash:` measured from the files that ran: the sha256 of `sha256sum`-style lines ("digest, two
+spaces, path"), sorted by path, for the files under `src/tolerance_map` (not `__pycache__`) and
+`pins.toml`, `pyproject.toml`, `uv.lock`. `python -m tolerance_map source-hash` prints it; from a
+checkout, `(find src/tolerance_map -type f -not -path '*/__pycache__/*'; printf '%s\n' pins.toml
+pyproject.toml uv.lock) | LC_ALL=C sort | xargs sha256sum | sha256sum` gives the same value. A commit
+that is only declared (a container has no `.git`) can be checked against it.
+
 ## Adapters and their defects
 
 Every defect is seeded, returns the output bit-identical at `t = 0`, and names the checker test it is

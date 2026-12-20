@@ -9,6 +9,7 @@ import tolerance_map.__main__
 import tolerance_map.replay
 from tolerance_map.__main__ import main
 from tolerance_map.adapters import qr_v2
+from tolerance_map.adapters import base
 from tolerance_map.adapters.base import provenance
 from tolerance_map.defects import PRECISION_DIAL, QR_DEFECTS, round_bits
 from tolerance_map.predict import covers, predict
@@ -57,11 +58,12 @@ def test_map_command_takes_one_batch_per_size_and_writes_lf(tmp_path):
     main(["map", "--adapter", "qr_v2", "--cases", "dense", "--sizes", "8", "16", "--batch", "2",
           "1", "--seeds", "1", "--defects", "tau_scale", "--out", str(tmp_path)])
     raw = (tmp_path / "qr_v2" / "map.csv").read_bytes()
-    assert [(r["n"], r["batch"]) for r in csv.DictReader(raw.decode().splitlines())] == [
-        ("8", "2"), ("16", "1")]
+    assert [(r["n"], r["batch"], r["source_hash"]) for r in csv.DictReader(
+        raw.decode().splitlines())] == [("8", "2", base.source_hash()), ("16", "1", base.source_hash())]
     assert b"\r" not in raw
     md = (tmp_path / "qr_v2" / "map.md").read_text()
     assert all(line in md for line in provenance(qr_v2.REL_PATH)), md
+    assert f"- source hash: {base.source_hash()}" in md, md
 
 
 def test_map_predicts_only_on_the_cases_its_model_covers(tmp_path):
@@ -153,6 +155,7 @@ def test_replay_on_cpu_labels_its_stream(tmp_path):
     md = (tmp_path / "out" / "replay.md").read_text()
     assert "torch.cuda.is_available() = False" in md and "different input stream" in md
     assert all(line in md for line in provenance(qr_v2.REL_PATH)), md
+    assert f"- source hash: {base.source_hash()}" in md, md
     assert b"\r" not in (tmp_path / "out" / "replay.csv").read_bytes()
 
 

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import torch
 
-from tolerance_map.adapters.base import provenance
+from tolerance_map.adapters.base import provenance, source_hash
 from tolerance_map.defects import DEFECTS
 from tolerance_map.replay import CONTROLS, environment, replay
 from tolerance_map.report import map_rows, write_map
@@ -28,8 +28,12 @@ def main(argv=None) -> None:
     r.add_argument("--target", choices=list(CONTROLS), required=True)
     r.add_argument("--out", type=Path, required=True)
     r.add_argument("--sizes", nargs="+", type=int, help="only rows with these n")
+    sub.add_parser("source-hash", help="print the source hash the result headers carry")
     a = p.parse_args(argv)
 
+    if a.cmd == "source-hash":
+        print(source_hash())
+        return
     if a.cmd == "replay":
         replay(a.sweep, a.target, a.out, a.sizes)
         return
@@ -40,7 +44,7 @@ def main(argv=None) -> None:
     if not set(a.defects or ()) <= set(defects):
         p.error(f"--defects for {a.adapter}: choose from {list(defects)}")
     adapter = importlib.import_module(f"tolerance_map.adapters.{a.adapter}")
-    sampled = provenance(adapter.REL_PATH)  # before the work, not after a long run
+    sampled, digest = provenance(adapter.REL_PATH), source_hash()  # before the work
     rows, repeats = map_rows(adapter, [defects[d] for d in a.defects or defects], a.cases,
                              a.sizes, batches, a.conds, a.seeds)
     grid = len(a.sizes) * len(a.cases) * len(a.conds) * len(a.seeds)
@@ -52,7 +56,7 @@ def main(argv=None) -> None:
                         f"- {repeats} of {grid} grid points dropped as repeats: the generated "
                         "input was bit-identical to an earlier grid point's (sha256 of the "
                         "tensors); each row is a distinct input"])
-    write_map(rows, a.out / a.adapter, header)
+    write_map([dict(r, source_hash=digest) for r in rows], a.out / a.adapter, header)
 
 
 if __name__ == "__main__":
