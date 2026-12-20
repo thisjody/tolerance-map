@@ -1,9 +1,20 @@
-docs_check.py run on a scratch clone whose README.md had three planted errors:
-  1. Cholesky input_precision, n = 1024: minimum 0.0255 changed to 0.255
-  2. QR output rounding row: "16 bits | 13 bits" swapped to "13 bits | 16 bits"
-  3. "adds 24 more" changed to "adds 12 more"
-Output (exit status 1):
+# docs_check.py on planted errors, in a scratch copy of the fresh clone. Each must be reported; exit non-zero.
 
+$ python3 verification/docs_check.py   (five numbers changed in README.md, two in MATH.md)
 README lacks '| 16 bits | 13 bits |\n| QR | a correct routine run on an input rounded to k bits | 13 bits | 8 bits |': the two QR rounding rows
-README lacks '| Cholesky | input_precision | 0.816 [0.816, 0.816] (7) | 0.51 [0.0255, 0.816] (8) |': ratio row Cholesky input_precision
-README lacks 'adds 24 more of the first kind': no-effect rows in the n = 2048 QR map
+README lacks '| QR | tau_scale | 0.752 [0.739, 0.764] (6) | 0.908 [0.908, 0.908] (6) |': ratio row QR tau_scale
+MATH.md lacks the ratio row Cholesky l_noise: 0.889 [0.812, 0.966] (6) | 1.04 [1.02, 1.08] (6)
+README.md lacks the headline: On the 485 covered rows where the test the model describes is the one that rejects, the ratio runs from 0.451 to 1.52, and the medians by defect and size from 0.451 to 1.33. On 22 covered rows a different test rejects first, and those carry no ratio. On the 171 `order_swap` rows the prediction is a lower bound (ratios 1.01 to 477)
+MATH.md lacks the headline: On the 485 covered rows where the test the model describes is the one that rejects, the ratio runs from 0.451 to 1.52, and the medians by defect and size from 0.451 to 1.33. On 22 covered rows a different test rejects first, and those carry no ratio. On the 171 `order_swap` rows the prediction is a lower bound (ratios 1.01 to 477)
+README lacks '886 grid points give 650 distinct inputs and 3,286 rows': grid points, inputs and rows
+README lacks '`always-pass`, 25 rows': always-pass total
+exit 1
+
+$ one result's source hash changed (results/cholesky/map.md)
+results/cholesky/map.md does not carry the source hash of this tree's code, 165518b2c0045b2160a1ec587961f9212f787bd713bb20fe2ae08a957695e0d5
+exit 1
+
+$ restored: python3 verification/docs_check.py
+docs check: every README number matches results/, every result names the code commit, no code changed after it
+exit 0
+0

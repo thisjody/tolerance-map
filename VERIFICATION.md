@@ -41,7 +41,7 @@ desk's notes, not in this repository; take those lines as the author's statement
 | Economy review | about 7% of `src/` priced as cuttable at an earlier commit and the firm cuts made; a second read at an earlier code commit priced 3 of 888 lines; `src/` is 1,082 lines at the code commit and has not had an economy read since | commits; the report is desk record |
 | Live run: the audit's degraded QR control on a GPU, at the code commit | 1,050 rows regenerated; exact match with the record at n = 32 (150 of 150); a re-draw above that, with accepted counts by n within one of the record; no non-finite value; row for row the same as the run at the earlier code commit | `results/replay_t4/`; that it ran on a Vertex AI spot NVIDIA T4 from an image built at the commit is desk record |
 | Maps, at the code commit | QR (n to 1024, and 2048 at batch 1), Cholesky (n to 1024), eigh (n to 512, and 1024 at batch 1): 886 grid points, 650 distinct inputs, 3,286 rows. The four maps that had also been run one code round earlier, before the label fixes, agree with these in every measured column (2,970 rows; desk record) | `results/` |
-| The README's "Run it" steps from a fresh clone | on Linux (Debian, x86-64, 8 cores): clone, pinned checkout of the checkers, `uv sync`, the suite, the small map, the docs check; and what happens when the checkout variable is unset | `verification/walkthrough.log` |
+| The README's "Run it" steps from a fresh clone | on Linux (Debian, x86-64, 8 cores): clone, pinned checkout of the checkers, `uv sync`, the suite with the checkout variable unset (135 passed, 276 skipped) and set (445 passed, 2 skipped, 44 s), the small map, the refusal to overwrite it, the docs check | `verification/walkthrough.log`, run at the commit before the one that added the log; same code and documents |
 | Docs against results | passed from a fresh clone; shown to fail on planted errors | `verification/docs_check.py`, `verification/red/docs_check_planted.log`; last section |
 
 Reviewers 1 and 2 re-derived prediction formulas from the organizers' tolerance code; reviewer 2 checked
@@ -188,15 +188,13 @@ code commit and is not marked dirty, and that nothing under `src/`, `tests/`, `p
 `pyproject.toml` or `uv.lock` changed after that commit.
 
 - It passes from a fresh clone on the build box (`verification/walkthrough.log`).
-- Shown to fail: with three numbers changed in a scratch copy of the README (one ratio's minimum, two
-  swapped bit counts, one status count) it reported exactly those three and exited non-zero
-  (`verification/red/docs_check_planted.log`).
+- Shown to fail, in a scratch copy of that fresh clone: with five numbers changed in the README and two
+  in `MATH.md` it reported each and exited non-zero; with one result's source hash changed it reported
+  that file; restored, it passed (`verification/red/docs_check_planted.log`).
 - It fails if `verification/inputs.py` finds a repeated input in a map, if a ratio appears on a row not
   marked `compared_with = model` (or the reverse), or if a result's source hash is not that of the code
-  in the tree. It checks the headline
-  counts and ranges the README and `MATH.md` state over all sizes, and `MATH.md`'s ratio table and
-  predicted thresholds, against `results/`, and was shown to
-  fail on two planted errors there (`verification/red/docs_check_math_planted.log`).
+  in the tree. It checks the headline counts and ranges the README and `MATH.md` state over all sizes,
+  and `MATH.md`'s ratio table and predicted thresholds.
 - It does not check prose that is not a number, the other numbers in `MATH.md`, the derivations, the
   figures, the citations, this file, `vertex/`, or whether a `map.csv` was produced by the run its
   `map.md` describes.

@@ -1,55 +1,31 @@
-fresh-clone walk of README 'Run it'
-Sun Dec 20 06:18:47 UTC 2026
-Linux 6.1.0-58-cloud-amd64 x86_64
-8
-Python 3.11.2
-uv 0.13.7 (x86_64-unknown-linux-gnu)
+# README 'Run it', from a fresh clone. 2026-12-20T23:52Z, Debian GNU/Linux 12 (bookworm), x86_64, 8 cores
 
-$ git clone -q /home/jodyNew/scratch/ca-walk/cm.bundle /home/jodyNew/scratch/ca-walk/repo && git -C /home/jodyNew/scratch/ca-walk/repo log --oneline | head -1
-5f85c35 Corrections from the fourth blind review: value_noise's rejecting test above n = 176, the all-size range of ratios, eigh batch sizes, the audit's eigh control, the account of the factor n, figure labels; open points 7 to 9
-[exit 0, 0 s]
+$ git clone <this repository> tolerance-map && cd tolerance-map
+HEAD bf9884b4e869e65d2e56e30ddcfa8b667801ba6a
 
-$ git clone -q https://github.com/gpu-mode/reference-kernels /home/jodyNew/scratch/ca-walk/refkernels && git -C /home/jodyNew/scratch/ca-walk/refkernels checkout -q 5b8c7e99bf1fb04d20f23cd30e6da324330c33df && git -C /home/jodyNew/scratch/ca-walk/refkernels rev-parse HEAD
-5b8c7e99bf1fb04d20f23cd30e6da324330c33df
-[exit 0, 2 s]
+$ git clone https://github.com/gpu-mode/reference-kernels /home/jodyNew/scratch/tm-walk/refkernels
 
-$ uv sync 2>&1 | tail -3
- + sympy==1.14.0
+$ git -C refkernels checkout 5b8c7e99bf1fb04d20f23cd30e6da324330c33df
+ok
+
+$ uv sync
+ + tolerance-map==0.1.0 (from file:///home/jodyNew/scratch/tm-walk/tolerance-map)
  + torch==2.16.0+cpu
  + typing-extensions==4.16.0
-[exit 0, 9 s]
 
-$ uv run pytest -q 2>&1 | tail -4
-    cpu = _conversion_method_template(device=torch.device("cpu"))
-
+$ uv run pytest -q   (TOLERANCE_MAP_REFKERNELS unset)
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-367 passed, 2 skipped, 1 warning in 39.41s
-[exit 0, 43 s]
+135 passed, 276 skipped, 1 warning in 44.23s
 
-$ uv run python -m checker_map map --adapter cholesky --cases dense --sizes 32 176 --conds 1 --seeds 101 --out /home/jodyNew/scratch/ca-walk/out && cat /home/jodyNew/scratch/ca-walk/out/map.md
-/home/jodyNew/scratch/ca-walk/repo/.venv/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:82.)
-  cpu = _conversion_method_template(device=torch.device("cpu"))
-precision dense n=32 cond=1 seed=101: threshold 6.103515625e-05 0.0001220703125 L @ L.T does not reconstruct A
-l_noise dense n=32 cond=1 seed=101: threshold 4.7064539349607573e-05 4.809511856408345e-05 L @ L.T does not reconstruct A
-upper_leak dense n=32 cond=1 seed=101: threshold 4.132859945486123e-05 4.315837287515549e-05 output is not lower triangular enough
-input_precision dense n=32 cond=1 seed=101: threshold 0.0001220703125 0.000244140625 L @ L.T does not reconstruct A
-precision dense n=176 cond=1 seed=101: threshold 0.00048828125 0.0009765625 L @ L.T does not reconstruct A
+$ export TOLERANCE_MAP_REFKERNELS=<the checkout>; uv run pytest -q
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+445 passed, 2 skipped, 1 warning in 43.99s
+
+$ uv run python -m tolerance_map map --adapter cholesky --cases dense --sizes 32 176 --conds 1 --seeds 101 --out /home/jodyNew/scratch/tm-walk/out
 l_noise dense n=176 cond=1 seed=101: threshold 0.00030318794240075293 0.00031661121939721915 L @ L.T does not reconstruct A
 upper_leak dense n=176 cond=1 seed=101: threshold 0.00020529697638030142 0.00021438625004556878 output is not lower triangular enough
 input_precision dense n=176 cond=1 seed=101: threshold 0.0009765625 0.001953125 L @ L.T does not reconstruct A
-cat: /home/jodyNew/scratch/ca-walk/out/map.md: No such file or directory
-[exit 1, 2 s]
 
-$ python3 verification/docs_check.py
-docs check: every README number matches results/, every result names the code commit, no code changed after it
-[exit 0, 1 s]
-
-$ env -u CHECKER_MAP_REFKERNELS uv run python -m checker_map map --adapter cholesky --cases dense --sizes 32 --conds 1 --seeds 101 --out /home/jodyNew/scratch/ca-walk/out2 2>&1 | tail -2; true
-    raise RuntimeError("set CHECKER_MAP_REFKERNELS to a reference-kernels checkout")
-RuntimeError: set CHECKER_MAP_REFKERNELS to a reference-kernels checkout
-[exit 0, 2 s]
-
-(the walk script looked for out/map.md; the map is written to out/cholesky/)
 $ cat out/cholesky/map.md
 # cholesky acceptance map
 
@@ -57,26 +33,43 @@ $ cat out/cholesky/map.md
 - torch.cuda.is_available() = False
 - device: cpu
 - input stream: CPU: different input stream from the audit's; expect different draws, not the recorded inputs
-- code commit: 5f85c3530408857c5cd15a949ed058ebca86a5fc
+- code commit: bf9884b4e869e65d2e56e30ddcfa8b667801ba6a
+- source hash: 165518b2c0045b2160a1ec587961f9212f787bd713bb20fe2ae08a957695e0d5
 - checker problems/linalg/cholesky_py/reference.py sha256: b0334971a413f3a19be634574d54f3885cfdeb1089594df7f1f2759954a0a2ea
 - reference-kernels commit (pinned): 5b8c7e99bf1fb04d20f23cd30e6da324330c33df
 - sizes [32, 176], batch [4, 4], cases 1, cond [1], seeds [101]
+- 2 grid points, 2 distinct inputs: a grid point whose generated input is bit-identical to another's (sha256 of the tensors) is measured once, under the label of the one that the most of the defects run have a model covering (the first of a tie, in the order cases x cond x seed as given); map.csv same_input_as names the others
+- grid points measured under another label, per case: dense 0 of 2
 
-predicted and ratio are given only for the inputs each defect's model covers (predict.py), and the ratio summary is over those rows:
+predicted is given only for the inputs each defect's model covers (predict.py):
 - precision: dense
 - l_noise: dense
 - upper_leak: dense
 - input_precision: dense
 
-measured = sqrt(accepted * rejected), the geometric middle of the final bracket; ratio = measured / predicted. Counts are over cases x cond x seed.
+A covered row has a ratio only if the checker test its model describes is the one that rejected (map.csv compared_with = model). A covered row that another test rejected first has no ratio (compared_with = other_test); it is counted below as "another test rejected first", with that test. A covered row with no threshold (non-monotone, always-pass, always-fail, no-effect, reference-rejected) has compared_with = no_threshold; a row the model does not cover has it empty.
+
+measured = sqrt(accepted * rejected), the geometric middle of the final bracket; ratio = measured / predicted, except against a lower bound, where ratio = rejected / predicted, at least 1 by construction. Counts are over the distinct inputs of the grid cases x cond x seed.
 
 | defect | n | predicted | measured median [min, max] | ratio median [min, max] | statuses | rejected by |
 |---|---|---|---|---|---|---|
-| precision | 32 | 0.000152 | 8.63e-05 [8.63e-05, 8.63e-05] | 0.568 [0.568, 0.568] (1 covered row) | threshold 1 | L @ L.T does not reconstruct A 1 |
-| l_noise | 32 | 6.46e-05 | 4.76e-05 [4.76e-05, 4.76e-05] | 0.737 [0.737, 0.737] (1 covered row) | threshold 1 | L @ L.T does not reconstruct A 1 |
-| upper_leak | 32 | 3.73e-05 | 4.22e-05 [4.22e-05, 4.22e-05] | 1.13 [1.13, 1.13] (1 covered row) | threshold 1 | output is not lower triangular enough 1 |
-| input_precision | 32 | 0.000212 | 0.000173 [0.000173, 0.000173] | 0.816 [0.816, 0.816] (1 covered row) | threshold 1 | L @ L.T does not reconstruct A 1 |
-| precision | 176 | 0.000765 | 0.000691 [0.000691, 0.000691] | 0.903 [0.903, 0.903] (1 covered row) | threshold 1 | L @ L.T does not reconstruct A 1 |
-| l_noise | 176 | 0.000325 | 0.00031 [0.00031, 0.00031] | 0.954 [0.954, 0.954] (1 covered row) | threshold 1 | L @ L.T does not reconstruct A 1 |
-| upper_leak | 176 | 0.000184 | 0.00021 [0.00021, 0.00021] | 1.14 [1.14, 1.14] (1 covered row) | threshold 1 | output is not lower triangular enough 1 |
-| input_precision | 176 | 0.00116 | 0.00138 [0.00138, 0.00138] | 1.19 [1.19, 1.19] (1 covered row) | threshold 1 | L @ L.T does not reconstruct A 1 |
+| precision | 32 | 0.000152 | 8.63e-05 [8.63e-05, 8.63e-05] | 0.568 [0.568, 0.568] (1 covered row, 1 with a threshold) | threshold 1 | L @ L.T does not reconstruct A 1 |
+| l_noise | 32 | 6.46e-05 | 5.24e-05 [5.24e-05, 5.24e-05] | 0.812 [0.812, 0.812] (1 covered row, 1 with a threshold) | threshold 1 | L @ L.T does not reconstruct A 1 |
+| upper_leak | 32 | 3.73e-05 | 4.22e-05 [4.22e-05, 4.22e-05] | 1.13 [1.13, 1.13] (1 covered row, 1 with a threshold) | threshold 1 | output is not lower triangular enough 1 |
+| input_precision | 32 | 0.000212 | 0.000173 [0.000173, 0.000173] | 0.816 [0.816, 0.816] (1 covered row, 1 with a threshold) | threshold 1 | L @ L.T does not reconstruct A 1 |
+| precision | 176 | 0.000765 | 0.000691 [0.000691, 0.000691] | 0.903 [0.903, 0.903] (1 covered row, 1 with a threshold) | threshold 1 | L @ L.T does not reconstruct A 1 |
+| l_noise | 176 | 0.000325 | 0.00031 [0.00031, 0.00031] | 0.954 [0.954, 0.954] (1 covered row, 1 with a threshold) | threshold 1 | L @ L.T does not reconstruct A 1 |
+| upper_leak | 176 | 0.000184 | 0.00021 [0.00021, 0.00021] | 1.14 [1.14, 1.14] (1 covered row, 1 with a threshold) | threshold 1 | output is not lower triangular enough 1 |
+| input_precision | 176 | 0.00116 | 0.00138 [0.00138, 0.00138] | 1.19 [1.19, 1.19] (1 covered row, 1 with a threshold) | threshold 1 | L @ L.T does not reconstruct A 1 |
+
+$ the same command again (refused: the directory is not empty)
+tolerance_map: error: /home/jodyNew/scratch/tm-walk/out/cholesky is a non-empty directory; pass --force to write into it
+
+$ uv run python -m tolerance_map source-hash
+/home/jodyNew/scratch/tm-walk/tolerance-map/.venv/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:82.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+165518b2c0045b2160a1ec587961f9212f787bd713bb20fe2ae08a957695e0d5
+
+$ python3 verification/docs_check.py
+docs check: every README number matches results/, every result names the code commit, no code changed after it
+exit 0
