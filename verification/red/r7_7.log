@@ -1,0 +1,58 @@
+# RED for item 7. Parts 1-3: the tests before item 7 (worktree of the commit 'replay: a non-finite factor_scaled differs, is counted apart and stays out of median and max; say what a match shows', PYTHONPATH=its src), then the same command on the new tests.
+
+## 1. PYTEST_ADDOPTS='--deselect tests/test_adapters.py::test_refuses_checker_with_wrong_sha256[eigh]' reaches the subprocess of test_wrong_sha256_tests_run_without_the_variable (expects 3 passed)
+### before
+>       assert "3 passed" in out, out
+E       AssertionError: ..
+E         2 passed, 251 deselected in 2.04s
+E
+1 failed, 252 deselected in 5.19s
+### after (this test and test_wrong_sha256_tests_run_whatever_pytest_addopts_says)
+2 passed, 254 deselected in 8.11s
+
+## 2. a checker file with the wrong sha256: collection of tests/test_eigh.py (TOLERANCE_MAP_REFKERNELS=a directory holding only a planted eigh reference.py)
+### before: collection swallows the refusal
+
+14 tests collected in 1.93s
+### after
+==================================== ERRORS ====================================
+_____________________ ERROR collecting tests/test_eigh.py ______________________
+    raise RuntimeError(f"refusing {path}: sha256 {got} != pinned {pinned}")
+E   RuntimeError: refusing /tmp/tmp.ikzyqZtARW/problems/linalg/eigh_py/reference.py: sha256 afde4e21715bcc76e4344a0bf419554684993cb991897c3296526c4ccffb57a0 != pinned 56c91b22d96a078dcb2d77c89b8f5a74e6873a2ccee5c22b6853c04b9e666c7c
+
+## 3. a pre-commit hook from the user's global git config (GIT_CONFIG_GLOBAL with core.hooksPath) runs in make_repo
+### before
+E                                                                        [100%]
+        CalledProcessError. The CalledProcessError object will have the return code
+>               raise CalledProcessError(retcode, process.args,
+E               subprocess.CalledProcessError: Command '['git', '-c', 'commit.gpgsign=false', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-C', '/tmp/pytest-of-discobox/pytest-58/test_provenance_is_dirty_only_0', 'commit', '-qm', 'c']' returned non-zero exit status 1.
+/home/jodyNew/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/subprocess.py:571: CalledProcessError
+### after
+2 passed, 290 deselected in 2.14s
+
+
+## 5. the order_swap row test. Planted in a scratch copy of the new tree: report.py takes the lower-bound ratio from the geometric middle, not the rejected end.
+E       AssertionError: {'adapter': 'eigh', 'defect': 'order_swap', 'case': 'dense', 'n': '16', ...}
+E       assert ('threshold' == 'threshold'
+E         
+E           threshold and 234.22784936214038 == 236.77842341511936)
+E        +  where 234.22784936214038 = float('234.22784936214038')
+1 failed, 14 deselected in 2.00s
+
+## 6. noise_seed pinned. Planted in a scratch copy of the new tree: noise_seed shifts right two bits, not one.
+E       AssertionError: assert 2598227893506345605 == (10392911574025382423 >> 1)
+E        +  where 2598227893506345605 = noise_seed(101)
+E        +  and   10392911574025382423 = <built-in method from_bytes of type object at 0x149e808>(b'\x90;\n\x037\xd4*\x17', 'big')
+E        +    where <built-in method from_bytes of type object at 0x149e808> = int.from_bytes
+E       AssertionError: assert 3376175758815924793 == (13504703035263699172 >> 1)
+E        +  where 3376175758815924793 = noise_seed(202)
+E        +  and   13504703035263699172 = <built-in method from_bytes of type object at 0x149e808>(b'\xbbjW\xdc\x0e\x08H\xe4', 'big')
+E        +    where <built-in method from_bytes of type object at 0x149e808> = int.from_bytes
+
+## 7. the eigh half of the other_test rule: a dense n = 352 value_noise row carries no ratio. Planted in a scratch copy of the new tree: the rule reverted (a covered row with a threshold is compared with the model whichever test rejected).
+E       AssertionError: {'adapter': 'eigh', 'defect': 'value_noise', 'batch': 1, 'n': 352, ...}
+E       assert ('eigenvalues...der', 'model') == ('eigenvalues... 'other_test')
+E         
+E         At index 1 diff: 'model' != 'other_test'
+E         Use -v to get more diff
+1 failed, 1 passed, 13 deselected in 2.18s

@@ -95,16 +95,21 @@ def provenance(rel_path: str, root: Path = REPO, digest: str | None = None) -> l
             + tomllib.loads(PINS.read_text())["reference_kernels"]["commit"]]
 
 
+class CheckoutMissing(RuntimeError):
+    """TOLERANCE_MAP_REFKERNELS is unset, or names no checker file. A file whose sha256
+    differs from the pin is a plain RuntimeError: it must never pass for a missing checkout."""
+
+
 @cache
 def load_pinned(rel_path: str) -> types.ModuleType:
     """Import an organizers' checker file after verifying its sha256 against pins.toml."""
     root = os.environ.get("TOLERANCE_MAP_REFKERNELS")
     if not root:
-        raise RuntimeError("set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout")
+        raise CheckoutMissing("set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout")
     path = Path(root) / rel_path
     if not path.is_file():
-        raise RuntimeError(f"TOLERANCE_MAP_REFKERNELS={root} has no {rel_path}: point it at a "
-                           "reference-kernels checkout at the commit in pins.toml")
+        raise CheckoutMissing(f"TOLERANCE_MAP_REFKERNELS={root} has no {rel_path}: point it at "
+                              "a reference-kernels checkout at the commit in pins.toml")
     source = path.read_bytes()
     pinned = tomllib.loads(PINS.read_text())["reference_kernels"]["sha256"][rel_path]
     got = hashlib.sha256(source).hexdigest()

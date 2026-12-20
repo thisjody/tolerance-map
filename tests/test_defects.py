@@ -1,4 +1,5 @@
 """Defects and the k-bit rounding, independent of any checker."""
+import hashlib
 import math
 
 import pytest
@@ -8,7 +9,7 @@ from torch.utils._pytree import tree_leaves
 
 from tolerance_map.adapters import cholesky, eigh, qr_v2
 from tolerance_map.defects import (CHOLESKY_DEFECTS, DEFECTS, EIGH_DEFECTS, PRECISION_DIAL,
-                                 QR_DEFECTS, Defect, _sign_noise, bits, round_bits)
+                                 QR_DEFECTS, Defect, _sign_noise, bits, noise_seed, round_bits)
 from tolerance_map.search import FLOOR, identical
 
 
@@ -126,10 +127,18 @@ def generator_draws(seed: int, n: int) -> torch.Tensor:
     return torch.randn(n, generator=torch.Generator().manual_seed(seed)).double()
 
 
-def test_noise_is_not_correlated_with_the_input_draws():
-    """Over 100 seeds, the mean correlation of the sign noise with the generator's first draws
-    (their sign, value and size), at lags 0..16 (randn pairs draws 8 apart), is within 5 standard
-    errors of 0. It held before the noise had its own stream too (REPORT, item 13)."""
+@pytest.mark.parametrize("seed", [101, 202])
+def test_noise_seed_is_the_pinned_digest_not_the_seed(seed):
+    digest = hashlib.sha256(f"tolerance-map noise {seed}".encode()).digest()
+    assert noise_seed(seed) == int.from_bytes(digest[:8], "big") >> 1 != seed
+
+
+def test_sign_noise_has_no_linear_correlation_with_torch_generator_seed_randn_draws():
+    """Measures the linear (Pearson) correlation of the sign noise with the first randn draws of
+    torch.Generator().manual_seed(seed) on the CPU, taken as signs, values and sizes, at lags
+    0..16 (randn pairs draws 8 apart): over 100 seeds its mean is within 5 standard errors of 0.
+    Those draws are what the organizers' generators start from, but their generators are not
+    called here, so their later draws and transformations are not tested."""
     n, seeds = 4096, range(1, 101)
     se = (1 / n) ** 0.5 / len(seeds) ** 0.5
     for lag in range(17):

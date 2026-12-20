@@ -5,7 +5,7 @@ import pytest
 
 from tolerance_map.__main__ import main
 from tolerance_map.adapters import eigh
-from tolerance_map.adapters.base import load_pinned
+from tolerance_map.adapters.base import CheckoutMissing, load_pinned
 from tolerance_map.defects import EIGH_DEFECTS, PRECISION_DIAL
 from tolerance_map.predict import predict
 from tolerance_map.report import map_rows
@@ -88,6 +88,18 @@ def test_a_case_that_only_repeats_another_is_named_not_lost(tmp_path):
         ("dense", "0"): "", ("dense", "4"): "rowscale/0/6;rowscale/4/6"}, rows
 
 
+def test_a_real_order_swap_row_prints_a_lower_bound_ratio_of_at_least_1(tmp_path):
+    """The ratio against order_swap's lower bound p is rejected / p, in map.csv and as map.md
+    prints it."""
+    [row] = eigh_map(tmp_path, ["dense"], ["0"], ["order_swap"])
+    ratio = float(row["rejected"]) / float(row["predicted"])
+    assert row["status"] == "threshold" and float(row["ratio"]) == ratio >= 1, row
+    md = (tmp_path / "eigh" / "map.md").read_text()
+    printed = f"{ratio:.3g}"
+    assert f"| {printed} [{printed}, {printed}] (1 covered row, 1 with a threshold) |" in md, md
+    assert float(printed) >= 1
+
+
 @pytest.mark.parametrize("name", EIGH_DEFECTS)
 def test_prediction_within_2x_on_dense(name, near_prediction):
     """order_swap's prediction is a lower bound."""
@@ -106,11 +118,12 @@ ORGANIZER_SPECS = [dict(batch=20, n=32, cond=1, seed=53124), dict(batch=40, n=17
 
 
 def _lapack_cases() -> tuple:
-    """The case names, in the checker only. Without a usable checkout there are none here, and
-    collection goes on: the other checkout tests skip (unset) or fail naming the variable."""
+    """The case names, in the checker only. Without a checkout (variable unset, or no file
+    there) there are none here, and collection goes on: the other checkout tests skip (unset) or
+    fail naming the variable. A file with the wrong sha256 fails collection."""
     try:
         return tuple(load_pinned(eigh.REL_PATH)._LAPACK_CASE_TYPES)
-    except RuntimeError:
+    except CheckoutMissing:
         return ()
 
 

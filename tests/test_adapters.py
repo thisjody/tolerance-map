@@ -75,8 +75,10 @@ def test_refuses_checker_with_wrong_sha256(adapter, tmp_path, monkeypatch, fresh
 
 
 def run_pytest(refkernels: str | None, *args) -> str:
-    """pytest's stdout in a subprocess with TOLERANCE_MAP_REFKERNELS unset or set as given."""
-    env = {k: v for k, v in os.environ.items() if k != "TOLERANCE_MAP_REFKERNELS"}
+    """pytest's stdout in a subprocess with TOLERANCE_MAP_REFKERNELS unset or set as given, and
+    no PYTEST_ADDOPTS (options of the caller's, such as -k, would change what runs)."""
+    env = {k: v for k, v in os.environ.items()
+           if k not in ("TOLERANCE_MAP_REFKERNELS", "PYTEST_ADDOPTS")}
     env |= {"COLUMNS": "400"} | ({"TOLERANCE_MAP_REFKERNELS": refkernels} if refkernels else {})
     return subprocess.run([sys.executable, "-m", "pytest", "-p", "no:cacheprovider", "-p",
                            "no:warnings", *args], env=env, capture_output=True, text=True,
@@ -89,10 +91,29 @@ def test_wrong_sha256_tests_run_without_the_variable():
     assert "3 passed" in out, out
 
 
+def test_wrong_sha256_tests_run_whatever_pytest_addopts_says(monkeypatch):
+    """A --deselect there (unlike a -k, which the command line overrides) would drop one."""
+    monkeypatch.setenv("PYTEST_ADDOPTS",
+                       "--deselect tests/test_adapters.py::test_refuses_checker_with_wrong_sha256[eigh]")
+    test_wrong_sha256_tests_run_without_the_variable()
+
+
+def test_a_checker_with_the_wrong_sha256_fails_collection(tmp_path):
+    """test_eigh.py reads the checker at collection; only a missing checkout may pass there."""
+    fake = tmp_path / eigh.REL_PATH
+    fake.parent.mkdir(parents=True)
+    fake.write_text("_LAPACK_CASE_TYPES = {'planted': 1}\n")
+    out = run_pytest(str(tmp_path), "-q", "--collect-only", "tests/test_eigh.py")
+    assert "ERROR collecting tests/test_eigh.py" in out and "refusing" in out, out
+
+
 def test_checkout_tests_skip_without_the_variable_and_fail_naming_it_on_a_wrong_path(tmp_path):
     """Unset: one skip reason. Set to a path that does not exist: collection goes through and
-    exactly the tests that skipped now fail, each with a message naming the variable."""
-    files = ["tests/test_qr.py", "tests/test_cholesky.py", "tests/test_eigh.py"]
+    exactly the tests that skipped now fail, each with a message naming the variable. Every
+    test file, this one too, without this test (it would run itself)."""
+    files = ["tests/test_qr.py", "tests/test_cholesky.py", "tests/test_eigh.py",
+             "tests/test_adapters.py", "--deselect", "tests/test_adapters.py::"
+             "test_checkout_tests_skip_without_the_variable_and_fail_naming_it_on_a_wrong_path"]
 
     def outcomes(out):
         return {m[1]: m[2] for m in re.finditer(
@@ -188,10 +209,12 @@ def code_commit(root):
 
 
 def git_in(root: Path, *args) -> str:
-    """git's stdout in root. Neither a signing requirement nor a missing identity in the
-    user's git config, nor GIT_DIR and friends, may reach it."""
+    """git's stdout in root. The user's global and system git config are replaced by an empty
+    file, so none of their hooks, templates, signing or identity reach it; nor do GIT_DIR and
+    friends."""
     env = {k: v for k, v in os.environ.items()
            if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")}
+    env |= {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
     return subprocess.run(["git", "-c", "commit.gpgsign=false", "-c", "user.name=t", "-c",
                            "user.email=t@example.invalid", "-C", str(root), *args],
                           capture_output=True, text=True, env=env, check=True).stdout.strip()
@@ -207,6 +230,17 @@ def make_repo(root: Path) -> str:
     for args in (["init", "-q"], ["add", "src", *base.ROOT_FILES], ["commit", "-qm", "c"]):
         git_in(root, *args)
     return git_in(root, "rev-parse", "HEAD")
+
+
+def test_make_repo_runs_no_hook_from_the_users_git_config(tmp_path, monkeypatch):
+    hooks = tmp_path / "hooks"
+    hooks.mkdir()
+    (hooks / "pre-commit").write_text("#!/bin/sh\necho 'the user hook ran' >&2\nexit 1\n")
+    (hooks / "pre-commit").chmod(0o755)
+    (tmp_path / "gitconfig").write_text(f"[core]\n\thooksPath = {hooks.as_posix()}\n")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(tmp_path / "gitconfig"))
+    (tmp_path / "r").mkdir()
+    assert re.fullmatch("[0-9a-f]{40}", make_repo(tmp_path / "r"))
 
 
 def tree_hash(root: Path) -> str:
