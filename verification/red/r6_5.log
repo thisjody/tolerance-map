@@ -1,0 +1,119 @@
+$ env -u TOLERANCE_MAP_REFKERNELS pytest -q --tb=line tests/test_qr.py tests/test_cholesky.py tests/test_eigh.py   # before the fix
+FFFFF...FFFFFF..FEEEEE.EFFFFFFFFFFFFFFsssssssss                          [100%]
+==================================== ERRORS ====================================
+_ ERROR at setup of test_large_t_is_rejected_by_the_factor_test_which_runs_first[precision] _
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+_ ERROR at setup of test_large_t_is_rejected_by_the_factor_test_which_runs_first[r_noise] _
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+_ ERROR at setup of test_large_t_is_rejected_by_the_factor_test_which_runs_first[tau_scale] _
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+_ ERROR at setup of test_large_t_is_rejected_by_the_factor_test_which_runs_first[reflector_noise] _
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+_ ERROR at setup of test_large_t_is_rejected_by_the_factor_test_which_runs_first[input_precision] _
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+___________ ERROR at setup of test_factor_scaled_matches_the_checker ___________
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+=================================== FAILURES ===================================
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+/home/jodyNew/scratch/tm-round6/src/src/tolerance_map/adapters/base.py:89: RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+/home/jodyNew/scratch/tm-round6/src/src/tolerance_map/adapters/base.py:89: RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+/home/jodyNew/scratch/tm-round6/src/src/tolerance_map/adapters/base.py:89: RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+/home/jodyNew/scratch/tm-round6/src/src/tolerance_map/adapters/base.py:89: RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+/home/jodyNew/scratch/tm-round6/src/src/tolerance_map/adapters/base.py:89: RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+/home/jodyNew/scratch/tm-round6/src/src/tolerance_map/adapters/base.py:89: RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+/home/jodyNew/scratch/tm-round6/src/src/tolerance_map/adapters/base.py:89: RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+/home/jodyNew/scratch/tm-round6/src/src/tolerance_map/adapters/base.py:89: RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+/home/jodyNew/scratch/tm-round6/src/src/tolerance_map/adapters/base.py:89: RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+/home/jodyNew/scratch/tm-round6/src/src/tolerance_map/adapters/base.py:89: RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+/home/jodyNew/scratch/tm-round6/src/src/tolerance_map/adapters/base.py:89: RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+/home/jodyNew/scratch/tm-round6/src/src/tolerance_map/adapters/base.py:89: RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+/home/jodyNew/scratch/tm-round6/src/src/tolerance_map/adapters/base.py:89: RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+/home/jodyNew/scratch/tm-round6/src/src/tolerance_map/adapters/base.py:89: RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+/home/jodyNew/scratch/tm-round6/src/src/tolerance_map/adapters/base.py:89: RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+/home/jodyNew/scratch/tm-round6/src/src/tolerance_map/adapters/base.py:89: RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+/home/jodyNew/scratch/tm-round6/src/src/tolerance_map/adapters/base.py:89: RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+/home/jodyNew/scratch/tm-round6/src/src/tolerance_map/adapters/base.py:89: RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+/home/jodyNew/scratch/tm-round6/src/src/tolerance_map/adapters/base.py:89: RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+/home/jodyNew/scratch/tm-round6/src/src/tolerance_map/adapters/base.py:89: RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+/home/jodyNew/scratch/tm-round6/src/src/tolerance_map/adapters/base.py:89: RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+/home/jodyNew/scratch/tm-round6/src/src/tolerance_map/adapters/base.py:89: RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+/home/jodyNew/scratch/tm-round6/src/src/tolerance_map/adapters/base.py:89: RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+/home/jodyNew/scratch/tm-round6/src/src/tolerance_map/adapters/base.py:89: RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+/home/jodyNew/scratch/tm-round6/src/src/tolerance_map/adapters/base.py:89: RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+E   RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+/home/jodyNew/scratch/tm-round6/src/src/tolerance_map/adapters/base.py:89: RuntimeError: set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout
+=========================== short test summary info ============================
+FAILED tests/test_qr.py::test_prediction_within_2x_and_flat_in_n_on_dense[precision]
+FAILED tests/test_qr.py::test_prediction_within_2x_and_flat_in_n_on_dense[r_noise]
+FAILED tests/test_qr.py::test_prediction_within_2x_and_flat_in_n_on_dense[tau_scale]
+FAILED tests/test_qr.py::test_prediction_within_2x_and_flat_in_n_on_dense[reflector_noise]
+FAILED tests/test_qr.py::test_prediction_within_2x_and_flat_in_n_on_dense[input_precision]
+FAILED tests/test_qr.py::test_zero_reflectors_are_no_effect_not_always_pass[tau_scale-diagonal]
+FAILED tests/test_qr.py::test_zero_reflectors_are_no_effect_not_always_pass[tau_scale-upper]
+FAILED tests/test_qr.py::test_zero_reflectors_are_no_effect_not_always_pass[reflector_noise-diagonal]
+FAILED tests/test_qr.py::test_zero_reflectors_are_no_effect_not_always_pass[reflector_noise-upper]
+FAILED tests/test_qr.py::test_map_command_takes_one_batch_per_size_and_writes_lf
+FAILED tests/test_qr.py::test_map_predicts_only_on_the_cases_its_model_covers
+FAILED tests/test_qr.py::test_map_md_has_no_replay_line_on_cuda - RuntimeErro...
+FAILED tests/test_qr.py::test_replay_on_cpu_labels_its_stream - RuntimeError:...
+FAILED tests/test_qr.py::test_replay_states_per_n_what_it_measured - RuntimeE...
+FAILED tests/test_qr.py::test_chunked_and_whole_batch_verdicts_agree - Runtim...
+FAILED tests/test_qr.py::test_replay_table_median_is_the_median - RuntimeErro...
+FAILED tests/test_qr.py::test_rel_diff_is_relative_to_the_record - RuntimeErr...
+FAILED tests/test_cholesky.py::test_the_map_drops_repeated_inputs_when_the_grid_is_built
+FAILED tests/test_cholesky.py::test_a_covered_row_rejected_by_another_test_gets_no_ratio
+FAILED tests/test_cholesky.py::test_prediction_within_2x_and_flat_in_n_on_dense[precision]
+FAILED tests/test_cholesky.py::test_prediction_within_2x_and_flat_in_n_on_dense[l_noise]
+FAILED tests/test_cholesky.py::test_prediction_within_2x_and_flat_in_n_on_dense[upper_leak]
+FAILED tests/test_cholesky.py::test_prediction_within_2x_and_flat_in_n_on_dense[input_precision]
+FAILED tests/test_cholesky.py::test_l_noise_residual_slope_matches_the_model[256]
+FAILED tests/test_cholesky.py::test_l_noise_residual_slope_matches_the_model[512]
+FAILED tests/test_cholesky.py::test_upper_leak_on_a_diagonal_input_is_no_effect
+ERROR tests/test_qr.py::test_large_t_is_rejected_by_the_factor_test_which_runs_first[precision]
+ERROR tests/test_qr.py::test_large_t_is_rejected_by_the_factor_test_which_runs_first[r_noise]
+ERROR tests/test_qr.py::test_large_t_is_rejected_by_the_factor_test_which_runs_first[tau_scale]
+ERROR tests/test_qr.py::test_large_t_is_rejected_by_the_factor_test_which_runs_first[reflector_noise]
+ERROR tests/test_qr.py::test_large_t_is_rejected_by_the_factor_test_which_runs_first[input_precision]
+ERROR tests/test_qr.py::test_factor_scaled_matches_the_checker - RuntimeError...
+26 failed, 6 passed, 9 skipped, 6 errors in 2.10s
+
+$ TOLERANCE_MAP_REFKERNELS=/nonexistent pytest -q --tb=line tests/test_qr.py tests/test_cholesky.py tests/test_eigh.py   # before the fix
+
+==================================== ERRORS ====================================
+_____________________ ERROR collecting tests/test_eigh.py ______________________
+E   FileNotFoundError: [Errno 2] No such file or directory: '/nonexistent/problems/linalg/eigh_py/reference.py'
+=========================== short test summary info ============================
+ERROR tests/test_eigh.py - FileNotFoundError: [Errno 2] No such file or direc...
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 2.05s
+1 failed, 275 deselected in 8.32s
+
+$ pytest -q --tb=line tests/test_adapters.py -k skip_without   # the new test, before the fix
+/home/jodyNew/scratch/tm-round6/src/tests/test_adapters.py:102: AssertionError: ============================================================================================================================================================================================= test session starts ==========
+=========================== short test summary info ============================
+FAILED tests/test_adapters.py::test_checkout_tests_skip_without_the_variable_and_fail_naming_it_on_a_wrong_path
+1 failed, 275 deselected in 8.09s

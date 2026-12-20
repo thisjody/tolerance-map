@@ -2,6 +2,7 @@
 loader, and the provenance of results. Each adapter's own specs live in its test file."""
 import hashlib
 import os
+import re
 import subprocess
 import sys
 import types
@@ -72,28 +73,56 @@ def test_refuses_checker_with_wrong_sha256(adapter, tmp_path, monkeypatch, fresh
         load_pinned(module.REL_PATH)
 
 
+def run_pytest(refkernels: str | None, *args) -> str:
+    """pytest's stdout in a subprocess with TOLERANCE_MAP_REFKERNELS unset or set as given."""
+    env = {k: v for k, v in os.environ.items() if k != "TOLERANCE_MAP_REFKERNELS"}
+    env |= {"COLUMNS": "400"} | ({"TOLERANCE_MAP_REFKERNELS": refkernels} if refkernels else {})
+    return subprocess.run([sys.executable, "-m", "pytest", "-p", "no:cacheprovider", "-p",
+                           "no:warnings", *args], env=env, capture_output=True, text=True,
+                          cwd=Path(__file__).parents[1]).stdout
+
+
 def test_wrong_sha256_tests_run_without_the_variable():
     """They build their own checkout; nothing they import may skip them."""
-    env = {k: v for k, v in os.environ.items() if k != "TOLERANCE_MAP_REFKERNELS"}
-    run = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
-                          __file__, "-k", "test_refuses_checker_with_wrong_sha256"],
-                         env=env, capture_output=True, text=True, cwd=Path(__file__).parents[1])
-    assert "3 passed" in run.stdout, run.stdout
+    out = run_pytest(None, "-q", __file__, "-k", "test_refuses_checker_with_wrong_sha256")
+    assert "3 passed" in out, out
 
 
-@pytest.fixture
-def checkout(tmp_path, monkeypatch, fresh_loader):
-    """A checkout holding the pinned qr_v2 checker next to a task.py that must never run."""
+def test_checkout_tests_skip_without_the_variable_and_fail_naming_it_on_a_wrong_path(tmp_path):
+    """Unset: one skip reason. Set to a path that does not exist: collection goes through and
+    exactly the tests that skipped now fail, each with a message naming the variable."""
+    files = ["tests/test_qr.py", "tests/test_cholesky.py", "tests/test_eigh.py"]
+
+    def outcomes(out):
+        return {m[1]: m[2] for m in re.finditer(
+            r"^(tests/\S+::.+?) (PASSED|FAILED|SKIPPED|ERROR)\b", out, re.M)}
+    unset = run_pytest(None, "-v", "-rs", *files)
+    wrong = run_pytest(str(tmp_path / "missing"), "-v", "-rf", "--tb=no", *files)
+    skipped = {t for t, o in outcomes(unset).items() if o == "SKIPPED"}
+    assert skipped and set(outcomes(unset).values()) == {"PASSED", "SKIPPED"}, unset
+    assert set(re.findall(r"^SKIPPED \[\d+\] \S+: (.*)$", unset, re.M)) == {
+        "TOLERANCE_MAP_REFKERNELS is not set"}, unset
+    assert {t for t, o in outcomes(wrong).items() if o != "PASSED"} == skipped, wrong
+    assert {o for t, o in outcomes(wrong).items() if t in skipped} == {"FAILED"}, wrong
+    failed = re.findall(r"^FAILED .*$", wrong, re.M)
+    assert len(failed) == len(skipped), wrong
+    assert all(f"TOLERANCE_MAP_REFKERNELS={tmp_path / 'missing'}" in f for f in failed), wrong
+
+
+def use_copied_checkout(tmp_path, monkeypatch):
+    """Point the variable at a copy of the pinned qr_v2 checker next to a task.py that must
+    never run. Called in the test, not a fixture: without a checkout the test fails, not errors."""
     dst = tmp_path / qr_v2.REL_PATH
     dst.parent.mkdir(parents=True)
-    dst.write_bytes((Path(os.environ["TOLERANCE_MAP_REFKERNELS"]) / qr_v2.REL_PATH).read_bytes())
+    dst.write_bytes(Path(load_pinned(qr_v2.REL_PATH).__file__).read_bytes())
+    load_pinned.cache_clear()  # the copy is what the test loads
     (dst.parent / "task.py").write_text("raise RuntimeError('unhashed task.py ran')\n")
     monkeypatch.setenv("TOLERANCE_MAP_REFKERNELS", str(tmp_path))
-    return tmp_path
 
 
 @needs_checkout
-def test_unhashed_task_py_is_not_executed(checkout):
+def test_unhashed_task_py_is_not_executed(tmp_path, monkeypatch, fresh_loader):
+    use_copied_checkout(tmp_path, monkeypatch)
     path_before = list(sys.path)
     module = load_pinned(qr_v2.REL_PATH)
     assert isinstance(module.input_t, TypeVar) and isinstance(module.output_t, TypeVar)
@@ -101,7 +130,8 @@ def test_unhashed_task_py_is_not_executed(checkout):
 
 
 @needs_checkout
-def test_existing_task_module_is_neither_used_nor_changed(checkout, monkeypatch):
+def test_existing_task_module_is_neither_used_nor_changed(tmp_path, monkeypatch, fresh_loader):
+    use_copied_checkout(tmp_path, monkeypatch)
     planted = types.ModuleType("task")
     planted.input_t = planted.output_t = "planted"
     monkeypatch.setitem(sys.modules, "task", planted)

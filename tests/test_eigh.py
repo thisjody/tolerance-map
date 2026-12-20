@@ -1,6 +1,4 @@
 """Row b for eigh: the adapter, its six defects, and their predicted thresholds."""
-import os
-
 import pytest
 
 from tolerance_map.adapters import eigh
@@ -47,8 +45,18 @@ def test_prediction_within_2x_on_dense(name, near_prediction):
 # The organizers' test specs with n <= 176 (problems/linalg/eigh_py/task.yml at the pin),
 # then every case of the generator, LAPACK types included, at both sizes.
 ORGANIZER_SPECS = [dict(batch=20, n=32, cond=1, seed=53124), dict(batch=40, n=176, cond=1, seed=3321)]
-LAPACK_CASES = (tuple(load_pinned(eigh.REL_PATH)._LAPACK_CASE_TYPES)  # in the checker only
-                if os.environ.get("TOLERANCE_MAP_REFKERNELS") else ())
+
+
+def _lapack_cases() -> tuple:
+    """The case names, in the checker only. Without a usable checkout there are none here, and
+    collection goes on: the other checkout tests skip (unset) or fail naming the variable."""
+    try:
+        return tuple(load_pinned(eigh.REL_PATH)._LAPACK_CASE_TYPES)
+    except RuntimeError:
+        return ()
+
+
+LAPACK_CASES = _lapack_cases()
 CASE_SPECS = [dict(batch=4, n=n, cond=c, seed=101, case=case)
               for case in eigh.CASES for n in (32, 176) for c in (0, 2, 4)]
 CASE_SPECS += [dict(batch=4, n=n, cond=0, seed=101, case=case)

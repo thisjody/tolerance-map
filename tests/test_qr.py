@@ -1,15 +1,16 @@
 """Row b: the qr_v2 adapter, the five QR defects, and the audit replay on CPU."""
 import csv
 import math
+from functools import cache
 
 import pytest
 import torch
 
 import tolerance_map.__main__
 import tolerance_map.replay
+from conftest import needs_checkout
 from tolerance_map.__main__ import main
-from tolerance_map.adapters import qr_v2
-from tolerance_map.adapters import base
+from tolerance_map.adapters import base, qr_v2
 from tolerance_map.adapters.base import provenance
 from tolerance_map.defects import PRECISION_DIAL, QR_DEFECTS, round_bits
 from tolerance_map.predict import covers, predict
@@ -20,12 +21,14 @@ from tolerance_map.search import measure
 SPEC = dict(batch=4, n=64, cond=2, seed=101, case="dense")
 
 
-@pytest.fixture(scope="module")
+@cache
 def dense():
+    """Not a fixture: without the checkout the tests using it fail, not error in setup."""
     a = qr_v2.generate(SPEC)
     return a, qr_v2.reference(a)
 
 
+@needs_checkout
 @pytest.mark.parametrize("name", QR_DEFECTS)
 def test_prediction_within_2x_and_flat_in_n_on_dense(name):
     ratios = []
@@ -48,12 +51,14 @@ def test_tau_scale_closed_form_is_the_models_sum(n, gap):
     assert total / slope - 1 == pytest.approx(-gap, abs=0.001), (total, slope)
 
 
+@needs_checkout
 @pytest.mark.parametrize("case", ["diagonal", "upper"])
 @pytest.mark.parametrize("name", ["tau_scale", "reflector_noise"])
 def test_zero_reflectors_are_no_effect_not_always_pass(case, name):
     assert measure(qr_v2, QR_DEFECTS[name], dict(SPEC, case=case)).status == "no-effect"
 
 
+@needs_checkout
 def test_map_command_takes_one_batch_per_size_and_writes_lf(tmp_path):
     main(["map", "--adapter", "qr_v2", "--cases", "dense", "--sizes", "8", "16", "--batch", "2",
           "1", "--seeds", "1", "--defects", "tau_scale", "--out", str(tmp_path)])
@@ -66,6 +71,7 @@ def test_map_command_takes_one_batch_per_size_and_writes_lf(tmp_path):
     assert f"- source hash: {base.source_hash()}" in md, md
 
 
+@needs_checkout
 def test_map_predicts_only_on_the_cases_its_model_covers(tmp_path):
     main(["map", "--adapter", "qr_v2", "--cases", "dense", "band", "--sizes", "16", "--batch", "2",
           "--conds", "0", "2", "--seeds", "1", "--defects", "r_noise", "--out", str(tmp_path)])
@@ -101,6 +107,7 @@ def test_map_md_counts_the_covered_rows_and_marks_the_lower_bound(tmp_path):
     assert "| 1 [1, 1] (2 covered rows, 1 with a threshold) |" in md, md
 
 
+@needs_checkout
 def test_map_md_has_no_replay_line_on_cuda(tmp_path, monkeypatch):
     monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
     monkeypatch.setattr(torch.cuda, "get_device_name", lambda i=0: "some GPU")
@@ -111,9 +118,10 @@ def test_map_md_has_no_replay_line_on_cuda(tmp_path, monkeypatch):
     assert "device: some GPU" in md and "replay" not in md, md
 
 
+@needs_checkout
 @pytest.mark.parametrize("name", QR_DEFECTS)
-def test_large_t_is_rejected_by_the_factor_test_which_runs_first(dense, name):
-    a, out = dense
+def test_large_t_is_rejected_by_the_factor_test_which_runs_first(name):
+    a, out = dense()
     ok, msg = qr_v2.check(a, QR_DEFECTS[name].apply(a, out, 0.25, SPEC["seed"]))
     assert not ok and msg.startswith(qr_v2.FACTOR_MSG), msg
 
@@ -132,13 +140,15 @@ def test_round_bits_matches_bfloat16_and_float16():
     assert torch.equal(round_bits(x, 24), x)
 
 
-def test_factor_scaled_matches_the_checker(dense):
-    a, (h, tau) = dense
+@needs_checkout
+def test_factor_scaled_matches_the_checker():
+    a, (h, tau) = dense()
     _, msg = qr_v2.check(a, (h, tau))
     reported = float(msg.split("scaled_factor_residual=")[1].split(";")[0])
     assert f"{factor_scaled(a, h, tau):.3g}" == f"{reported:.3g}"
 
 
+@needs_checkout
 def test_replay_on_cpu_labels_its_stream(tmp_path):
     sweep = tmp_path / "sweep.csv"
     cols = ["target", "case", "n", "batch", "cond", "seed", "pass_v2", "factor_scaled"]
@@ -166,6 +176,7 @@ def write_sweep(path, rows):
         w.writerows(rows)
 
 
+@needs_checkout
 def test_replay_states_per_n_what_it_measured(tmp_path, monkeypatch):
     """Counts of matching rows, the diagonal case apart; a recorded 0 that we also get matches.
     The exact routine on a diagonal or upper input has factor_scaled 0."""
@@ -192,6 +203,7 @@ def test_replay_states_per_n_what_it_measured(tmp_path, monkeypatch):
     assert ": same inputs" not in md and ": different draws" not in md, md
 
 
+@needs_checkout
 def test_chunked_and_whole_batch_verdicts_agree():
     """One spoiled matrix among correct ones: the batch fails however it is chunked."""
     def control(a):
@@ -204,6 +216,7 @@ def test_chunked_and_whole_batch_verdicts_agree():
     assert whole == chunked and whole["pass_v2_ours"] is False
 
 
+@needs_checkout
 def test_replay_table_median_is_the_median(tmp_path, monkeypatch):
     """Four rows with rel_diff 0, 1, 3, 10: the median is 2, not the upper middle value 3."""
     diffs = iter([0.0, 1.0, 3.0, 10.0])
@@ -215,6 +228,7 @@ def test_replay_table_median_is_the_median(tmp_path, monkeypatch):
     assert "| 8 | 4 | 4 | 4 | 4 | 2 | 10 |" in (tmp_path / "out" / "replay.md").read_text()
 
 
+@needs_checkout
 def test_rel_diff_is_relative_to_the_record():
     row = dict(case="dense", n="8", batch="2", cond="2", seed="101", factor_scaled="1")
     ours = replay_row(row, CONTROLS["geqrf_bf16in"])["factor_scaled_ours"]

@@ -12,9 +12,12 @@ from tolerance_map.defects import CHOLESKY_DEFECTS, PRECISION_DIAL
 from tolerance_map.predict import predict
 from tolerance_map.search import measure
 
+from conftest import needs_checkout
+
 sys.path.insert(0, str(Path(__file__).parents[1] / "verification"))
 import inputs  # noqa: E402  the independent repeat rule
 
+pytestmark = needs_checkout
 SPEC = dict(batch=4, n=64, cond=2, seed=101, case="dense")
 
 

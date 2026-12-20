@@ -88,6 +88,9 @@ def load_pinned(rel_path: str) -> types.ModuleType:
     if not root:
         raise RuntimeError("set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout")
     path = Path(root) / rel_path
+    if not path.is_file():
+        raise RuntimeError(f"TOLERANCE_MAP_REFKERNELS={root} has no {rel_path}: point it at a "
+                           "reference-kernels checkout at the commit in pins.toml")
     source = path.read_bytes()
     pinned = tomllib.loads(PINS.read_text())["reference_kernels"]["sha256"][rel_path]
     got = hashlib.sha256(source).hexdigest()
