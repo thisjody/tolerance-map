@@ -75,7 +75,9 @@ so ||q_j||_1 = sqrt(2n / pi).
   ||.||_1 = t + t^2. Exact for any input; t^2 is left out.
 - order_swap (sort): a swapped pair of gap g fails iff g > 100 n eps32 scale, and pairs of gap
   under t scale are swapped. The threshold is the smallest pair gap above the tolerance, so
-  100 n eps32 is a LOWER bound, reached only where such a gap exists (ratio >= 1).
+  100 n eps32 is a LOWER bound, reached only where such a gap exists. Its ratio is taken from
+  the rejected end of the bracket, which is above the bound (ratio > 1); the accepted end, and
+  so the middle, can fall below it.
 - value_noise (eigen): the residual's column j is t z_j w_j q_j, so ||.||_1 = t |w|max ||q||_1
   = 2 n t / sqrt(pi), which is 2 t ||A||_1.
 - vector_noise (orth): entry (i, j) of Q^T dQ + dQ^T Q is t sum_k q_ki q_kj (z_ki + z_kj), with

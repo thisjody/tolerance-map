@@ -1,6 +1,7 @@
 """Row b: the qr_v2 adapter, the five QR defects, and the audit replay on CPU."""
 import csv
 import math
+import types
 from functools import cache
 
 import pytest
@@ -10,12 +11,12 @@ import tolerance_map.__main__
 import tolerance_map.replay
 from conftest import needs_checkout
 from tolerance_map.__main__ import main
-from tolerance_map.adapters import base, qr_v2
+from tolerance_map.adapters import base, eigh, qr_v2
 from tolerance_map.adapters.base import provenance
-from tolerance_map.defects import PRECISION_DIAL, QR_DEFECTS, round_bits
+from tolerance_map.defects import PRECISION_DIAL, QR_DEFECTS, Defect, round_bits
 from tolerance_map.predict import covers, predict
 from tolerance_map.replay import CONTROLS, factor_scaled, replay, replay_row
-from tolerance_map.report import write_map
+from tolerance_map.report import map_rows, write_map
 from tolerance_map.search import measure
 
 SPEC = dict(batch=4, n=64, cond=2, seed=101, case="dense")
@@ -105,6 +106,20 @@ def test_map_md_counts_the_covered_rows_and_marks_the_lower_bound(tmp_path):
     assert "| 2 [2, 2] (2 covered rows, 2 with a threshold) |" in md, md
     assert f"| value_noise | 32 | {q:.3g} |" in md, md
     assert "| 1 [1, 1] (2 covered rows, 1 with a threshold) |" in md, md
+
+
+def test_a_lower_bound_ratio_is_at_least_1_as_printed():
+    """order_swap's prediction p is a lower bound: a rejection needs a swapped gap above the
+    tolerance, so rejected > p, while the accepted end (and the middle) can fall below p. A
+    stub sort test with its threshold just above p."""
+    p = predict("eigh", "order_swap", 32)
+    sort = types.SimpleNamespace(name="eigh", generate=lambda spec: None,
+                                 reference=lambda inp: 0.0,
+                                 check=lambda inp, out: (out < 1.0001 * p, f"{eigh.SORT_MSG}: x"))
+    swap = Defect("order_swap", "continuous", (eigh.SORT_MSG,), lambda inp, out, t, seed: out + t)
+    [row], _ = map_rows(sort, [swap], ["dense"], [32], [1], [0], [1], log=lambda s: None)
+    assert row["accepted"] < p < row["rejected"], row
+    assert row["ratio"] == row["rejected"] / p and row["ratio"] >= 1, row
 
 
 @needs_checkout

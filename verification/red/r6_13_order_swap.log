@@ -1,0 +1,9 @@
+$ pytest -q --tb=short tests/test_qr.py -k lower_bound_ratio   # before the fix
+______________ test_a_lower_bound_ratio_is_at_least_1_as_printed _______________
+tests/test_qr.py:122: in test_a_lower_bound_ratio_is_at_least_1_as_printed
+    assert row["ratio"] == row["rejected"] / p and row["ratio"] >= 1, row
+E   AssertionError: {'adapter': 'eigh', 'defect': 'order_swap', 'batch': 1, 'n': 32, ...}
+E   assert (0.9977628161522156 == (0.0003847609485126676 / 0.0003814697265625))
+=========================== short test summary info ============================
+FAILED tests/test_qr.py::test_a_lower_bound_ratio_is_at_least_1_as_printed - ...
+1 failed, 29 deselected in 1.99s

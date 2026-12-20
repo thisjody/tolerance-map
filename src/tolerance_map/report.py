@@ -53,8 +53,11 @@ def map_rows(adapter, defects, cases, sizes, batches, conds, seeds, log=print):
             by = r.reason.split(":")[0] if r.rejected else ""
             compared = ("" if pred is None else "other_test" if r.status == "threshold"
                         and by != modelled_test(adapter.name, d.name) else "model")
-            ratio = (math.sqrt(r.accepted * r.rejected) / pred
-                     if r.status == "threshold" and compared == "model" else None)
+            ratio = None
+            if r.status == "threshold" and compared == "model":
+                # Against a lower bound p, rejected > p always holds; accepted can be below p.
+                bound = (adapter.name, d.name) in LOWER_BOUNDS
+                ratio = (r.rejected if bound else math.sqrt(r.accepted * r.rejected)) / pred
             row = dict(adapter=adapter.name, defect=d.name, **spec, status=r.status,
                        accepted=r.accepted, rejected=r.rejected, predicted=pred, ratio=ratio,
                        compared_with=compared, expected_test=" | ".join(d.expects),
@@ -83,7 +86,8 @@ def write_map(rows, out_dir: Path, header: str) -> None:
              "rejected first has no ratio (compared_with = other_test); it is counted below as "
              "\"another test rejected first\", with that test.", "",
              "measured = sqrt(accepted * rejected), the geometric middle of the final bracket; "
-             "ratio = measured / predicted. Counts are over the distinct inputs of the grid "
+             "ratio = measured / predicted, except against a lower bound, where ratio = rejected "
+             "/ predicted, at least 1 by construction. Counts are over the distinct inputs of the grid "
              "cases x cond x seed.", "",
              "| defect | n | predicted | measured median [min, max] | ratio median [min, max] "
              "| statuses | rejected by |", "|---|---|---|---|---|---|---|"]
