@@ -3,6 +3,7 @@
 organizers' generate and check."""
 import hashlib
 import os
+import re
 import subprocess
 import sys
 import tomllib
@@ -31,39 +32,48 @@ ROOT_FILES = ("pins.toml", "pyproject.toml", "uv.lock")
 
 def source_hash(root: Path = REPO, pkg: Path = PKG) -> str:
     """sha256 of the lines "<sha256 of the bytes>  <path relative to root>\\n", sorted by path,
-    over the files of the package that is running (`pkg`, __pycache__ left out) and root's
-    pins.toml, pyproject.toml and uv.lock. Measured, not declared: a checkout of the commit a
-    header names must give the same value (`python -m tolerance_map source-hash`)."""
-    files = [p for p in pkg.rglob("*") if p.is_file() and "__pycache__" not in p.parts]
-    paths = sorted([p.relative_to(root).as_posix() for p in files] + list(ROOT_FILES))
+    over the *.py files of the package that is running (`pkg`) and root's pins.toml,
+    pyproject.toml and uv.lock: nothing else (.DS_Store, notes, __pycache__). Measured, not
+    declared: a checkout of the commit a header names must give the same value
+    (`python -m tolerance_map source-hash`); .gitattributes keeps these files LF."""
+    paths = sorted([p.relative_to(root).as_posix() for p in pkg.rglob("*.py")] + list(ROOT_FILES))
     lines = "".join(f"{hashlib.sha256((root / p).read_bytes()).hexdigest()}  {p}\n"
                     for p in paths)
     return hashlib.sha256(lines.encode()).hexdigest()
 
 
-def provenance(rel_path: str, root: Path = REPO) -> list[str]:
-    """What produced a result: this code's commit, the source hash of the files running, the
-    sha256 load_pinned enforced on the checker file, the pinned commit. Call it before any
-    work: the commit is sampled here.
+def provenance(rel_path: str, root: Path = REPO, digest: str | None = None) -> list[str]:
+    """What produced a result: the commit of the tree at `root`, its source hash (`digest`,
+    computed here from root's src/tolerance_map unless the caller already computed it for this
+    tree), the sha256 load_pinned enforced on the checker file, the pinned commit. Call it
+    before any work: the commit is sampled here.
 
     The commit is "dirty" only when the code differs from it (src/, pins.toml, pyproject.toml,
     uv.lock), not the tool's own results/; if git status fails, its state is reported unknown.
-    git runs without GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE (set inside another
-    repository's hook, they would name that repository). `root` counts as a checkout only when
-    it is the top of its own repository; otherwise (or with no git binary)
-    TOLERANCE_MAP_CODE_COMMIT is reported if set, as in a container built without .git."""
-    env = {k: v for k, v in os.environ.items()
-           if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")}
+    git runs with no GIT_* variable (set inside another repository's hook, GIT_DIR and friends
+    would name that repository). `root` counts as a checkout only when it is the top of its
+    own repository. A repository with no commit, or one git refuses to read, is "unknown" with
+    git's message. Not a checkout (or no git binary): TOLERANCE_MAP_CODE_COMMIT is reported if
+    it is 7 to 40 hex characters, as in a container built without .git."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
 
     def git(*args):
         return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True,
                               env=env)
+
+    def message(result) -> str:
+        return (result.stderr.strip().splitlines() or ["no message"])[0]
     commit = None
     try:
         top = git("rev-parse", "--show-toplevel")
-        if not top.returncode and Path(top.stdout.strip()).resolve() == root.resolve():
+        if top.returncode:
+            if "not a git repository" not in top.stderr:
+                commit = f"unknown ({message(top)})"
+        elif Path(top.stdout.strip()).resolve() == root.resolve():  # not an enclosing one
             head = git("rev-parse", "HEAD")
-            if not head.returncode:
+            if head.returncode:
+                commit = f"unknown ({message(head)})"
+            else:
                 status = git("status", "--porcelain", "--", "src", *ROOT_FILES)
                 commit = head.stdout.strip() + (" (state unknown: git status failed)"
                                                 if status.returncode else
@@ -72,10 +82,14 @@ def provenance(rel_path: str, root: Path = REPO) -> list[str]:
         pass
     if commit is None:
         declared = os.environ.get("TOLERANCE_MAP_CODE_COMMIT")
-        commit = (f"{declared} (from TOLERANCE_MAP_CODE_COMMIT)" if declared
-                  else "not a git checkout")
+        commit = ("not a git checkout" if not declared
+                  else f"{declared} (from TOLERANCE_MAP_CODE_COMMIT)"
+                  if re.fullmatch("[0-9a-fA-F]{7,40}", declared)
+                  else "not a git checkout; TOLERANCE_MAP_CODE_COMMIT is set but is not a "
+                  "commit id (7 to 40 hex characters)")
     module = load_pinned(rel_path)
-    return [f"code commit: {commit}", f"source hash: {source_hash()}",
+    digest = digest or source_hash(root, root / "src" / "tolerance_map")
+    return [f"code commit: {commit}", f"source hash: {digest}",
             f"checker {rel_path} sha256: {module.__sha256__}",
             "reference-kernels commit (pinned): "
             + tomllib.loads(PINS.read_text())["reference_kernels"]["commit"]]

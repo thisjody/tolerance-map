@@ -50,7 +50,8 @@ def main(argv=None) -> None:
     if not set(a.defects or ()) <= set(defects):
         p.error(f"--defects for {a.adapter}: choose from {list(defects)}")
     adapter = importlib.import_module(f"tolerance_map.adapters.{a.adapter}")
-    sampled, digest = provenance(adapter.REL_PATH), source_hash()  # before the work
+    digest = source_hash()  # once, for the header and every row; before the work
+    sampled = provenance(adapter.REL_PATH, digest=digest)
     rows = map_rows(adapter, [defects[d] for d in a.defects or defects], a.cases, a.sizes,
                     batches, a.conds, a.seeds)
     header = "\n".join([f"# {a.adapter} acceptance map", "",

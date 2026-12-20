@@ -39,11 +39,12 @@ file's sha256 differs from the pin.
 
 Every result header (`map.md`, `replay.md`, and a column of `map.csv`) names the code commit and a
 `source hash:` measured from the files that ran: the sha256 of `sha256sum`-style lines ("digest, two
-spaces, path"), sorted by path, for the files under `src/tolerance_map` (not `__pycache__`) and
-`pins.toml`, `pyproject.toml`, `uv.lock`. `python -m tolerance_map source-hash` prints it; from a
-checkout, `(find src/tolerance_map -type f -not -path '*/__pycache__/*'; printf '%s\n' pins.toml
-pyproject.toml uv.lock) | LC_ALL=C sort | xargs sha256sum | sha256sum` gives the same value. A commit
-that is only declared (a container has no `.git`) can be checked against it.
+spaces, path"), sorted by path, for the `*.py` files under `src/tolerance_map` and `pins.toml`,
+`pyproject.toml`, `uv.lock`, nothing else (`.gitattributes` keeps them LF on every checkout).
+`python -m tolerance_map source-hash` prints it; from a checkout, `(find src/tolerance_map -type f
+-name '*.py'; printf '%s\n' pins.toml pyproject.toml uv.lock) | LC_ALL=C sort | xargs sha256sum |
+sha256sum` gives the same value. A commit that is only declared (a container has no `.git`) can be
+checked against it; a declared value that is not 7 to 40 hex characters is not printed.
 
 ## Adapters and their defects
 

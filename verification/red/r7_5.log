@@ -1,0 +1,229 @@
+# RED for item 5: the provenance tests against the code before the fix (PYTHONPATH=worktree of the commit 'map --out: refuse only a non-empty <out>/<adapter>')
+..FFFFF..F......FFFFF...                                                 [100%]
+=================================== FAILURES ===================================
+____________ test_provenance_hashes_the_tree_whose_commit_it_names _____________
+
+repo = (PosixPath('/tmp/pytest-of-discobox/pytest-20/test_provenance_hashes_the_tre0'), 'ace3a39cee16b89723b208fa25eb9e6afa82cd18')
+
+    @needs_checkout
+    def test_provenance_hashes_the_tree_whose_commit_it_names(repo):
+        root, _ = repo
+        (root / "src" / "tolerance_map").mkdir()
+        (root / "src" / "tolerance_map" / "a.py").write_text("x = 1\n")
+>       assert f"source hash: {tree_hash(root)}" in provenance(qr_v2.REL_PATH, root=root)
+E       AssertionError: assert 'source hash: 2101921a54a2acc63e3292a6bac43fc04ecdf712d00738b15d37f48646c2d993' in ['code commit: ace3a39cee16b89723b208fa25eb9e6afa82cd18 dirty', 'source hash: e8e9ae0aaa22f4c0779f3853bd07ac147c32779c...e26a0e37f8494c0b96ecd016f711a31adb57d5', 'reference-kernels commit (pinned): 5b8c7e99bf1fb04d20f23cd30e6da324330c33df']
+E        +  where ['code commit: ace3a39cee16b89723b208fa25eb9e6afa82cd18 dirty', 'source hash: e8e9ae0aaa22f4c0779f3853bd07ac147c32779c...e26a0e37f8494c0b96ecd016f711a31adb57d5', 'reference-kernels commit (pinned): 5b8c7e99bf1fb04d20f23cd30e6da324330c33df'] = provenance('problems/linalg/qr_v2/reference.py', root=PosixPath('/tmp/pytest-of-discobox/pytest-20/test_provenance_hashes_the_tre0'))
+E        +    where 'problems/linalg/qr_v2/reference.py' = qr_v2.REL_PATH
+
+tests/test_adapters.py:225: AssertionError
+_________ test_a_map_computes_the_source_hash_once_for_header_and_csv __________
+
+tmp_path = PosixPath('/tmp/pytest-of-discobox/pytest-20/test_a_map_computes_the_source0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ffa419fedb0>
+
+    @needs_checkout
+    def test_a_map_computes_the_source_hash_once_for_header_and_csv(tmp_path, monkeypatch):
+        calls = iter(range(1, 100))
+        for module in (base, tolerance_map.__main__):
+            monkeypatch.setattr(module, "source_hash", lambda *a, **k: f"hash-{next(calls)}")
+        tolerance_map.__main__.main(["map", "--adapter", "qr_v2", "--cases", "dense", "--sizes",
+                                     "8", "--seeds", "1", "--defects", "tau_scale", "--out",
+                                     str(tmp_path)])
+        md = (tmp_path / "qr_v2" / "map.md").read_text()
+        [row] = csv.DictReader(open(tmp_path / "qr_v2" / "map.csv"))
+>       assert "- source hash: hash-1\n" in md and row["source_hash"] == "hash-1", (md, row)
+E       AssertionError: ('# qr_v2 acceptance map
+E         
+E         - torch 2.16.0+cpu, threads 6
+E         - torch.cuda.is_available() = False
+E         - device: cpu
+E         - input...old 1 | Q is not orthogonal enough 1 |
+E         ', {'adapter': 'qr_v2', 'defect': 'tau_scale', 'case': 'dense', 'n': '8', ...})
+E       assert ('- source hash: hash-1\n' in '# qr_v2 acceptance map\n\n- torch 2.16.0+cpu, threads 6\n- torch.cuda.is_available() = False\n- device: cpu\n- input ...06, 5e-06] | 0.608 [0.608, 0.608] (1 covered row, 1 with a threshold) | threshold 1 | Q is not orthogonal enough 1 |\n' and 'hash-2' == 'hash-1'
+E         
+E         - hash-1
+E         ?      ^
+E         + hash-2
+E         ?      ^)
+
+tests/test_adapters.py:239: AssertionError
+----------------------------- Captured stdout call -----------------------------
+tau_scale dense n=8 cond=0 seed=1: threshold 4.947050303081549e-06 5.055376598967519e-06 Q is not orthogonal enough
+___________________ test_provenance_drops_every_git_variable ___________________
+
+repo = (PosixPath('/tmp/pytest-of-discobox/pytest-20/test_provenance_drops_every_gi0'), 'ace3a39cee16b89723b208fa25eb9e6afa82cd18')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ffa418be240>
+
+    @needs_checkout
+    def test_provenance_drops_every_git_variable(repo, monkeypatch):
+        """GIT_OBJECT_DIRECTORY pointing nowhere makes git see no repository at all."""
+        root, head = repo
+        monkeypatch.setenv("GIT_OBJECT_DIRECTORY", str(root / "nowhere"))
+>       assert code_commit(root) == f"code commit: {head}"
+E       AssertionError: assert 'code commit:... git checkout' == 'code commit:...b9e6afa82cd18'
+E         
+E         - code commit: ace3a39cee16b89723b208fa25eb9e6afa82cd18
+E         + code commit: not a git checkout
+
+tests/test_adapters.py:247: AssertionError
+________ test_a_repository_with_no_commit_is_unknown_with_gits_message _________
+
+tmp_path = PosixPath('/tmp/pytest-of-discobox/pytest-20/test_a_repository_with_no_comm0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ffa4194fb30>
+
+    @needs_checkout
+    def test_a_repository_with_no_commit_is_unknown_with_gits_message(tmp_path, monkeypatch):
+        monkeypatch.setenv("TOLERANCE_MAP_CODE_COMMIT", "abc1234")
+        git_in(tmp_path, "init", "-q")
+>       assert code_commit(tmp_path) == ("code commit: unknown (fatal: ambiguous argument 'HEAD': "
+                                         "unknown revision or path not in the working tree.)")
+E       AssertionError: assert 'code commit:..._CODE_COMMIT)' == 'code commit:...orking tree.)'
+E         
+E         - code commit: unknown (fatal: ambiguous argument 'HEAD': unknown revision or path not in the working tree.)
+E         + code commit: abc1234 (from TOLERANCE_MAP_CODE_COMMIT)
+
+tests/test_adapters.py:254: AssertionError
+__________ test_a_repository_git_refuses_is_unknown_with_gits_message __________
+
+repo = (PosixPath('/tmp/pytest-of-discobox/pytest-20/test_a_repository_git_refuses_0'), '0f83007af59ba560e5fb0b26c99230ec7482a39f')
+
+    @needs_checkout
+    def test_a_repository_git_refuses_is_unknown_with_gits_message(repo):
+        root, _ = repo
+        git_in(root, "config", "core.repositoryformatversion", "99")
+>       assert code_commit(root) == ("code commit: unknown (fatal: Expected git repo version <= 1, "
+                                     "found 99)")
+E       AssertionError: assert 'code commit:... git checkout' == 'code commit:... 1, found 99)'
+E         
+E         - code commit: unknown (fatal: Expected git repo version <= 1, found 99)
+E         + code commit: not a git checkout
+
+tests/test_adapters.py:262: AssertionError
+_____ test_source_hash_is_over_the_running_files_and_the_three_root_files ______
+
+tmp_path = PosixPath('/tmp/pytest-of-discobox/pytest-20/test_source_hash_is_over_the_r0')
+
+    def test_source_hash_is_over_the_running_files_and_the_three_root_files(tmp_path):
+        pkg = tmp_path / "src" / "tolerance_map"
+        files = {"src/tolerance_map/a.py": b"1", "src/tolerance_map/adapters/b.py": b"2",
+                 "pins.toml": b"p", "pyproject.toml": b"q", "uv.lock": b"u"}
+        untracked = {"README.md": b"not code", "src/tolerance_map/.DS_Store": b"finder",
+                     "src/tolerance_map/adapters/notes.txt": b"not *.py"}
+        for rel, data in (files | untracked).items():
+            (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+            (tmp_path / rel).write_bytes(data)
+        (pkg / "__pycache__").mkdir()
+        (pkg / "__pycache__" / "a.pyc").write_bytes(b"compiled")
+        lines = "".join(f"{hashlib.sha256(files[p]).hexdigest()}  {p}\n" for p in sorted(files))
+        want = hashlib.sha256(lines.encode()).hexdigest()
+>       assert base.source_hash(tmp_path, pkg) == want
+E       AssertionError: assert '99551ea418c1...ba4b8c664af67' == '21f7802877d0...8e6403bc8c769'
+E         
+E         - 21f7802877d09f2ddb9c54ab3f70fe10db44f2145ad2435b9eb8e6403bc8c769
+E         + 99551ea418c12073df9c5b9e9492e429bdb0b5bbab84c227f2bba4b8c664af67
+
+tests/test_adapters.py:307: AssertionError
+____ test_a_declared_commit_that_is_not_a_commit_id_is_not_printed[abc123] _____
+
+declared = 'abc123'
+tmp_path = PosixPath('/tmp/pytest-of-discobox/pytest-20/test_a_declared_commit_that_is0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ffa4177fb30>
+
+    @needs_checkout
+    @pytest.mark.parametrize("declared", ["abc123", "a" * 41, "v1.0", "abc1234\nsource hash: x", "g" * 7])
+    def test_a_declared_commit_that_is_not_a_commit_id_is_not_printed(declared, tmp_path, monkeypatch):
+        monkeypatch.setenv("TOLERANCE_MAP_CODE_COMMIT", declared)
+>       assert code_commit(tmp_path) == ("code commit: not a git checkout; TOLERANCE_MAP_CODE_COMMIT "
+                                         "is set but is not a commit id (7 to 40 hex characters)")
+E       AssertionError: assert 'code commit:..._CODE_COMMIT)' == 'code commit:...x characters)'
+E         
+E         - code commit: not a git checkout; TOLERANCE_MAP_CODE_COMMIT is set but is not a commit id (7 to 40 hex characters)
+E         + code commit: abc123 (from TOLERANCE_MAP_CODE_COMMIT)
+
+tests/test_adapters.py:361: AssertionError
+_ test_a_declared_commit_that_is_not_a_commit_id_is_not_printed[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] _
+
+declared = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+tmp_path = PosixPath('/tmp/pytest-of-discobox/pytest-20/test_a_declared_commit_that_is1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ffa4177d2e0>
+
+    @needs_checkout
+    @pytest.mark.parametrize("declared", ["abc123", "a" * 41, "v1.0", "abc1234\nsource hash: x", "g" * 7])
+    def test_a_declared_commit_that_is_not_a_commit_id_is_not_printed(declared, tmp_path, monkeypatch):
+        monkeypatch.setenv("TOLERANCE_MAP_CODE_COMMIT", declared)
+>       assert code_commit(tmp_path) == ("code commit: not a git checkout; TOLERANCE_MAP_CODE_COMMIT "
+                                         "is set but is not a commit id (7 to 40 hex characters)")
+E       AssertionError: assert 'code commit:..._CODE_COMMIT)' == 'code commit:...x characters)'
+E         
+E         - code commit: not a git checkout; TOLERANCE_MAP_CODE_COMMIT is set but is not a commit id (7 to 40 hex characters)
+E         + code commit: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa (from TOLERANCE_MAP_CODE_COMMIT)
+
+tests/test_adapters.py:361: AssertionError
+_____ test_a_declared_commit_that_is_not_a_commit_id_is_not_printed[v1.0] ______
+
+declared = 'v1.0'
+tmp_path = PosixPath('/tmp/pytest-of-discobox/pytest-20/test_a_declared_commit_that_is2')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ffa4177ea20>
+
+    @needs_checkout
+    @pytest.mark.parametrize("declared", ["abc123", "a" * 41, "v1.0", "abc1234\nsource hash: x", "g" * 7])
+    def test_a_declared_commit_that_is_not_a_commit_id_is_not_printed(declared, tmp_path, monkeypatch):
+        monkeypatch.setenv("TOLERANCE_MAP_CODE_COMMIT", declared)
+>       assert code_commit(tmp_path) == ("code commit: not a git checkout; TOLERANCE_MAP_CODE_COMMIT "
+                                         "is set but is not a commit id (7 to 40 hex characters)")
+E       AssertionError: assert 'code commit:..._CODE_COMMIT)' == 'code commit:...x characters)'
+E         
+E         - code commit: not a git checkout; TOLERANCE_MAP_CODE_COMMIT is set but is not a commit id (7 to 40 hex characters)
+E         + code commit: v1.0 (from TOLERANCE_MAP_CODE_COMMIT)
+
+tests/test_adapters.py:361: AssertionError
+_ test_a_declared_commit_that_is_not_a_commit_id_is_not_printed[abc1234\nsource hash: x] _
+
+declared = 'abc1234\nsource hash: x'
+tmp_path = PosixPath('/tmp/pytest-of-discobox/pytest-20/test_a_declared_commit_that_is3')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ffa4177f740>
+
+    @needs_checkout
+    @pytest.mark.parametrize("declared", ["abc123", "a" * 41, "v1.0", "abc1234\nsource hash: x", "g" * 7])
+    def test_a_declared_commit_that_is_not_a_commit_id_is_not_printed(declared, tmp_path, monkeypatch):
+        monkeypatch.setenv("TOLERANCE_MAP_CODE_COMMIT", declared)
+>       assert code_commit(tmp_path) == ("code commit: not a git checkout; TOLERANCE_MAP_CODE_COMMIT "
+                                         "is set but is not a commit id (7 to 40 hex characters)")
+E       AssertionError: assert 'code commit:..._CODE_COMMIT)' == 'code commit:...x characters)'
+E         
+E         - code commit: not a git checkout; TOLERANCE_MAP_CODE_COMMIT is set but is not a commit id (7 to 40 hex characters)
+E         + code commit: abc1234
+E         + source hash: x (from TOLERANCE_MAP_CODE_COMMIT)
+
+tests/test_adapters.py:361: AssertionError
+____ test_a_declared_commit_that_is_not_a_commit_id_is_not_printed[ggggggg] ____
+
+declared = 'ggggggg'
+tmp_path = PosixPath('/tmp/pytest-of-discobox/pytest-20/test_a_declared_commit_that_is4')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ffa4194f8c0>
+
+    @needs_checkout
+    @pytest.mark.parametrize("declared", ["abc123", "a" * 41, "v1.0", "abc1234\nsource hash: x", "g" * 7])
+    def test_a_declared_commit_that_is_not_a_commit_id_is_not_printed(declared, tmp_path, monkeypatch):
+        monkeypatch.setenv("TOLERANCE_MAP_CODE_COMMIT", declared)
+>       assert code_commit(tmp_path) == ("code commit: not a git checkout; TOLERANCE_MAP_CODE_COMMIT "
+                                         "is set but is not a commit id (7 to 40 hex characters)")
+E       AssertionError: assert 'code commit:..._CODE_COMMIT)' == 'code commit:...x characters)'
+E         
+E         - code commit: not a git checkout; TOLERANCE_MAP_CODE_COMMIT is set but is not a commit id (7 to 40 hex characters)
+E         + code commit: ggggggg (from TOLERANCE_MAP_CODE_COMMIT)
+
+tests/test_adapters.py:361: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_adapters.py::test_provenance_hashes_the_tree_whose_commit_it_names
+FAILED tests/test_adapters.py::test_a_map_computes_the_source_hash_once_for_header_and_csv
+FAILED tests/test_adapters.py::test_provenance_drops_every_git_variable - Ass...
+FAILED tests/test_adapters.py::test_a_repository_with_no_commit_is_unknown_with_gits_message
+FAILED tests/test_adapters.py::test_a_repository_git_refuses_is_unknown_with_gits_message
+FAILED tests/test_adapters.py::test_source_hash_is_over_the_running_files_and_the_three_root_files
+FAILED tests/test_adapters.py::test_a_declared_commit_that_is_not_a_commit_id_is_not_printed[abc123]
+FAILED tests/test_adapters.py::test_a_declared_commit_that_is_not_a_commit_id_is_not_printed[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]
+FAILED tests/test_adapters.py::test_a_declared_commit_that_is_not_a_commit_id_is_not_printed[v1.0]
+FAILED tests/test_adapters.py::test_a_declared_commit_that_is_not_a_commit_id_is_not_printed[abc1234\nsource hash: x]
+FAILED tests/test_adapters.py::test_a_declared_commit_that_is_not_a_commit_id_is_not_printed[ggggggg]
+11 failed, 13 passed, 265 deselected in 2.82s

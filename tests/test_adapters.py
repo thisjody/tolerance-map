@@ -1,5 +1,6 @@
 """What every adapter shares: its defects' first rejection, the reference passing, the pinned
 loader, and the provenance of results. Each adapter's own specs live in its test file."""
+import csv
 import hashlib
 import os
 import re
@@ -182,23 +183,85 @@ def test_provenance_names_commit_checker_hash_and_pin(adapter, repo):
 
 
 def code_commit(root):
-    return provenance(qr_v2.REL_PATH, root=root)[0]
+    """The commit line alone; the digest is given, so root needs none of the hashed files."""
+    return provenance(qr_v2.REL_PATH, root=root, digest="not read")[0]
+
+
+def git_in(root: Path, *args) -> str:
+    """git's stdout in root. Neither a signing requirement nor a missing identity in the
+    user's git config, nor GIT_DIR and friends, may reach it."""
+    env = {k: v for k, v in os.environ.items()
+           if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")}
+    return subprocess.run(["git", "-c", "commit.gpgsign=false", "-c", "user.name=t", "-c",
+                           "user.email=t@example.invalid", "-C", str(root), *args],
+                          capture_output=True, text=True, env=env, check=True).stdout.strip()
 
 
 def make_repo(root: Path) -> str:
-    """A one-commit repository at root holding src/f; returns its HEAD. Neither a signing
-    requirement nor a missing identity in the user's git config, nor GIT_DIR and friends, may
-    reach it."""
-    git = ["git", "-c", "commit.gpgsign=false", "-c", "user.name=t",
-           "-c", "user.email=t@example.invalid", "-C", str(root)]
-    env = {k: v for k, v in os.environ.items()
-           if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")}
+    """A one-commit repository at root holding src/f and the three root files the source hash
+    reads; returns its HEAD."""
     (root / "src").mkdir()
     (root / "src" / "f").write_text("1")
-    for args in (["init", "-q"], ["add", "src"], ["commit", "-qm", "c"]):
-        subprocess.run([*git, *args], check=True, env=env)
-    return subprocess.run([*git, "rev-parse", "HEAD"], capture_output=True, text=True,
-                          env=env, check=True).stdout.strip()
+    for name in base.ROOT_FILES:
+        (root / name).write_text(name)
+    for args in (["init", "-q"], ["add", "src", *base.ROOT_FILES], ["commit", "-qm", "c"]):
+        git_in(root, *args)
+    return git_in(root, "rev-parse", "HEAD")
+
+
+def tree_hash(root: Path) -> str:
+    """The source hash of root's tree, by DESIGN.md's recipe: the *.py files under
+    src/tolerance_map and the three root files."""
+    paths = sorted([p.relative_to(root).as_posix() for p in (root / "src" / "tolerance_map").rglob(
+        "*.py")] + list(base.ROOT_FILES))
+    lines = "".join(f"{hashlib.sha256((root / p).read_bytes()).hexdigest()}  {p}\n" for p in paths)
+    return hashlib.sha256(lines.encode()).hexdigest()
+
+
+@needs_checkout
+def test_provenance_hashes_the_tree_whose_commit_it_names(repo):
+    root, _ = repo
+    (root / "src" / "tolerance_map").mkdir()
+    (root / "src" / "tolerance_map" / "a.py").write_text("x = 1\n")
+    assert f"source hash: {tree_hash(root)}" in provenance(qr_v2.REL_PATH, root=root)
+    assert tree_hash(root) != base.source_hash()
+
+
+@needs_checkout
+def test_a_map_computes_the_source_hash_once_for_header_and_csv(tmp_path, monkeypatch):
+    calls = iter(range(1, 100))
+    for module in (base, tolerance_map.__main__):
+        monkeypatch.setattr(module, "source_hash", lambda *a, **k: f"hash-{next(calls)}")
+    tolerance_map.__main__.main(["map", "--adapter", "qr_v2", "--cases", "dense", "--sizes",
+                                 "8", "--seeds", "1", "--defects", "tau_scale", "--out",
+                                 str(tmp_path)])
+    md = (tmp_path / "qr_v2" / "map.md").read_text()
+    [row] = csv.DictReader(open(tmp_path / "qr_v2" / "map.csv"))
+    assert "- source hash: hash-1\n" in md and row["source_hash"] == "hash-1", (md, row)
+
+
+@needs_checkout
+def test_provenance_drops_every_git_variable(repo, monkeypatch):
+    """GIT_OBJECT_DIRECTORY pointing nowhere makes git see no repository at all."""
+    root, head = repo
+    monkeypatch.setenv("GIT_OBJECT_DIRECTORY", str(root / "nowhere"))
+    assert code_commit(root) == f"code commit: {head}"
+
+
+@needs_checkout
+def test_a_repository_with_no_commit_is_unknown_with_gits_message(tmp_path, monkeypatch):
+    monkeypatch.setenv("TOLERANCE_MAP_CODE_COMMIT", "abc1234")
+    git_in(tmp_path, "init", "-q")
+    assert code_commit(tmp_path) == ("code commit: unknown (fatal: ambiguous argument 'HEAD': "
+                                     "unknown revision or path not in the working tree.)")
+
+
+@needs_checkout
+def test_a_repository_git_refuses_is_unknown_with_gits_message(repo):
+    root, _ = repo
+    git_in(root, "config", "core.repositoryformatversion", "99")
+    assert code_commit(root) == ("code commit: unknown (fatal: Expected git repo version <= 1, "
+                                 "found 99)")
 
 
 @pytest.fixture
@@ -232,13 +295,14 @@ def test_provenance_says_state_unknown_when_git_status_fails(repo):
 def test_source_hash_is_over_the_running_files_and_the_three_root_files(tmp_path):
     pkg = tmp_path / "src" / "tolerance_map"
     files = {"src/tolerance_map/a.py": b"1", "src/tolerance_map/adapters/b.py": b"2",
-             "pins.toml": b"p", "pyproject.toml": b"q", "uv.lock": b"u", "README.md": b"not code"}
-    for rel, data in files.items():
+             "pins.toml": b"p", "pyproject.toml": b"q", "uv.lock": b"u"}
+    untracked = {"README.md": b"not code", "src/tolerance_map/.DS_Store": b"finder",
+                 "src/tolerance_map/adapters/notes.txt": b"not *.py"}
+    for rel, data in (files | untracked).items():
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / rel).write_bytes(data)
     (pkg / "__pycache__").mkdir()
     (pkg / "__pycache__" / "a.pyc").write_bytes(b"compiled")
-    del files["README.md"]
     lines = "".join(f"{hashlib.sha256(files[p]).hexdigest()}  {p}\n" for p in sorted(files))
     want = hashlib.sha256(lines.encode()).hexdigest()
     assert base.source_hash(tmp_path, pkg) == want
@@ -286,8 +350,17 @@ def test_provenance_without_a_git_binary(repo, monkeypatch):
 def test_provenance_outside_git_takes_the_commit_from_the_environment(tmp_path, monkeypatch):
     monkeypatch.delenv("TOLERANCE_MAP_CODE_COMMIT", raising=False)
     assert code_commit(tmp_path) == "code commit: not a git checkout"
-    monkeypatch.setenv("TOLERANCE_MAP_CODE_COMMIT", "abc123")
-    assert code_commit(tmp_path) == "code commit: abc123 (from TOLERANCE_MAP_CODE_COMMIT)"
+    for declared in ("abc1234", "0123456789abcdefABCDEF0123456789abcdef01"):
+        monkeypatch.setenv("TOLERANCE_MAP_CODE_COMMIT", declared)
+        assert code_commit(tmp_path) == f"code commit: {declared} (from TOLERANCE_MAP_CODE_COMMIT)"
+
+
+@needs_checkout
+@pytest.mark.parametrize("declared", ["abc123", "a" * 41, "v1.0", "abc1234\nsource hash: x", "g" * 7])
+def test_a_declared_commit_that_is_not_a_commit_id_is_not_printed(declared, tmp_path, monkeypatch):
+    monkeypatch.setenv("TOLERANCE_MAP_CODE_COMMIT", declared)
+    assert code_commit(tmp_path) == ("code commit: not a git checkout; TOLERANCE_MAP_CODE_COMMIT "
+                                     "is set but is not a commit id (7 to 40 hex characters)")
 
 
 @needs_checkout
@@ -304,7 +377,7 @@ def events(monkeypatch):
     """Calls to provenance (each returns a new commit line) and to the work, in order."""
     events = []
 
-    def sampled(rel_path):
+    def sampled(rel_path, **kwargs):
         events.append("provenance")
         return [f"code commit: sampled-{len(events)}"]
 

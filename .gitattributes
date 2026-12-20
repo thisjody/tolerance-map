@@ -1,0 +1,6 @@
+# The files the source hash reads (adapters/base.py, source_hash) keep LF line endings on
+# every checkout, Windows included, so a checkout gives the hash a result header names.
+src/tolerance_map/**/*.py text eol=lf
+pins.toml text eol=lf
+pyproject.toml text eol=lf
+uv.lock text eol=lf
