@@ -1,8 +1,9 @@
 """GPU MODE eigh_py: the organizers' generator and checker, loaded from a pinned checkout.
 
 The output is (Q, L): eigenvectors as columns, eigenvalues ascending. The checker's tests, in
-order, with rtol(f) = f n eps32 and every norm the matrix 1-norm, computed in float64:
-diff(L) >= -100 n eps32 max(|L|max, 1) (SORT_MSG), ||A Q - Q diag(L)|| <= rtol(200) ||A||
+order, with rtol(f) = f n eps32 and every norm the matrix 1-norm. The first runs on L as given
+(float32): diff(L) >= -100 n eps32 max(|L|max, 1) (SORT_MSG). The others run in float64:
+||A Q - Q diag(L)|| <= rtol(200) ||A||
 (EIGEN_MSG), ||Q^T Q - I|| <= rtol(100), max over the batch (ORTH_MSG), and
 ||Q diag(L) Q^T - A|| <= rtol(400) ||A|| (RECON_MSG).
 """
