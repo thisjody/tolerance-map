@@ -1,6 +1,6 @@
 #!/bin/bash
 # Usage (in the image): replay.sh <out-dir-on-the-mounted-bucket> [extra replay args]
-# Refuses to run without a GPU: on CPU the generator draws different inputs, and that run belongs on lid.
+# Refuses to run without a GPU: on CPU the generator draws different inputs, and that run belongs on a CPU host.
 set -euo pipefail
 OUT=${1:?out dir}; shift
 PY=/app/.venv/bin/python

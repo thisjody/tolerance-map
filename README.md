@@ -186,7 +186,9 @@ The suite takes under a minute on 8 cores (367 passed, 2 skipped: the two GPU ca
 few seconds and is written to `/tmp/out/cholesky/map.md` and `map.csv`. A map of another adapter can go
 into the same `--out`; a second map of the same adapter there is refused unless you pass `--force`. PyTorch prints a warning that
 NumPy is not installed; it is not used. Some tests make a git commit in a temporary directory, with
-signing turned off and a throwaway identity, so your git configuration does not matter. Without
+signing turned off, a throwaway identity, and git's global and system configuration replaced by an empty
+file, so no hook or template from your git configuration runs while they are made (the tool's own
+`git rev-parse` and `git status` in them read your configuration as git always does). Without
 `TOLERANCE_MAP_REFKERNELS` the tests that need the checkout are skipped; set to a wrong path, they fail
 and name it. `verification/walkthrough.log` is these steps run from a fresh clone
 on Linux. macOS and Windows have not been tried.
