@@ -1,0 +1,171 @@
+# RED for item 3: tests/test_report.py::test_compared_with_says_what_happened against the code before the fix (PYTHONPATH=worktree of the commit 'input_digest: a tensor or a tuple of tensors only; anything else is never a repeat')
+...FFFFF.                                                                [100%]
+=================================== FAILURES ===================================
+_ test_compared_with_says_what_happened[<lambda>-None-dense-always-pass-no_threshold] _
+
+check = <function <lambda> at 0x7f19b9a50e00>, apply = None, case = 'dense'
+status = 'always-pass', compared = 'no_threshold'
+
+    @pytest.mark.parametrize("check, apply, case, status, compared", [
+        (lambda out: out < 1e-3, None, "dense", "threshold", "model"),
+        (lambda out: out < 1e-3, None, "band", "threshold", ""),
+        (lambda out: (out < 1e-3, "another test: x"), None, "dense", "threshold", "other_test"),
+        (lambda out: True, None, "dense", "always-pass", "no_threshold"),
+        (lambda out: out == 0, None, "dense", "always-fail", "no_threshold"),
+        (lambda out: out < 1e-3 or 0.1 <= out < 10, None, "dense", "non-monotone", "no_threshold"),
+        (lambda out: True, lambda inp, out, t, seed: out, "dense", "no-effect", "no_threshold"),
+        (lambda out: False, None, "dense", "reference-rejected", "no_threshold"),
+        (lambda out: False, None, "band", "reference-rejected", ""),
+    ])
+    def test_compared_with_says_what_happened(check, apply, case, status, compared):
+        def verdict(inp, out):
+            v = check(out)
+            return v if isinstance(v, tuple) else (v, f"{MSG}: x")
+        adapter = types.SimpleNamespace(name="qr_v2", generate=lambda spec: None,
+                                        reference=lambda inp: 0.0, check=verdict)
+        defect = Defect("r_noise", "continuous", (MSG,), apply or fake.SHIFT.apply)
+        [row] = map_rows(adapter, [defect], [case], [8], [1], [0], [1], log=lambda s: None)
+>       assert (row["status"], row["compared_with"]) == (status, compared), row
+E       AssertionError: {'adapter': 'qr_v2', 'defect': 'r_noise', 'batch': 1, 'n': 8, ...}
+E       assert ('always-pass', 'model') == ('always-pass...no_threshold')
+E         
+E         At index 1 diff: 'model' != 'no_threshold'
+E         Use -v to get more diff
+
+tests/test_report.py:57: AssertionError
+_ test_compared_with_says_what_happened[<lambda>-None-dense-always-fail-no_threshold] _
+
+check = <function <lambda> at 0x7f19b9a50ea0>, apply = None, case = 'dense'
+status = 'always-fail', compared = 'no_threshold'
+
+    @pytest.mark.parametrize("check, apply, case, status, compared", [
+        (lambda out: out < 1e-3, None, "dense", "threshold", "model"),
+        (lambda out: out < 1e-3, None, "band", "threshold", ""),
+        (lambda out: (out < 1e-3, "another test: x"), None, "dense", "threshold", "other_test"),
+        (lambda out: True, None, "dense", "always-pass", "no_threshold"),
+        (lambda out: out == 0, None, "dense", "always-fail", "no_threshold"),
+        (lambda out: out < 1e-3 or 0.1 <= out < 10, None, "dense", "non-monotone", "no_threshold"),
+        (lambda out: True, lambda inp, out, t, seed: out, "dense", "no-effect", "no_threshold"),
+        (lambda out: False, None, "dense", "reference-rejected", "no_threshold"),
+        (lambda out: False, None, "band", "reference-rejected", ""),
+    ])
+    def test_compared_with_says_what_happened(check, apply, case, status, compared):
+        def verdict(inp, out):
+            v = check(out)
+            return v if isinstance(v, tuple) else (v, f"{MSG}: x")
+        adapter = types.SimpleNamespace(name="qr_v2", generate=lambda spec: None,
+                                        reference=lambda inp: 0.0, check=verdict)
+        defect = Defect("r_noise", "continuous", (MSG,), apply or fake.SHIFT.apply)
+        [row] = map_rows(adapter, [defect], [case], [8], [1], [0], [1], log=lambda s: None)
+>       assert (row["status"], row["compared_with"]) == (status, compared), row
+E       AssertionError: {'adapter': 'qr_v2', 'defect': 'r_noise', 'batch': 1, 'n': 8, ...}
+E       assert ('always-fail', 'model') == ('always-fail...no_threshold')
+E         
+E         At index 1 diff: 'model' != 'no_threshold'
+E         Use -v to get more diff
+
+tests/test_report.py:57: AssertionError
+_ test_compared_with_says_what_happened[<lambda>-None-dense-non-monotone-no_threshold] _
+
+check = <function <lambda> at 0x7f19b9a50f40>, apply = None, case = 'dense'
+status = 'non-monotone', compared = 'no_threshold'
+
+    @pytest.mark.parametrize("check, apply, case, status, compared", [
+        (lambda out: out < 1e-3, None, "dense", "threshold", "model"),
+        (lambda out: out < 1e-3, None, "band", "threshold", ""),
+        (lambda out: (out < 1e-3, "another test: x"), None, "dense", "threshold", "other_test"),
+        (lambda out: True, None, "dense", "always-pass", "no_threshold"),
+        (lambda out: out == 0, None, "dense", "always-fail", "no_threshold"),
+        (lambda out: out < 1e-3 or 0.1 <= out < 10, None, "dense", "non-monotone", "no_threshold"),
+        (lambda out: True, lambda inp, out, t, seed: out, "dense", "no-effect", "no_threshold"),
+        (lambda out: False, None, "dense", "reference-rejected", "no_threshold"),
+        (lambda out: False, None, "band", "reference-rejected", ""),
+    ])
+    def test_compared_with_says_what_happened(check, apply, case, status, compared):
+        def verdict(inp, out):
+            v = check(out)
+            return v if isinstance(v, tuple) else (v, f"{MSG}: x")
+        adapter = types.SimpleNamespace(name="qr_v2", generate=lambda spec: None,
+                                        reference=lambda inp: 0.0, check=verdict)
+        defect = Defect("r_noise", "continuous", (MSG,), apply or fake.SHIFT.apply)
+        [row] = map_rows(adapter, [defect], [case], [8], [1], [0], [1], log=lambda s: None)
+>       assert (row["status"], row["compared_with"]) == (status, compared), row
+E       AssertionError: {'adapter': 'qr_v2', 'defect': 'r_noise', 'batch': 1, 'n': 8, ...}
+E       assert ('non-monotone', 'model') == ('non-monoton...no_threshold')
+E         
+E         At index 1 diff: 'model' != 'no_threshold'
+E         Use -v to get more diff
+
+tests/test_report.py:57: AssertionError
+_ test_compared_with_says_what_happened[<lambda>-<lambda>-dense-no-effect-no_threshold] _
+
+check = <function <lambda> at 0x7f19b9a50fe0>
+apply = <function <lambda> at 0x7f19b9a51080>, case = 'dense'
+status = 'no-effect', compared = 'no_threshold'
+
+    @pytest.mark.parametrize("check, apply, case, status, compared", [
+        (lambda out: out < 1e-3, None, "dense", "threshold", "model"),
+        (lambda out: out < 1e-3, None, "band", "threshold", ""),
+        (lambda out: (out < 1e-3, "another test: x"), None, "dense", "threshold", "other_test"),
+        (lambda out: True, None, "dense", "always-pass", "no_threshold"),
+        (lambda out: out == 0, None, "dense", "always-fail", "no_threshold"),
+        (lambda out: out < 1e-3 or 0.1 <= out < 10, None, "dense", "non-monotone", "no_threshold"),
+        (lambda out: True, lambda inp, out, t, seed: out, "dense", "no-effect", "no_threshold"),
+        (lambda out: False, None, "dense", "reference-rejected", "no_threshold"),
+        (lambda out: False, None, "band", "reference-rejected", ""),
+    ])
+    def test_compared_with_says_what_happened(check, apply, case, status, compared):
+        def verdict(inp, out):
+            v = check(out)
+            return v if isinstance(v, tuple) else (v, f"{MSG}: x")
+        adapter = types.SimpleNamespace(name="qr_v2", generate=lambda spec: None,
+                                        reference=lambda inp: 0.0, check=verdict)
+        defect = Defect("r_noise", "continuous", (MSG,), apply or fake.SHIFT.apply)
+        [row] = map_rows(adapter, [defect], [case], [8], [1], [0], [1], log=lambda s: None)
+>       assert (row["status"], row["compared_with"]) == (status, compared), row
+E       AssertionError: {'adapter': 'qr_v2', 'defect': 'r_noise', 'batch': 1, 'n': 8, ...}
+E       assert ('no-effect', 'model') == ('no-effect', 'no_threshold')
+E         
+E         At index 1 diff: 'model' != 'no_threshold'
+E         Use -v to get more diff
+
+tests/test_report.py:57: AssertionError
+_ test_compared_with_says_what_happened[<lambda>-None-dense-reference-rejected-no_threshold] _
+
+check = <function <lambda> at 0x7f19b9a51120>, apply = None, case = 'dense'
+status = 'reference-rejected', compared = 'no_threshold'
+
+    @pytest.mark.parametrize("check, apply, case, status, compared", [
+        (lambda out: out < 1e-3, None, "dense", "threshold", "model"),
+        (lambda out: out < 1e-3, None, "band", "threshold", ""),
+        (lambda out: (out < 1e-3, "another test: x"), None, "dense", "threshold", "other_test"),
+        (lambda out: True, None, "dense", "always-pass", "no_threshold"),
+        (lambda out: out == 0, None, "dense", "always-fail", "no_threshold"),
+        (lambda out: out < 1e-3 or 0.1 <= out < 10, None, "dense", "non-monotone", "no_threshold"),
+        (lambda out: True, lambda inp, out, t, seed: out, "dense", "no-effect", "no_threshold"),
+        (lambda out: False, None, "dense", "reference-rejected", "no_threshold"),
+        (lambda out: False, None, "band", "reference-rejected", ""),
+    ])
+    def test_compared_with_says_what_happened(check, apply, case, status, compared):
+        def verdict(inp, out):
+            v = check(out)
+            return v if isinstance(v, tuple) else (v, f"{MSG}: x")
+        adapter = types.SimpleNamespace(name="qr_v2", generate=lambda spec: None,
+                                        reference=lambda inp: 0.0, check=verdict)
+        defect = Defect("r_noise", "continuous", (MSG,), apply or fake.SHIFT.apply)
+        [row] = map_rows(adapter, [defect], [case], [8], [1], [0], [1], log=lambda s: None)
+>       assert (row["status"], row["compared_with"]) == (status, compared), row
+E       AssertionError: {'adapter': 'qr_v2', 'defect': 'r_noise', 'batch': 1, 'n': 8, ...}
+E       assert ('reference-r...ted', 'model') == ('reference-r...no_threshold')
+E         
+E         At index 1 diff: 'model' != 'no_threshold'
+E         Use -v to get more diff
+
+tests/test_report.py:57: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_report.py::test_compared_with_says_what_happened[<lambda>-None-dense-always-pass-no_threshold]
+FAILED tests/test_report.py::test_compared_with_says_what_happened[<lambda>-None-dense-always-fail-no_threshold]
+FAILED tests/test_report.py::test_compared_with_says_what_happened[<lambda>-None-dense-non-monotone-no_threshold]
+FAILED tests/test_report.py::test_compared_with_says_what_happened[<lambda>-<lambda>-dense-no-effect-no_threshold]
+FAILED tests/test_report.py::test_compared_with_says_what_happened[<lambda>-None-dense-reference-rejected-no_threshold]
+5 failed, 4 passed, 7 deselected in 2.02s

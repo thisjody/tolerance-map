@@ -92,14 +92,16 @@ def test_coverage_ignores_letter_case_as_the_generator_does():
 def test_map_md_counts_the_covered_rows_and_marks_the_lower_bound(tmp_path):
     p, q = predict("eigh", "order_swap", 32), predict("eigh", "value_noise", 32)
     row = dict(adapter="eigh", n=32, batch=1, cond=0, seed=1, status="threshold",
-               rejected_by="sort", predicted=None, ratio=None, same_input_as="")
+               rejected_by="sort", predicted=None, ratio=None, compared_with="",
+               same_input_as="")
     write_map([dict(row, defect="order_swap", case=c, accepted=p, rejected=4 * p, predicted=p,
-                    ratio=2.0) for c in ("dense", "band")]
+                    ratio=2.0, compared_with="model") for c in ("dense", "band")]
               + [dict(row, defect="value_noise", case="dense", accepted=q, rejected=q,
-                      predicted=q, ratio=1.0),
+                      predicted=q, ratio=1.0, compared_with="model"),
                  dict(row, defect="value_noise", case="band", accepted=q, rejected=q),
                  dict(row, defect="value_noise", case="dense", cond=2, status="always-pass",
-                      accepted=None, rejected=None, rejected_by="", predicted=q)],
+                      accepted=None, rejected=None, rejected_by="", predicted=q,
+                      compared_with="no_threshold")],
               tmp_path, "# header")
     md = (tmp_path / "map.md").read_text()
     assert f"| order_swap | 32 | {p:.3g} (lower bound) |" in md, md

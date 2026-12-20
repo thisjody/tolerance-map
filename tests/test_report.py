@@ -4,7 +4,8 @@ import types
 import pytest
 import torch
 
-from tolerance_map.adapters import fake
+from tolerance_map.adapters import fake, qr_v2
+from tolerance_map.defects import Defect
 from tolerance_map.report import input_digest, map_rows
 
 
@@ -29,6 +30,32 @@ def test_an_input_that_is_not_tensors_is_never_a_repeat(generate):
                                     check=f.check)
     rows = run(adapter, [1, 2, 3])
     assert [(r["seed"], r["same_input_as"]) for r in rows] == [(1, ""), (2, ""), (3, "")], rows
+
+
+MSG = qr_v2.FACTOR_MSG  # the test qr_v2's r_noise model describes; it covers dense at cond 0
+
+
+@pytest.mark.parametrize("check, apply, case, status, compared", [
+    (lambda out: out < 1e-3, None, "dense", "threshold", "model"),
+    (lambda out: out < 1e-3, None, "band", "threshold", ""),
+    (lambda out: (out < 1e-3, "another test: x"), None, "dense", "threshold", "other_test"),
+    (lambda out: True, None, "dense", "always-pass", "no_threshold"),
+    (lambda out: out == 0, None, "dense", "always-fail", "no_threshold"),
+    (lambda out: out < 1e-3 or 0.1 <= out < 10, None, "dense", "non-monotone", "no_threshold"),
+    (lambda out: True, lambda inp, out, t, seed: out, "dense", "no-effect", "no_threshold"),
+    (lambda out: False, None, "dense", "reference-rejected", "no_threshold"),
+    (lambda out: False, None, "band", "reference-rejected", ""),
+])
+def test_compared_with_says_what_happened(check, apply, case, status, compared):
+    def verdict(inp, out):
+        v = check(out)
+        return v if isinstance(v, tuple) else (v, f"{MSG}: x")
+    adapter = types.SimpleNamespace(name="qr_v2", generate=lambda spec: None,
+                                    reference=lambda inp: 0.0, check=verdict)
+    defect = Defect("r_noise", "continuous", (MSG,), apply or fake.SHIFT.apply)
+    [row] = map_rows(adapter, [defect], [case], [8], [1], [0], [1], log=lambda s: None)
+    assert (row["status"], row["compared_with"]) == (status, compared), row
+    assert (row["ratio"] is not None) == (compared == "model"), row
 
 
 def test_digest_is_none_for_anything_but_a_tensor_or_a_tuple_of_tensors():

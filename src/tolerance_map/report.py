@@ -71,8 +71,9 @@ def map_rows(adapter, defects, cases, sizes, batches, conds, seeds, log=print) -
                 pred = (predict(adapter.name, d.name, n) if covers(adapter.name, d.name, case, cond)
                         else None)
                 by = r.reason.split(":")[0] if r.rejected else ""
-                compared = ("" if pred is None else "other_test" if r.status == "threshold"
-                            and by != modelled_test(adapter.name, d.name) else "model")
+                compared = ("" if pred is None else "no_threshold" if r.status != "threshold"
+                            else "model" if by == modelled_test(adapter.name, d.name)
+                            else "other_test")
                 ratio = None
                 if r.status == "threshold" and compared == "model":
                     # Against a lower bound p, rejected > p always holds; accepted can be below p.
@@ -104,7 +105,9 @@ def write_map(rows, out_dir: Path, header: str) -> None:
              "", "A covered row has a ratio only if the checker test its model describes is the one "
              "that rejected (map.csv compared_with = model). A covered row that another test "
              "rejected first has no ratio (compared_with = other_test); it is counted below as "
-             "\"another test rejected first\", with that test.", "",
+             "\"another test rejected first\", with that test. A covered row with no threshold "
+             "(non-monotone, always-pass, always-fail, no-effect, reference-rejected) has "
+             "compared_with = no_threshold; a row the model does not cover has it empty.", "",
              "measured = sqrt(accepted * rejected), the geometric middle of the final bracket; "
              "ratio = measured / predicted, except against a lower bound, where ratio = rejected "
              "/ predicted, at least 1 by construction. Counts are over the distinct inputs of the grid "
@@ -124,7 +127,7 @@ def write_map(rows, out_dir: Path, header: str) -> None:
         cov = [r for r in rs if r["predicted"] is not None]
         covered = (f" ({len(cov)} covered row{'' if len(cov) == 1 else 's'}, "
                    f"{sum(r['status'] == 'threshold' for r in cov)} with a threshold"
-                   + _other_first([r for r in cov if r.get("compared_with") == "other_test"])
+                   + _other_first([r for r in cov if r["compared_with"] == "other_test"])
                    + ")" if cov else "")
         lines.append(f"| {defect} | {n} | {pred} | {_spread(meas)} | "
                      f"{_spread(ratios)}{covered} | {statuses} | {by} |")
