@@ -6,29 +6,31 @@ threshold, the measurements beside the predictions, and the two results that are
 Everything here can be checked against `src/checker_map/predict.py` (the derivations, as a docstring),
 `src/checker_map/defects.py` (the perturbations) and the files in `results/`.
 
-**What I would most like checked** is section 5: the first-order models, and in particular the
-random-reflector model for QR orthogonality (5.1), which carries the most assumptions.
+**The part most in need of a check** is section 5: the first-order models, and in particular the
+random-reflector model for QR orthogonality (5.1), which carries the most assumptions. Section 12 lists
+the open questions. A perturbation here is what the code and `README.md` call a defect.
 
 ## 1. The result in one paragraph
 
 Three competition checkers for batched float32 QR, Cholesky and symmetric eigendecomposition accept an
 answer when a residual is below $c\,n\,\varepsilon$ times a scale, with $\varepsilon = 2^{-23}$ and $c$
-between 8 and 400. We plant a known relative perturbation of size $t$ in a correct answer and find the
+between 8 and 400. This work plants a known relative perturbation of size $t$ in a correct answer and find the
 largest $t$ each checker accepts. Three things come out. The accepted $t$ grows with $n$, like $n$,
 $\sqrt n$ or $n/\ln n$ depending on the perturbation (section 6). For 15 perturbations a threshold can
-be derived from the checker's own rule with no fitted constant, and the median measurement is between
-0.51 and 1.43 times the derived value (section 7). At $n = 1024$ the QR checker accepts, in the median
+be derived from the checker's own rule with no fitted constant, and at every size measured the median
+measurement is between 0.45 and 1.43 times the derived value (section 7). At $n = 1024$ the QR checker accepts, in the median
 case, the exact factorization of an input rounded to 8 significant bits.
 
 ## 2. Earlier work, and what is different here
 
-The method is not ours.
+The method is not new here.
 
 - Scoring a benchmark's checker by planting faults, and the term "tolerance blind band", are from
   "Measuring the Checker: Mutation Analysis for GPU-Kernel Benchmark Oracles" (arXiv 2609.22220). It
   studies checkers that compare against a reference output, on machine-learning operators.
 - An independent audit of this competition (Fountoulakis, Melnichenko et al., arXiv 2611.21570) ran one
-  degraded control per problem through the checkers: the vendor routine on a bfloat16-rounded input.
+  degraded control per problem through the checkers: the vendor routine on an input first rounded to a
+  lower precision (bfloat16 for QR and Cholesky, an 8-bit float for eigendecomposition).
 - Demmel et al., "How to grade the accuracy of the BLAS" (arXiv 2609.12307), is on tests built to
   resist gaming.
 
@@ -59,7 +61,7 @@ $$\|\mathrm{triu}(L, 1)\|_1 \le 8\,n\,\varepsilon\,\|A\|_1,\qquad L_{ii} > 0,\qq
 \|L L^{\mathsf T} - A\|_1 \le 20\,n\,\varepsilon\,\|A\|_1 .$$
 
 **Symmetric eigendecomposition** (`eigh_py`). The answer is $(Q, w)$, eigenvectors as columns. In
-order, in float64:
+order, the first on the float32 eigenvalues and the rest in float64:
 
 $$w_{i+1} - w_i \ge -100\,n\,\varepsilon\,\max(\max_j |w_j|,\, 1) \quad\text{(order)},$$
 
@@ -67,18 +69,24 @@ $$\|AQ - Q\,\mathrm{diag}(w)\|_1 \le 200\,n\,\varepsilon\,\|A\|_1,\quad
 \|Q^{\mathsf T} Q - I\|_1 \le 100\,n\,\varepsilon,\quad
 \|Q\,\mathrm{diag}(w)\,Q^{\mathsf T} - A\|_1 \le 400\,n\,\varepsilon\,\|A\|_1 .$$
 
-**Why the tolerance carries a factor $n$.** The organizers' files state the form and the intent but not
-a derivation. The QR task file calls its gate "the LAPACK-style factor residual, which uses
-`rtol = 20 * n * eps32`" and says "the target tolerance is still FP32 accuracy". The eigh checker's
-comment reads: "Intentionally broad, dimension-scaled residual gates. Eigh has sign and eigenspace
-non-uniqueness, and we want to admit reasonable approximate or low-bit internal strategies without
-comparing against reference eigenvectors." The form itself is the convention of LAPACK's test suite,
-which reports $\|R - Q^{\mathsf T} A\| / (n\,\|A\|\,\varepsilon)$ against a fixed threshold, and it
-follows the shape of the standard backward-error bounds for these factorizations, which are a modest
-multiple of $n\,\varepsilon\,\|A\|$ (Higham, *Accuracy and Stability of Numerical Algorithms*, the
-chapters on Cholesky and on QR). That last sentence is our reading of the convention, not a statement
-of theirs. A bound that is safe for every honest routine at every $n$ is, by the same token, room for a
-perturbed answer. This note measures that room.
+**Why the tolerance carries a factor $n$.** The organizers' files state the form, and for QR and eigh
+the intent, but no derivation; the Cholesky files give no rationale. The QR task file calls its gate
+"the LAPACK-style factor residual, which uses `rtol = 20 * n * eps32`" and says "the target tolerance is
+still FP32 accuracy". The eigh checker's comment reads: "Intentionally broad, dimension-scaled residual
+gates. Eigh has sign and eigenspace non-uniqueness, and we want to admit reasonable approximate or
+low-bit internal strategies without comparing against reference eigenvectors."
+
+The rest of this paragraph is this note's reading, not a statement of theirs. The form is the
+convention of LAPACK's test suite, whose QR test reports $\|R - Q^{\mathsf T} A\|_1 / (n\,\|A\|_1\,u)$
+and $\|I - Q^{\mathsf T} Q\|_1 / (n\,u)$ against a threshold, with $u = 2^{-24}$ and a threshold of 30
+in its distributed test input: $15\,n\,\varepsilon$ in this note's $\varepsilon$. The QR factor gate
+here is 1.33 times that and the orthogonality gate 6.7 times. The scaling by $n$ reflects the proven
+worst-case backward-error bounds for these factorizations, which grow polynomially in $n$ and are known
+to be pessimistic (Higham, *Accuracy and Stability of Numerical Algorithms*, the chapters on Cholesky
+and on QR; the theorem statements were not re-read for this note). Errors observed in practice are far
+below the gate: the reference answer of section 8's example has a scaled reconstruction residual of
+0.0135 against a limit of 20. A gate that is safe for every backward-stable routine at every $n$ is, by
+the same token, room for a perturbed answer. This note measures that room.
 
 ## 4. The experiment
 
@@ -113,7 +121,8 @@ $|t\,z \circ X| = t\,|X|$ entrywise. $\mathrm{rd}_k$ rounds each float32 entry t
 $2^{16}$ in steps of 4 octaves; the single accept-to-reject step is then bisected geometrically until
 rejected/accepted $\le 2^{1/16}$ (4.4%). Both ends of the final bracket are recorded. A discrete dial
 is scanned at every $k$. A row is one (problem, perturbation, matrix family, $n$, conditioning setting,
-seed), on a batch of 4 (2 at $n = 1024$, 1 at $n = 2048$).
+seed), on a batch of 4, reduced at the large sizes: 2 at $n = 1024$ and 1 at $n = 2048$ for QR, 2 at
+$n = 1024$ for Cholesky, 2 at $n = 512$ and 1 at $n = 1024$ for eigh.
 
 **What is reported when there is no threshold.** `no-effect`: the perturbation leaves the output
 bit-identical at its largest setting (noise on reflectors that are all zero). `always-pass`: accepted
@@ -183,18 +192,28 @@ Under A1 to A3, entry $k$ of the last column of $E$ is
 $2\,[\,s_k\,r_k[n] + \sum_{i<k} s_i\,r_i[k]\,r_i[n]\,]$.
 
 **`tau_scale`.** $\tau \to (1 + t)\tau$ with $\tau\,v^{\mathsf T} v = 2$ gives $s_i = t$ for every $i$.
-With $m = n - k$, the entry's variance is
+Write $m = n - k$ from here on (not the $m$ of A1). The variance of entry $k < n$ is
 $4 t^2\,[\,1/m + \sum_{j=m+1}^{n-1} j^{-2}\,] \approx 4 t^2\,(2/m - 1/n)$, so
 
 $$\|E\|_1 \approx \sqrt{\tfrac{2}{\pi}}\;2 t \sum_{m=1}^{n} \sqrt{\tfrac{2}{m} - \tfrac{1}{n}}
 \;\longrightarrow\; \sqrt{\tfrac{2}{\pi}}\;2 t\,\sqrt n \int_0^1 \sqrt{\tfrac{2}{u} - 1}\;du
 = 2 \sqrt{\tfrac{2}{\pi}}\,\bigl(\tfrac{\pi}{2} + 1\bigr)\,\sqrt n\;t .$$
 
-So $s(n) \approx 4.10 \sqrt n$ and $t^* = 100\,\sqrt n\,\varepsilon / 4.10$. The sum is below the
-integral by 17.4% at $n = 32$, 7.3% at 176 and 3.0% at 1024; the prediction uses the integral.
+So $s(n) \approx 4.10 \sqrt n$ and $t^* = 100\,\sqrt n\,\varepsilon / 4.10$. Two things are left out,
+of opposite sign:
 
-**`precision`.** Rounding $\tau \in [1, 2)$ to $k$ bits is a relative error uniform on $(-t, t)$:
-$s_i$ of random sign and rms $t / \sqrt 3$, so the `tau_scale` estimate divided by $\sqrt 3$:
+- With the exact variances $1/m + \sum_{j>m} j^{-2}$, $m = 1, \dots, n - 1$, the sum is below the
+  integral by 17.4% at $n = 32$, 7.3% at 176 and 3.0% at 1024. The prediction uses the integral.
+- The diagonal entry $k = n$ is $2 \sum_{i<n} s_i\,r_i[n]^2$, which for $s_i = t$ is not zero-mean: its
+  mean is about $2 t H_{n-1}$ ($H$ the harmonic number). A3 treats every entry as zero-mean and so
+  misses it.
+
+The measured ratio rises from 0.75 at $n = 32$ to 0.91 at 1024, the direction these two corrections
+give together. They are not in `predict.py`.
+
+**`precision`.** Rounding $\tau \in [1, 2)$ to $k$ bits is an absolute error $\delta$ uniform on
+$(-t, t)$, and $s_i = \delta / \tau_i$. Taking $\tau_i \approx 1$ (true for long reflectors; on short ones
+$\tau$ approaches 2): $s_i$ of random sign and rms $t / \sqrt 3$, so the `tau_scale` estimate divided by $\sqrt 3$:
 $s(n) \approx 2.37 \sqrt n$. Left out: the rounding of $v$ (a `reflector_noise`-sized term, of order
 $\ln n$, not $\sqrt n$) and the rounding of $R$ (factor test, which needs a larger $t$).
 
@@ -205,6 +224,11 @@ $3\sqrt 2\,t / m$, and summing over $m$,
 $$\|E\|_1 \approx \frac{6}{\sqrt \pi}\,(\ln n + \gamma)\,t,$$
 
 with $\gamma$ Euler's constant. $t^* = 100\,n\,\varepsilon\,\sqrt\pi / (6 (\ln n + \gamma))$.
+
+This is the weakest model in the note. The harmonic sum is dominated by small $m$, exactly where A1
+($m \gg 1$) and the Gaussian approximation fail, and the last column need not be the largest. The
+measured ratio sits between 1.19 and 1.34 at every size with no trend toward 1. Read it as the right order of
+growth, $n / \ln n$, with a constant that is not established.
 
 Where A1 and A2 fail the estimate is not offered: upper-triangular and diagonal inputs (no reflectors,
 the perturbation has no effect) and banded inputs (short reflectors).
@@ -238,10 +262,15 @@ $$t^* = 20\,n\,\varepsilon\;\frac{1 + \sqrt{2n/\pi}}{\max(2 + \sqrt{2n/\pi},\ 2\
 \;\longrightarrow\; \frac{20}{\sqrt 2}\,n\,\varepsilon .$$
 
 Left out: the late column's diagonal entry; the maximum over columns (raises the norm); and, in the late
-column, the entries one term dominates (lowers it).
+column, the entries one term dominates (lowers it). The model is about 25% high at $n = 32$ (measured
+ratio 0.757) and right at $n = 1024$ (0.999).
 
 **`precision`.** The same with $z$ replaced by the rounding error, of rms $\rho_2 t$:
-$s(n) \to \rho_2\,s(n)$.
+$s(n) \to \rho_2\,s(n)$. This is the model that fits worst among the estimates (measured ratio 0.45 to
+0.65). The likely reason: the rounding error of a diagonal entry $L_{jj}$ multiplies the whole of
+column $j$ in the residual, and the maximum over columns finds a column whose diagonal error is near
+its largest value $t$, not its rms. With sign noise every $|z_{jj}| = 1$, so the transfer from `l_noise`
+loses this. Not derived here; section 12.
 
 **`input_precision`.** $L'$ is the exact factor of $A + \delta A$, so the residual is $\delta A$ itself
 and $\|\delta A\|_1 \approx \rho_1\,t\,\|A\|_1$: each column sum is a sum of $|\delta_{ij}|\,|A_{ij}|$
@@ -260,9 +289,16 @@ at $(k+1, k+1)$, so its 1-norm is $t + t^2$, for any input. $t^* = 100\,n\,\vare
 out. Its eigen-equation residual is $t\,|w_{k+1} - w_k|\,\|q_k\|_1$, small because the pair is the
 closest one.
 
-**`value_noise` (eigen-equation).** Column $j$ of $AQ - Q\,\mathrm{diag}(w')$ is $-t z_j w_j q_j$, so
-the 1-norm is $t \max_j |w_j|\,\|q_j\|_1 \approx t \sqrt{2n}\,\sqrt{2n/\pi} = 2 t\,\|A\|_1$.
-$t^* = 100\,n\,\varepsilon$.
+**`value_noise` (eigen-equation, for $n \le 176$).** Column $j$ of $AQ - Q\,\mathrm{diag}(w')$ is
+$-t z_j w_j q_j$, so the 1-norm is
+$t \max_j |w_j|\,\|q_j\|_1 \approx t \sqrt{2n}\,\sqrt{2n/\pi} = 2 t\,\|A\|_1$.
+$t^* = 100\,n\,\varepsilon$. **From $n = 352$ the order test rejects first and this model does not
+apply.** An adjacent pair near the edge of the spectrum given opposite signs moves by about
+$2 t \max|w|$, which reverses its order by more than the band $100\,n\,\varepsilon\,\max|w|$ once the
+pair's gap is small against the band: near $t = 50\,n\,\varepsilon$ in the limit. The measured ratio
+against $100\,n\,\varepsilon$ falls accordingly: 1.19, 1.11, 0.73, 0.69, 0.62 at
+$n = 32, 176, 352, 512, 1024$. `predict.py` still carries the eigen-equation model at every $n$; that
+is an open point.
 
 **`vector_noise` (orthogonality).** Entry $(i, j)$ of $Q^{\mathsf T} \delta Q + \delta Q^{\mathsf T} Q$
 is $t \sum_k q_{ki} q_{kj} (z_{ki} + z_{kj})$, of standard deviation $t \sqrt{2/n}$; the column sum is
@@ -290,10 +326,11 @@ units of the test's scale, grows more slowly, so the accepted $t$ grows:
 | $\propto \sqrt n$ | QR `tau_scale`, `precision`; eigh `vector_noise`, `precision` |
 | $\propto n / \ln n$ | QR `reflector_noise` |
 
-From $n = 32$ to $n = 1024$ the first group loosens by a factor of 32, exactly the ratio of sizes.
-Measured, for eigh `vector_tilt`: accepted up to $3.77 \times 10^{-4}$ at $n = 32$ and
-$1.20 \times 10^{-2}$ at $n = 1024$, a factor of 32. For Cholesky `l_noise`, $4.81 \times 10^{-5}$ and
-$1.72 \times 10^{-3}$, a factor of 36 (the dense model's $s(n)$ is not yet at its limit at $n = 32$).
+From $n = 32$ to $n = 1024$ the entries of the first group with constant $s$ loosen by a factor of 32,
+exactly the ratio of sizes. Measured, for eigh `vector_tilt`: accepted up to $3.77 \times 10^{-4}$ at
+$n = 32$ and $1.20 \times 10^{-2}$ at $n = 1024$, a factor of 32. For Cholesky `l_noise` (median over
+all six families), $4.81 \times 10^{-5}$ and $1.72 \times 10^{-3}$, a factor of 36, where the dense
+model predicts 28: the model is about 25% high at $n = 32$ and right at $n = 1024$ (5.2).
 
 ![Measured and predicted thresholds against n](docs/figures/thresholds.png)
 
@@ -313,7 +350,7 @@ Predicted $t^*$ from section 5:
 | Cholesky | `precision` | 20 | $\rho_2 \times$ the above | 1.52e-04 | 4.22e-03 |
 | Cholesky | `input_precision` | 20 | $\rho_1$ | 2.12e-04 | 6.77e-03 |
 | eigh | `vector_tilt` | 100 | $1$ | 3.81e-04 | 1.22e-02 |
-| eigh | `value_noise` | 200 | $2$ | 3.81e-04 | 1.22e-02 |
+| eigh | `value_noise` | 200 | $2$ (see 5.3 for $n \ge 352$) | 3.81e-04 | 1.22e-02 |
 | eigh | `vector_noise` | 100 | $2\sqrt{n/\pi}$ | 5.98e-05 | 3.38e-04 |
 | eigh | `precision` | 100 | $2 \rho_2 \sqrt{n/\pi}$ | 1.41e-04 | 7.96e-04 |
 | eigh | `input_precision` | 200 | $\rho_2$ | 1.80e-03 | 5.75e-02 |
@@ -345,17 +382,22 @@ is the geometric middle of the final bracket. This is the table in `README.md`, 
 
 How to read it:
 
-- **Every median is between 0.51 and 1.43.** Individual rows run from 0.0255 to 162.
+- **Every median is between 0.51 and 1.43.** That is at the two sizes shown. Over all sizes measured
+  the medians run from 0.451 to 1.43 and single rows from 0.0255 to 471. The low end is Cholesky
+  `precision` at $n = 176$ and 352; the high end of the medians and of the rows is `order_swap`, whose
+  prediction is a lower bound. Leaving that one out, the largest median is 1.34.
 - **The discrete dials can only take values a factor of 2 apart**, so their ratios are quantized: the
   geometric middle of a one-bit bracket is within a factor $\sqrt 2$ of any threshold inside it. Many
   identical ratios in a row (0.961 six times) are that, not agreement to three digits.
 - **Row counts are small** where a model covers one family at one conditioning setting (eigh, 1 or 2
   rows). Those are spot checks, not distributions.
-- **Cholesky `input_precision`, minimum 0.0255.** Section 8.
+- **Cholesky `input_precision`, 0.51 [0.0255, 0.816] at $n = 1024$.** The median is the middle of two
+  different events: rows rejected on the residual (0.816) and rows rejected because no factor exists
+  (0.204 and below). Section 8.
 - **eigh `order_swap`, maximum 162.** The prediction is a lower bound. Section 9.
-- **eigh `value_noise` at 0.62 ($n = 1024$, one row)** and **Cholesky `precision` at 0.57 to 0.65** are
-  the largest departures among the medians that are estimates. For the second, the model takes the
-  rounding error independent of the entry; we have not established what it leaves out.
+- **eigh `value_noise` at 0.62 ($n = 1024$).** A different test rejects first from $n = 352$ (5.3).
+- **Cholesky `precision` (0.45 to 0.65) and eigh `precision` (0.61 at $n = 32$)** are the largest
+  departures among the models that are estimates. For the first, 5.2 gives the likely reason.
 
 ## 8. The non-monotone row, and the low Cholesky ratios
 
@@ -389,7 +431,8 @@ is, the residual model of 5.2 holds: it predicts the reconstruction threshold at
 $t^* = 2.12 \times 10^{-4} = 2^{-12.2}$, and the residual is inside the tolerance at 13 bits and
 outside it at 11. The 14-bit rejection is a different event: there is no Cholesky factor to return.
 This is a property of the perturbation and the problem, not of the checker's tolerance.
-Evidence: `verification/a3_cholesky_nonmonotone.log`.
+Evidence: `verification/a3_cholesky_nonmonotone.log` (made before the code commit, when the dial still
+went down to 1 bit; its rows for 2 bits and up are the ones the pinned code produces).
 
 The same event explains the low ratios in the Cholesky `input_precision` row at $n = 1024$. At the two
 most ill-conditioned settings the four rows are rejected by the positive-diagonal test, at ratios
@@ -411,16 +454,18 @@ Two different things are in this.
 - **Equal eigenvalues: a property of the problem.** If $w_k = w_{k+1}$ the swap changes nothing in $w$,
   and any orthonormal basis of the eigenspace is a correct answer. No checker can or should reject it.
 - **Distinct eigenvalues closer than the tolerance: a choice of the checker's, and a defensible one.**
-  The eigenvalues of a float32 matrix are determined by the data only to about
-  $n\,\varepsilon\,\|A\|_2$ (Weyl), so order inside a band of that width is not numerically meaningful.
-  The band here is 100 times that.
+  A backward-stable solver returns the exact eigenvalues of $A + E$ with $\|E\|_2$ bounded by a modest
+  multiple of $n\,\varepsilon\,\|A\|_2$, so by Weyl's inequality it does not determine order inside a
+  band of that width. The band here is 100 times $n\,\varepsilon\,\max|w|$.
 
 In the maps, 50 rows are `always-pass`: every pair the dial can swap has a gap inside the band. Up to
 $n = 512$ these are 40 rows in the families built with repeated, clustered or rank-deficient spectra.
-At $n = 1024$ there are 10 more, and they include families with well-spread spectra. That follows from
-the formula: $n$ eigenvalues spread over $[-\max|w|, \max|w|]$ have a mean adjacent gap of
-$2 \max|w| / n$, and the band is wider than that once $100\,n^2 \varepsilon > 2$, that is from about
-$n = 410$. Where a threshold exists it is the smallest pair gap above the band, which is why
+At $n = 1024$ there are 10 more, and they include families with well-spread spectra, because the band
+is then 1.2% of $\max|w|$. A rough guide to when that happens: $n$ eigenvalues spread over
+$[-\max|w|, \max|w|]$ have a mean adjacent gap of $2 \max|w| / n$, which is inside the band from about
+$n = 410$. It is a guide only. Whether every pair is inside the band depends on the family's spacing,
+and five families, the dense one among them, still have thresholds at $n = 1024$.
+Where a threshold exists it is the smallest pair gap above the band, which is why
 $100\,n\,\varepsilon$ is a lower bound and the ratio runs high (to 44 at $n = 32$ and 162 at
 $n = 1024$).
 
@@ -448,10 +493,15 @@ Run on one NVIDIA T4 with the audit's build of PyTorch:
 
 ![Recorded against regenerated residuals by n](docs/figures/replay.png)
 
+The clusters well off the line at $n = 2048$ and 4096 are all in the `mixed` family, where each matrix of
+a batch is assigned its structure at random.
+
 - **At $n = 32$ it is an exact replay:** all 150 residuals equal the record's to the printed digits.
-- **Above $n = 32$ it is a re-draw.** Only the diagonal family matches (its residual does not depend on
-  the random draws); the other 810 rows differ. The generator draws on the GPU, and the T4 did not
-  produce the record's matrices. So the table compares the same families, checker, control and PyTorch
+- **Above $n = 32$ it is, as far as this work can tell, a re-draw.** Only the diagonal family matches
+  (its residual does not depend on the random draws); the other 810 residuals differ. The generator
+  draws on the GPU. That the T4 drew different matrices is inferred, not observed: the record holds
+  residuals, not inputs, and the inference rests on the upper-triangular rows (`README.md`), under an
+  assumption not checked above $n = 32$. On that reading the table compares the same families, checker, control and PyTorch
   build on different matrices. The counts agree to within one; nine verdicts at $n = 2048$ differ row
   by row.
 - **Why the draws differ is not established.** The record's README says a replay needs a B200.
@@ -467,12 +517,17 @@ would not change the maps, which use the CPU stream, and it says nothing about a
 `VERIFICATION.md` is the full account. In short:
 
 - **Checked.** A test suite (367 tests) run at the code commit; a property test of the search (random
-  monotone thresholds over 12 orders of magnitude are bracketed); 20 planted single-line bugs, all
-  caught; three independent reviews of the code and documents, none of which found a wrong measurement;
-  every number in `README.md` recomputed from `results/` by a script.
+  monotone thresholds over 12 orders of magnitude are bracketed); 20 planted single-line bugs, of which
+  14 were caught at first, the other 6 were given tests, and all 20 are caught now; four blind reviews
+  by isolated AI reviewers, the last of this note; every number in `README.md`, and the two tables of
+  section 7, recomputed from `results/` by a script. The first review found the replay overstated
+  (corrected, section 10). The fourth found that this note attributed `value_noise` to the wrong test
+  above $n = 176$ and stated the range of medians for two sizes as if for all (both corrected). None
+  found a wrong threshold in `results/`.
 - **Not checked, or open.** No exact replay above $n = 32$. The maps are CPU draws, one or two seeds,
   batches of 4 or fewer. The derivations cover the dense family only. No map at $n = 4096$. Six small
-  code points from the last review are open; none changes a number. The models' assumptions (A1 to A3
+  code points from the third review and three found since are open; none changes a number in
+  `results/`. No human mathematician has read this note. The models' assumptions (A1 to A3
   and the dense models) are checked only through the ratios in section 7.
 - **Scope.** Three checkers at one pinned commit. Nothing here is a statement about any entry or
   entrant.
@@ -486,14 +541,16 @@ Corrections of any kind are welcome; `README.md` says how to send them. The poin
 opinion would help most:
 
 1. **A1 to A3 (5.1).** Is the independence in A2 a fair approximation for Householder QR of a Gaussian
-   matrix, and is taking the last column for the 1-norm (A3) right, or only right to leading order?
-2. **Cholesky `precision` (5.2), measured at 0.57 to 0.65 of predicted.** What does treating the
-   rounding error as independent of the entry leave out?
-3. **eigh `value_noise` at $n = 1024$, 0.62 on one row.** The model takes the column with the largest
-   $|w_j|$ to have a typical $\|q_j\|_1$. Is the maximum over columns the missing factor?
-4. **Section 3's account of the factor $n$.** Is the reference to the standard backward-error bounds
-   stated correctly, and is there a sharper statement of what an honest float32 routine actually
-   achieves as $n$ grows?
-5. **Section 9.** Is the split between "property of the problem" and "choice of the checker" drawn in
+   matrix? A3 is known to miss the non-zero mean of the diagonal entry for `tau_scale`; is there a
+   clean closed form with it included?
+2. **`reflector_noise` (5.1).** The model leans on small $m$, where its assumptions fail. Is there a
+   derivation that holds there, or is $n / \ln n$ with an unknown constant the most that can be said?
+3. **Cholesky `precision` (5.2).** If the diagonal's rounding error and the maximum over columns are the
+   missing factor, what is the expected maximum?
+4. **eigh `value_noise` above $n = 176$ (5.3).** A derivation of the threshold at which the order test
+   fires, from the spacing of eigenvalues at the edge of the semicircle.
+5. **Section 3's account of the factor $n$.** Is it stated correctly, and is there a sharper statement
+   of what a backward-stable float32 routine actually achieves as $n$ grows?
+6. **Section 9.** Is the split between "property of the problem" and "choice of the checker" drawn in
    the right place?
-6. **Anything that reads as a claim about the competition or its entrants.** None is intended.
+7. **Anything that reads as a claim about the competition or its entrants.** None is intended.

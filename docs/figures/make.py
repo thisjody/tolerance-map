@@ -46,17 +46,18 @@ def thresholds():
                     for n in ns]
             med = [statistics.median(v) for v in by_n]
             color = f"C{i}"
-            ax.plot(ns, pred, "-", color=color, lw=1)
+            ax.plot(ns, pred, "--" if defect == "order_swap" else "-", color=color, lw=1)
             ax.errorbar(ns, med, yerr=[[m - min(v) for m, v in zip(med, by_n)],
                                        [max(v) - m for m, v in zip(med, by_n)]],
                         fmt="o", ms=4, color=color, capsize=2, lw=0.8, label=defect)
         ax.set(xscale="log", yscale="log", title=prob, xlabel="matrix size n")
-        ax.set_xticks(ns, [str(n) for n in ns])
+        ax.set_xticks(ns, [str(n) for n in ns], rotation=45)
         ax.minorticks_off()
         ax.legend(fontsize=7, loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=3)
-    axes[0].set_ylabel("largest relative perturbation accepted, t")
+    axes[0].set_ylabel("threshold t (middle of last accepted and first rejected)")
     fig.suptitle("Lines: derived from the checker's tolerances, nothing fitted. Points: measured "
-                 "(median; bars min to max) on the inputs each derivation covers.", fontsize=9)
+                 "(median; bars min to max) on the inputs each derivation covers.\nDashed: a lower bound. In the eigh "
+                 "panel vector_tilt, value_noise and order_swap share one line.", fontsize=9, y=1.04)
     fig.savefig(OUT / "thresholds.png")
 
 
@@ -80,7 +81,7 @@ def ratios():
     ax.set(xscale="log", xlabel="measured / predicted (median; bars min to max over covered rows)",
            yticks=range(len(labels)), yticklabels=labels)
     ax.invert_yaxis()
-    ax.legend(loc="lower right")
+    ax.legend(loc="upper left")
     ax.set_title("Shaded: within a factor of two. eigh order_swap's prediction is a lower bound.",
                  fontsize=9)
     fig.savefig(OUT / "ratios.png")
@@ -110,7 +111,7 @@ def replay():
         ax.set_ylabel("regenerated here (T4)")
     fig.tight_layout(rect=(0, 0, 1, 0.95))
     fig.suptitle("Scaled factor residual, record against this run. Red: the checker's limit, 20. "
-                 "On the diagonal line = same value. Grey: the diagonal family.", fontsize=9)
+                 "On the line y = x: same value. Grey: the family of diagonal matrices.", fontsize=9)
     fig.savefig(OUT / "replay.png")
 
 
@@ -132,13 +133,13 @@ def nonmonotone():
         ax.plot([p[0] for p in sel], [p[2] for p in sel], "o", color=color, ms=6,
                 label=f"smallest eigenvalue of the rounded input ({name})")
     ax.annotate("factor exists; rejected on the\nreconstruction residual", (11, pts[-1][2]),
-                xytext=(13.4, 5e-5), fontsize=7, arrowprops={"arrowstyle": "-", "lw": 0.5})
+                xytext=(12.9, 4e-5), fontsize=7, arrowprops={"arrowstyle": "-", "lw": 0.5})
     ax.set(yscale="symlog", xlabel="bits kept in the input, k",
            ylabel="eigenvalue", xticks=[p[0] for p in pts])
     ax.set_yscale("symlog", linthresh=1e-5)
     ax.invert_xaxis()
     ax.legend(fontsize=7, loc="upper left")
-    ax.set_title("Cholesky, n = 32, one nearly singular matrix. Below zero there is no factor to return.",
+    ax.set_title("Cholesky, n = 32, one matrix of the batch. Below zero there is no factor to return.",
                  fontsize=9)
     fig.savefig(OUT / "nonmonotone.png")
 

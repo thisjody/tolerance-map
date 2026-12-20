@@ -31,7 +31,8 @@ entry and no entrant is examined or named.
 
 All numbers below are from the files in `results/`, each of which names the commit that produced it. The
 maps were run on a CPU: the organizers' generator then draws the same matrix families as the competition
-but not its exact matrices, in batches of 4 (2 at n = 1024), with one or two seeds per setting.
+but not its exact matrices, in batches of 4 (smaller at the largest sizes: 2 at n = 1024 for QR and
+Cholesky and at n = 512 for eigh, 1 at n = 1024 for eigh), with one or two seeds per setting.
 
 **The room grows with the matrix size, as the tolerances say it should.** Every tolerance is a constant
 times n times float32's machine epsilon, so the Cholesky checker, which still accepts noise on the factor
@@ -55,8 +56,8 @@ and 7 bits.
 
 ![Measured and predicted thresholds against n](docs/figures/thresholds.png)
 
-**Where a formula can be derived from the tolerance, the measurement follows it within a factor of two
-in the median, and not always row by row.** `predict.py` derives a threshold for each defect from the
+**Where a formula can be derived from the tolerance, the median measurement follows it within about a
+factor of two, and not always row by row.** `predict.py` derives a threshold for each defect from the
 checker's own tolerances, states its assumptions, and names the inputs the model covers. Nothing is
 fitted. Measured divided by predicted on the covered inputs, as median [min, max] (rows):
 
@@ -78,11 +79,14 @@ fitted. Measured divided by predicted on the covered inputs, as median [min, max
 | eigh | order_swap | 1.43 [1.02, 44.2] (54) | 1.15 [0.998, 162] (12) |
 | eigh | input_precision | 0.769 [0.769, 0.769] (2) | 0.769 [0.769, 0.769] (1) |
 
-Every median is between 0.51 and 1.43. Two rows need reading with care. For Cholesky `input_precision`
+Every median is between 0.51 and 1.43 at these two sizes. Over all sizes measured the medians run from
+0.451 to 1.43 and single rows from 0.0255 to 471 (the low median is Cholesky `precision` at n = 176; the
+high row is `order_swap`, a lower bound). Three rows need reading with care. For Cholesky `input_precision`
 the model covers dense inputs at every conditioning setting, and at n = 1024 the worst covered row is at
 0.0255 of the prediction: rounding a poorly conditioned input can make it indefinite long before the
 residual model says the checker should object. For eigh `order_swap` the prediction is a lower bound, so
-its ratio runs high by design. The rows counted are those that produced a threshold. Which inputs each
+its ratio runs high by design. For eigh `value_noise` the model holds up to n = 176; from n = 352 the
+ordering test rejects first, which the model does not describe (`MATH.md` 5.3). The rows counted are those that produced a threshold. Which inputs each
 model covers is listed in each map's header: dense inputs only, and for some defects one conditioning
 setting only. For every other matrix family the map gives the measurement alone.
 
@@ -137,7 +141,7 @@ The four rows skipped use the audit's own matrix generator, which is not the org
 
 ## How it relates to earlier work
 
-The method is not ours. Scoring a benchmark's checker by planting faults, and the "tolerance blind band",
+The method is not new here. Scoring a benchmark's checker by planting faults, and the "tolerance blind band",
 are from "Measuring the Checker: Mutation Analysis for GPU-Kernel Benchmark Oracles" (arXiv 2609.22220),
 which studies comparison-against-a-reference checkers on machine-learning operators. Tests built to
 resist gaming are the subject of Demmel et al., "How to grade the accuracy of the BLAS"
@@ -171,11 +175,10 @@ the recorded inputs at n = 32; above that, as far as this work can tell, only th
 ## Layout
 
 - `src/checker_map/adapters/`: one small module per checker, and the pinned loader.
-- `defects.py`: the defects, each on a dial, each naming the checker test it should trip.
+- `src/checker_map/defects.py`: the defects, each on a dial, each naming the checker test it should trip.
 - `search.py`: the threshold search. `predict.py`: the derivations. `report.py`: the map.
 - `replay.py`: the comparison with the audit's record.
 - `results/`: the maps and the replay. `verification/`: evidence for `VERIFICATION.md`.
-
 - `docs/figures/`: the figures and the script that draws them from `results/`.
 
 See `DESIGN.md` for the parts, `MATH.md` for the derivations and `VERIFICATION.md` for what was
@@ -183,7 +186,7 @@ checked, on which commit, and what was not.
 
 ## Feedback
 
-Corrections are wanted, on the mathematics most of all. `MATH.md` ends with the six questions where a
+Corrections are wanted, on the mathematics most of all. `MATH.md` ends with the questions where a
 second opinion would help most.
 
 - Open an issue on this repository, one point per issue, citing the section of `MATH.md` or the file

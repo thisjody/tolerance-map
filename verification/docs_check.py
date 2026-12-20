@@ -99,6 +99,19 @@ for prob, small, big in (("QR", "qr_v2/map.csv", "qr_v2/map.csv"),
 need(f"Every median is between {min(medians):.3g} and {max(medians):.3g}", "range of the ratio medians")
 if f"**Every median is between {min(medians):.3g} and {max(medians):.3g}.**" not in MATH:
     bad.append("MATH.md states a different range of ratio medians")
+# The same over every size measured, not only the two tabulated.
+all_med, all_rows = [], []
+for rels in (("qr_v2/map.csv", "qr_v2_2048/map.csv"), ("cholesky/map.csv",), ("eigh/map.csv", "eigh_1024/map.csv")):
+    rs = [r for rel in rels for r in rows(rel) if r["ratio"]]
+    for key in {(r["defect"], r["n"]) for r in rs}:
+        v = [float(r["ratio"]) for r in rs if (r["defect"], r["n"]) == key]
+        all_med.append(statistics.median(v))
+        all_rows += v
+wide = (f"medians run from\n{min(all_med):.3g} to {max(all_med):.3g} and single rows from "
+        f"{min(all_rows):.3g} to {max(all_rows):.3g}")
+need(wide, "range of ratios over all sizes")
+if " ".join(wide.split()) not in " ".join(MATH.split()):
+    bad.append(f"MATH.md lacks the all-size range: {' '.join(wide.split())}")
 
 # Statuses.
 status = Counter()
