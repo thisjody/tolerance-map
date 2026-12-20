@@ -55,8 +55,7 @@ MUTANTS = {
     33: (B, 'pkg.rglob("*.py")', 'pkg.rglob("*") if p.is_file()'),
     # Added with the review of round six: the row label, compared_with, the declared commit,
     # the replay's non-finite values, the tree the source hash describes.
-    34: (M, 'if any(covers(adapter.name, d.name, s["case"], s["cond"])',
-         'if False and any(covers(adapter.name, d.name, s["case"], s["cond"])'),
+    34: (M, "key=lambda s: sum(covers(", "key=lambda s: 0 * sum(covers("),
     35: (M, '"no_threshold" if r.status != "threshold"', '"model" if r.status != "threshold"'),
     36: (B, '"[0-9a-fA-F]{7,40}"', '"[0-9a-zA-Z]{1,64}"'),
     37: (R, 'return math.isfinite(r["factor_scaled_ours"]) and r["rel_diff"]', 'return r["rel_diff"]'),
