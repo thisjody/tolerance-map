@@ -108,6 +108,25 @@ def test_map_md_counts_the_covered_rows_and_marks_the_lower_bound(tmp_path):
     assert "| 1 [1, 1] (2 covered rows, 1 with a threshold) |" in md, md
 
 
+def test_map_md_summary_columns_on_unequal_rows(tmp_path):
+    """By hand: measured sqrt(1*4), sqrt(4*9), sqrt(9*16), sqrt(16*25) = 2, 6, 12, 20, median 9;
+    ratios 0.5, 3, 1 on the three covered rows, median 1; four thresholds and one always-pass;
+    three rejected by the factor test and one by orthogonality."""
+    p, F, O = predict("qr_v2", "r_noise", 32), qr_v2.FACTOR_MSG, qr_v2.ORTH_MSG
+    row = dict(adapter="qr_v2", defect="r_noise", case="dense", n=32, cond=0, status="threshold",
+               predicted=p, compared_with="model", rejected_by=F)
+    write_map([dict(row, accepted=1.0, rejected=4.0, ratio=0.5),
+               dict(row, accepted=4.0, rejected=9.0, ratio=3.0),
+               dict(row, case="band", accepted=9.0, rejected=16.0, predicted=None, ratio=None,
+                    compared_with="", rejected_by=O),
+               dict(row, case="upper", status="always-pass", accepted=None, rejected=None,
+                    predicted=None, ratio=None, compared_with="", rejected_by=""),
+               dict(row, cond=2, accepted=16.0, rejected=25.0, ratio=1.0)], tmp_path, "# h")
+    assert (f"| r_noise | 32 | {p:.3g} | 9 [2, 20] | 1 [0.5, 3] (3 covered rows, 3 with a "
+            f"threshold) | threshold 4, always-pass 1 | {F} 3, {O} 1 |") in (
+        tmp_path / "map.md").read_text()
+
+
 def test_a_lower_bound_ratio_is_at_least_1_as_printed():
     """order_swap's prediction p is a lower bound: a rejection needs a swapped gap above the
     tolerance, so rejected > p, while the accepted end (and the middle) can fall below p. A

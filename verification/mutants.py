@@ -9,9 +9,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-S, D, B, P, R = ("src/tolerance_map/search.py", "src/tolerance_map/defects.py",
-                 "src/tolerance_map/adapters/base.py", "src/tolerance_map/predict.py",
-                 "src/tolerance_map/replay.py")
+S, D, B, P, R, M = ("src/tolerance_map/search.py", "src/tolerance_map/defects.py",
+                    "src/tolerance_map/adapters/base.py", "src/tolerance_map/predict.py",
+                    "src/tolerance_map/replay.py", "src/tolerance_map/report.py")
 MUTANTS = {
     1: (S, "math.log2(res.rejected / res.accepted) > RESOLUTION",
         "math.log2(res.rejected / res.accepted) > 2 * RESOLUTION"),
@@ -38,6 +38,21 @@ MUTANTS = {
     18: (R, 'rec["pass_v2_ours"] == rec["pass_v2_recorded"]', 'rec["pass_v2_ours"] != rec["pass_v2_recorded"]'),
     19: (R, "pass_v2_ours=all(oks)", "pass_v2_ours=any(oks)"),
     20: (R, "abs(ours - rec) / rec if rec", "abs(ours - rec) / ours if rec"),
+    # Added with the open points of the last code round: report.py, the four perturbation
+    # sizes, the replay median and the provenance code.
+    21: (M, "return f\"{statistics.median(xs):.3g}", "return f\"{statistics.mean(xs):.3g}"),
+    22: (M, 'Counter(r["status"] for r in rs)', 'Counter(r["status"] for r in found)'),
+    23: (M, "        if first is not spec:", "        if False:"),
+    24: (M, "and by != modelled_test(adapter.name, d.name) else", "and False else"),
+    25: (M, "(r.rejected if bound else", "(r.accepted if bound else"),
+    26: (D, "(tau.double() * (1 + t)).float()", "(tau.double() * (1 + t + t * t)).float()"),
+    27: (D, "(t * z * out.double().mT).triu(1)", "(t * t * z * out.double().mT).triu(1)"),
+    28: (D, "q[b, :, k + 1] += t * q[b, :, k]", "q[b, :, k + 1] += t * q[b, :, k + 1]"),
+    29: (D, "< t * scale).long()", "<= t * scale).long()"),
+    30: (R, "{statistics.median(diffs):.3g}", "{sorted(diffs)[len(diffs) // 2]:.3g}"),
+    31: (B, "if status.returncode else", "if False else"),
+    32: (B, 'if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")}', "}"),
+    33: (B, 'and "__pycache__" not in p.parts]', "]"),
 }
 
 

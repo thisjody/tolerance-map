@@ -74,6 +74,53 @@ def test_noise_follows_the_seed(name):
     assert not identical(apply(None, out, 0.1, 101), apply(None, out, 0.1, 202))
 
 
+ROUND32 = 2.0**-24  # the float32 output's own rounding, relative
+
+
+@pytest.mark.parametrize("t", [1e-3, 0.3])
+def test_tau_scale_changes_tau_by_exactly_t_relative(t):
+    tau = torch.rand(3, 16, generator=torch.Generator().manual_seed(0)) + 1
+    h = torch.randn(3, 16, 16)
+    h2, tau2 = QR_DEFECTS["tau_scale"].apply(None, (h, tau), t, 1)
+    exact = (1 + t) * tau.double()
+    assert ((tau2.double() - exact).abs() <= ROUND32 * exact.abs()).all() and h2 is h
+
+
+@pytest.mark.parametrize("t", [1e-3, 0.3])
+def test_upper_leak_puts_exactly_t_times_the_mirror_entry_above_the_diagonal(t):
+    low = torch.randn(2, 16, 16, generator=torch.Generator().manual_seed(0)).tril()
+    up = CHOLESKY_DEFECTS["upper_leak"].apply(None, low, t, 1).double().triu(1)
+    want = t * low.double().mT.triu(1).abs()
+    assert ((up.abs() - want).abs() <= ROUND32 * want).all()
+    assert (up != 0).sum() == (want != 0).sum() > 0
+
+
+@pytest.mark.parametrize("t", [1e-3, 0.3])
+def test_vector_tilt_adds_exactly_t_q_k_to_the_closest_pairs_second_vector(t):
+    gen = torch.Generator().manual_seed(0)
+    w = torch.tensor([[-3.0, -1.0, 0.0, 0.25, 2.0, 5.0], [-2.0, 1.0, 1.1, 4.0, 4.5, 9.0]])
+    q = torch.linalg.qr(torch.randn(2, 6, 6, generator=gen, dtype=torch.float64)).Q.float()
+    q2, w2 = EIGH_DEFECTS["vector_tilt"].apply(None, (q, w), t, 1)
+    for b, k in ((0, 2), (1, 1)):  # the closest pairs: (0, 0.25) and (1, 1.1)
+        change = q2[b].double() - q[b].double()
+        assert torch.equal(change[:, [j for j in range(6) if j != k + 1]], torch.zeros(6, 5,
+                                                                                      dtype=torch.float64))
+        err = change[:, k + 1] - t * q[b, :, k].double()
+        assert err.norm() <= ROUND32 * q2[b, :, k + 1].double().norm()
+        assert abs(q[b, :, k].double().norm() - 1) < 1e-6  # so the change has 2-norm t
+    assert w2 is w
+
+
+def test_order_swap_swaps_exactly_the_pairs_closer_than_t_scale():
+    """Scale max(|w|max, 1) = 4. Pair gaps 0.1, 0.5, 0.05, 1; at t = 0.125 the bound is 0.5,
+    which the pair (2, 3) meets but does not undercut, so it stays."""
+    w = torch.tensor([[0.0, 0.1, 1.0, 1.5, 2.0, 2.05, 3.0, 4.0]])
+    q = torch.arange(64.0).reshape(1, 8, 8)
+    q2, w2 = EIGH_DEFECTS["order_swap"].apply(None, (q, w), 0.125, 1)
+    perm = [1, 0, 2, 3, 5, 4, 6, 7]
+    assert torch.equal(w2, w[:, perm]) and torch.equal(q2, q[:, :, perm])
+
+
 def generator_draws(seed: int, n: int) -> torch.Tensor:
     """The organizers' generators seed torch.Generator(seed) and draw randn first (CPU stream)."""
     return torch.randn(n, generator=torch.Generator().manual_seed(seed)).double()

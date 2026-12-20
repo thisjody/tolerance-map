@@ -61,7 +61,8 @@ unless `tau` or the reflector part of H is damaged.
 
 1. `precision(bits)`: round H and tau to k significand bits. Discrete dial.
 2. `r_noise(t)`: relative noise on R = triu(H) only. Leaves Q exact; exercises the factor test alone.
-3. `tau_scale(t)`: multiply tau by `(1 + t)`. Exercises the orthogonality test.
+3. `tau_scale(t)`: multiply tau by `(1 + t)`, so `|tau' - tau| = t |tau|` entrywise. Exercises the
+   orthogonality test.
 4. `reflector_noise(t)`: relative noise on the strictly lower part of H.
 5. `input_precision(bits)`: the audit's control: the correct routine on a reduced-precision input.
 
@@ -69,14 +70,18 @@ unless `tau` or the reflector part of H is damaged.
 triangularity, plus a strictly positive diagonal).
 
 1. `precision(bits)`, 2. `l_noise(t)` on the lower triangle, 3. `upper_leak(t)`: noise above the diagonal
-(the triangularity test), 4. `input_precision(bits)`.
+(the triangularity test): entry (i, j), i < j, becomes `+-t L[j, i]`, so `|triu(L', 1)| = t |tril(L, -1)|^T`
+entrywise, 4. `input_precision(bits)`.
 
 **Eigendecomposition** (`eigh`; output `(Q, w)`; four tolerances, each times n eps32: ordering 100,
 eigen residual 200, orthogonality 100, reconstruction 400).
 
 1. `precision(bits)`, 2. `value_noise(t)` on the eigenvalues, 3. `vector_noise(t)` on the eigenvectors,
-4. `vector_tilt(t)`: mix a fraction t of one eigenvector into its neighbour, 5. `order_swap(t)`: swap
-eigenpairs closer than t (only the ordering test can see it), 6. `input_precision(bits)`.
+4. `vector_tilt(t)`: mix a fraction t of one eigenvector into its neighbour (`q_{k+1} += t q_k` for the
+closest pair of each matrix: a change of 2-norm t, every other column untouched), 5. `order_swap(t)`: swap
+eigenpairs closer than t (pairs `(2i, 2i+1)` whose gap is under `t max(|w|max, 1)`, the ordering test's
+scale, are swapped with their eigenvectors, and no other pair; only the ordering test can see it),
+6. `input_precision(bits)`.
 
 ## Reference answer
 
