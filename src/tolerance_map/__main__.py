@@ -29,15 +29,17 @@ def main(argv=None) -> None:
     for s in (m, r):
         s.add_argument("--out", type=Path, required=True)
         s.add_argument("--force", action="store_true",
-                       help="write into --out even if it is a non-empty directory")
+                       help="write even if the directory written (map: <out>/<adapter>; "
+                       "replay: --out) is non-empty")
     sub.add_parser("source-hash", help="print the source hash the result headers carry")
     a = p.parse_args(argv)
 
     if a.cmd == "source-hash":
         print(source_hash())
         return
-    if a.out.is_dir() and any(a.out.iterdir()) and not a.force:
-        p.error(f"--out {a.out} is a non-empty directory; pass --force to write into it")
+    out = a.out / a.adapter if a.cmd == "map" else a.out  # the directory written
+    if out.is_dir() and any(out.iterdir()) and not a.force:
+        p.error(f"{out} is a non-empty directory; pass --force to write into it")
     if a.cmd == "replay":
         replay(a.sweep, a.target, a.out, a.sizes)
         return
@@ -56,7 +58,7 @@ def main(argv=None) -> None:
                         *[f"- {e}" for e in environment()[1:] + sampled],
                         f"- sizes {a.sizes}, batch {batches}, cases {len(a.cases)}, "
                         f"cond {a.conds}, seeds {a.seeds}"])
-    write_map([dict(r, source_hash=digest) for r in rows], a.out / a.adapter, header)
+    write_map([dict(r, source_hash=digest) for r in rows], out, header)
 
 
 if __name__ == "__main__":

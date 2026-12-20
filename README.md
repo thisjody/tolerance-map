@@ -183,7 +183,8 @@ uv run python -m tolerance_map map --adapter cholesky --cases dense --sizes 32 1
 ```
 
 The suite takes under a minute on 8 cores (367 passed, 2 skipped: the two GPU cases). The map takes a
-few seconds and is written to `/tmp/out/cholesky/map.md` and `map.csv`. PyTorch prints a warning that
+few seconds and is written to `/tmp/out/cholesky/map.md` and `map.csv`. A map of another adapter can go
+into the same `--out`; a second map of the same adapter there is refused unless you pass `--force`. PyTorch prints a warning that
 NumPy is not installed; it is not used. Some tests make a git commit in a temporary directory, with
 signing turned off and a throwaway identity, so your git configuration does not matter. Without
 `TOLERANCE_MAP_REFKERNELS` the tests that need the checkout are skipped; set to a wrong path, they fail

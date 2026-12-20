@@ -338,16 +338,33 @@ def no_work(tmp_path, monkeypatch, events):
     ["map", "--adapter", "qr_v2", "--cases", "dense", "--sizes", "8", "--seeds", "1"],
     ["replay", "--target", "geqrf_bf16in"]], ids=["map", "replay"])
 def test_out_into_a_non_empty_directory_needs_force(cmd, tmp_path, events, no_work, capsys):
-    """`--out results` must not overwrite the committed maps by accident."""
+    """`--out results` must not overwrite the committed maps by accident: map checks the
+    directory it writes, <out>/<adapter>; replay checks --out."""
     out = tmp_path / "out"
-    out.mkdir()
-    (out / "kept.md").write_text("committed")
+    kept = (out / "qr_v2" if cmd[0] == "map" else out) / "kept.md"
+    kept.parent.mkdir(parents=True)
+    kept.write_text("committed")
     cmd = cmd + (["--sweep", str(no_work)] if cmd[0] == "replay" else []) + ["--out", str(out)]
     with pytest.raises(SystemExit):
         tolerance_map.__main__.main(cmd)
     assert "--force" in capsys.readouterr().err and events == []
     tolerance_map.__main__.main(cmd + ["--force"])
-    assert events == ["provenance", "work"] and (out / "kept.md").read_text() == "committed"
+    assert events == ["provenance", "work"] and kept.read_text() == "committed"
+
+
+def test_map_into_an_out_holding_another_adapters_map(tmp_path, events, no_work, capsys):
+    """A second adapter into the same --out is allowed; the same adapter again is refused."""
+    out = tmp_path / "out"
+    (out / "cholesky").mkdir(parents=True)
+    (out / "cholesky" / "map.md").write_text("another adapter's map")
+    cmd = ["map", "--adapter", "qr_v2", "--cases", "dense", "--sizes", "8", "--seeds", "1",
+           "--out", str(out)]
+    tolerance_map.__main__.main(cmd)
+    assert events == ["provenance", "work"] and (out / "qr_v2" / "map.md").is_file()
+    with pytest.raises(SystemExit):
+        tolerance_map.__main__.main(cmd)
+    assert f"{out / 'qr_v2'} is a non-empty directory" in capsys.readouterr().err
+    assert events == ["provenance", "work"]
 
 
 def test_replay_samples_provenance_before_any_work(tmp_path, events, no_work):

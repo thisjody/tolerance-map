@@ -1,0 +1,44 @@
+# RED for item 4: the --out tests against the code before the fix (PYTHONPATH=worktree of the commit 'compared_with: model, other_test, no_threshold or empty, as map.md says')
+..F                                                                      [100%]
+=================================== FAILURES ===================================
+______________ test_map_into_an_out_holding_another_adapters_map _______________
+
+tmp_path = PosixPath('/tmp/pytest-of-discobox/pytest-18/test_map_into_an_out_holding_a0')
+events = []
+no_work = PosixPath('/tmp/pytest-of-discobox/pytest-18/test_map_into_an_out_holding_a0/sweep.csv')
+capsys = <_pytest.capture.CaptureFixture object at 0x7f41a0b31dc0>
+
+    def test_map_into_an_out_holding_another_adapters_map(tmp_path, events, no_work, capsys):
+        """A second adapter into the same --out is allowed; the same adapter again is refused."""
+        out = tmp_path / "out"
+        (out / "cholesky").mkdir(parents=True)
+        (out / "cholesky" / "map.md").write_text("another adapter's map")
+        cmd = ["map", "--adapter", "qr_v2", "--cases", "dense", "--sizes", "8", "--seeds", "1",
+               "--out", str(out)]
+>       tolerance_map.__main__.main(cmd)
+
+tests/test_adapters.py:362: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/tmp/r7_old/src/tolerance_map/__main__.py:40: in main
+    p.error(f"--out {a.out} is a non-empty directory; pass --force to write into it")
+../../../.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/argparse.py:2650: in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = ArgumentParser(prog='tolerance_map', usage=None, description=None, formatter_class=<class 'argparse.HelpFormatter'>, conflict_handler='error', add_help=True)
+status = 2
+message = 'tolerance_map: error: --out /tmp/pytest-of-discobox/pytest-18/test_map_into_an_out_holding_a0/out is a non-empty directory; pass --force to write into it\n'
+
+    def exit(self, status=0, message=None):
+        if message:
+            self._print_message(message, _sys.stderr)
+>       _sys.exit(status)
+E       SystemExit: 2
+
+../../../.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/argparse.py:2637: SystemExit
+----------------------------- Captured stderr call -----------------------------
+usage: tolerance_map [-h] {map,replay,source-hash} ...
+tolerance_map: error: --out /tmp/pytest-of-discobox/pytest-18/test_map_into_an_out_holding_a0/out is a non-empty directory; pass --force to write into it
+=========================== short test summary info ============================
+FAILED tests/test_adapters.py::test_map_into_an_out_holding_another_adapters_map
+1 failed, 2 passed, 240 deselected in 2.11s
