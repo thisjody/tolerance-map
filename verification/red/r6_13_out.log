@@ -1,0 +1,7 @@
+$ pytest -q --tb=line tests/test_adapters.py -k "needs_force or samples_provenance"   # before the fix
+dense n=8 cond=0 seed=1: replayed ours=False recorded=False
+/home/jodyNew/scratch/tm-round6/src/tests/test_adapters.py:346: Failed: DID NOT RAISE SystemExit
+=========================== short test summary info ============================
+FAILED tests/test_adapters.py::test_out_into_a_non_empty_directory_needs_force[map]
+FAILED tests/test_adapters.py::test_out_into_a_non_empty_directory_needs_force[replay]
+2 failed, 2 passed, 274 deselected in 2.05s

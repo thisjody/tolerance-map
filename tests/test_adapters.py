@@ -313,22 +313,45 @@ def events(monkeypatch):
     return events
 
 
-def test_map_samples_provenance_before_any_work(tmp_path, monkeypatch, events):
+def test_map_samples_provenance_before_any_work(tmp_path, events, no_work):
+    tolerance_map.__main__.main(["map", "--adapter", "qr_v2", "--cases", "dense", "--sizes", "8",
+                                 "--seeds", "1", "--out", str(tmp_path / "out")])
+    assert events == ["provenance", "work"]
+    assert "code commit: sampled-1" in (tmp_path / "out" / "qr_v2" / "map.md").read_text()
+
+
+@pytest.fixture
+def no_work(tmp_path, monkeypatch, events):
+    """map and replay with the work stubbed out; returns a sweep.csv of one row."""
     monkeypatch.setattr(tolerance_map.__main__, "map_rows",
                         lambda *args: events.append("work") or ([], 0))
-    tolerance_map.__main__.main(["map", "--adapter", "qr_v2", "--cases", "dense", "--sizes", "8",
-                               "--seeds", "1", "--out", str(tmp_path)])
-    assert events == ["provenance", "work"]
-    assert "code commit: sampled-1" in (tmp_path / "qr_v2" / "map.md").read_text()
-
-
-def test_replay_samples_provenance_before_any_work(tmp_path, monkeypatch, events):
     monkeypatch.setattr(tolerance_map.replay, "replay_row", lambda row, control: events.append(
         "work") or dict(status="replayed", pass_v2_ours=False, factor_scaled_ours=1.0,
                         rel_diff=0.0))
     sweep = tmp_path / "sweep.csv"
     sweep.write_text("target,case,n,batch,cond,seed,pass_v2,factor_scaled\n"
                      "geqrf_bf16in,dense,8,2,0,1,False,1.0\n")
+    return sweep
+
+
+@pytest.mark.parametrize("cmd", [
+    ["map", "--adapter", "qr_v2", "--cases", "dense", "--sizes", "8", "--seeds", "1"],
+    ["replay", "--target", "geqrf_bf16in"]], ids=["map", "replay"])
+def test_out_into_a_non_empty_directory_needs_force(cmd, tmp_path, events, no_work, capsys):
+    """`--out results` must not overwrite the committed maps by accident."""
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "kept.md").write_text("committed")
+    cmd = cmd + (["--sweep", str(no_work)] if cmd[0] == "replay" else []) + ["--out", str(out)]
+    with pytest.raises(SystemExit):
+        tolerance_map.__main__.main(cmd)
+    assert "--force" in capsys.readouterr().err and events == []
+    tolerance_map.__main__.main(cmd + ["--force"])
+    assert events == ["provenance", "work"] and (out / "kept.md").read_text() == "committed"
+
+
+def test_replay_samples_provenance_before_any_work(tmp_path, events, no_work):
+    sweep = no_work
     tolerance_map.__main__.main(["replay", "--sweep", str(sweep), "--target", "geqrf_bf16in",
                                "--out", str(tmp_path / "replay")])
     assert events == ["provenance", "work"]

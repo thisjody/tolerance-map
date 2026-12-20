@@ -22,18 +22,22 @@ def main(argv=None) -> None:
     m.add_argument("--conds", nargs="+", type=int, default=[0])
     m.add_argument("--seeds", nargs="+", type=int, required=True)
     m.add_argument("--defects", nargs="+", help="default: all of the adapter's defects")
-    m.add_argument("--out", type=Path, required=True)
     r = sub.add_parser("replay", help="re-run the audit's recorded evaluations of a control")
     r.add_argument("--sweep", type=Path, required=True)
     r.add_argument("--target", choices=list(CONTROLS), required=True)
-    r.add_argument("--out", type=Path, required=True)
     r.add_argument("--sizes", nargs="+", type=int, help="only rows with these n")
+    for s in (m, r):
+        s.add_argument("--out", type=Path, required=True)
+        s.add_argument("--force", action="store_true",
+                       help="write into --out even if it is a non-empty directory")
     sub.add_parser("source-hash", help="print the source hash the result headers carry")
     a = p.parse_args(argv)
 
     if a.cmd == "source-hash":
         print(source_hash())
         return
+    if a.out.is_dir() and any(a.out.iterdir()) and not a.force:
+        p.error(f"--out {a.out} is a non-empty directory; pass --force to write into it")
     if a.cmd == "replay":
         replay(a.sweep, a.target, a.out, a.sizes)
         return
