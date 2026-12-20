@@ -18,6 +18,7 @@ import tolerance_map.replay
 from tolerance_map.adapters import cholesky, eigh, qr_v2
 from tolerance_map.adapters.base import load_pinned, provenance
 from tolerance_map.defects import DEFECTS, PRECISION_DIAL
+from tolerance_map.predict import modelled_test, predict
 from tolerance_map.search import measure
 from conftest import needs_checkout
 
@@ -40,6 +41,13 @@ def test_first_rejection_is_the_named_test(adapter, name):
     r = measure(module, d, tests.SPEC, PRECISION_DIAL)
     assert r.status == "threshold", r
     assert r.reason.split(":")[0] == d.expects[0], r.reason
+
+
+@pytest.mark.parametrize("adapter, name", [(a, d) for a in ADAPTERS for d in DEFECTS[a]
+                                           if predict(a, d, 32) is not None])
+def test_each_prediction_names_the_test_that_rejects_first_on_dense(adapter, name):
+    """The test above checks expects[0] rejects first; the model must describe that test."""
+    assert modelled_test(adapter, name) == DEFECTS[adapter][name].expects[0]
 
 
 @needs_checkout

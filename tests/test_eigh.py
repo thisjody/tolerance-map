@@ -7,6 +7,7 @@ from tolerance_map.adapters import eigh
 from tolerance_map.adapters.base import load_pinned
 from tolerance_map.defects import EIGH_DEFECTS, PRECISION_DIAL
 from tolerance_map.predict import predict
+from tolerance_map.report import map_rows
 from tolerance_map.search import measure
 from conftest import needs_checkout
 
@@ -18,6 +19,17 @@ def test_value_noise_on_repeated_eigenvalues_is_rejected_by_the_sort_test():
     """Noise reorders eigenvalues that are equal, so the sort test rejects first."""
     r = measure(eigh, EIGH_DEFECTS["value_noise"], dict(SPEC, case="repeated", n=32))
     assert r.status == "threshold" and r.reason.split(":")[0] == eigh.SORT_MSG, r
+
+
+@pytest.mark.parametrize("n, by, compared", [(32, eigh.EIGEN_MSG, "model"),
+                                              (352, eigh.SORT_MSG, "other_test")])
+def test_value_noise_has_a_ratio_only_where_the_eigen_test_rejects(n, by, compared):
+    """The value_noise model describes the eigen-equation test; from n = 352 the ordering test
+    rejects first, and those rows get no ratio."""
+    [row] = map_rows(eigh, [EIGH_DEFECTS["value_noise"]], ["dense"], [n], [1], [0], [101],
+                     log=lambda s: None)
+    assert (row["rejected_by"], row["compared_with"]) == (by, compared), row
+    assert (row["ratio"] is not None) == (compared == "model"), row
 
 
 @pytest.mark.parametrize("name", EIGH_DEFECTS)

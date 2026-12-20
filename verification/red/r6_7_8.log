@@ -1,0 +1,25 @@
+$ pytest -q tests/test_cholesky.py -k another_test   # before the fix
+F                                                                        [100%]
+=================================== FAILURES ===================================
+__________ test_a_covered_row_rejected_by_another_test_gets_no_ratio ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-discobox/pytest-8/test_a_covered_row_rejected_by0')
+
+    def test_a_covered_row_rejected_by_another_test_gets_no_ratio(tmp_path):
+        """At n = 176, cond 4, the rounded input stops being positive definite before the residual
+        model applies: the diagonal test rejects first. At cond 2 the modelled test rejects."""
+        main(["map", "--adapter", "cholesky", "--cases", "dense", "--sizes", "176", "--conds", "2", "4",
+              "--seeds", "101", "--defects", "input_precision", "--out", str(tmp_path)])
+        rows = {r["cond"]: r for r in csv.DictReader(open(tmp_path / "cholesky" / "map.csv"))}
+        assert rows["2"]["rejected_by"] == cholesky.RECON_MSG and rows["4"]["rejected_by"] == cholesky.DIAG_MSG
+>       assert rows["2"]["compared_with"] == "model" and rows["2"]["ratio"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'compared_with'
+
+tests/test_cholesky.py:23: KeyError
+----------------------------- Captured stdout call -----------------------------
+input_precision dense n=176 cond=2 seed=101: threshold 0.0009765625 0.001953125 L @ L.T does not reconstruct A
+input_precision dense n=176 cond=4 seed=101: threshold 0.0009765625 0.001953125 output diagonal must be strictly positive
+=========================== short test summary info ============================
+FAILED tests/test_cholesky.py::test_a_covered_row_rejected_by_another_test_gets_no_ratio
+1 failed, 7 deselected in 2.05s

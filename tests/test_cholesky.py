@@ -1,13 +1,31 @@
 """Row b for Cholesky: the adapter, its four defects, and their predicted thresholds."""
+import csv
+
 import pytest
 import torch
 
+from tolerance_map.__main__ import main
 from tolerance_map.adapters import cholesky
 from tolerance_map.defects import CHOLESKY_DEFECTS, PRECISION_DIAL
 from tolerance_map.predict import predict
 from tolerance_map.search import measure
 
 SPEC = dict(batch=4, n=64, cond=2, seed=101, case="dense")
+
+
+def test_a_covered_row_rejected_by_another_test_gets_no_ratio(tmp_path):
+    """At n = 176, cond 4, the rounded input stops being positive definite before the residual
+    model applies: the diagonal test rejects first. At cond 2 the modelled test rejects."""
+    main(["map", "--adapter", "cholesky", "--cases", "dense", "--sizes", "176", "--conds", "2", "4",
+          "--seeds", "101", "--defects", "input_precision", "--out", str(tmp_path)])
+    rows = {r["cond"]: r for r in csv.DictReader(open(tmp_path / "cholesky" / "map.csv"))}
+    assert rows["2"]["rejected_by"] == cholesky.RECON_MSG and rows["4"]["rejected_by"] == cholesky.DIAG_MSG
+    assert rows["2"]["compared_with"] == "model" and rows["2"]["ratio"]
+    assert rows["4"]["compared_with"] == "other_test" and not rows["4"]["ratio"]
+    assert rows["4"]["predicted"]  # the raw columns stay
+    md = (tmp_path / "cholesky" / "map.md").read_text()
+    assert (f"(2 covered rows, 2 with a threshold; another test rejected first on 1: "
+            f"{cholesky.DIAG_MSG} 1) |") in md, md
 
 
 @pytest.mark.parametrize("name", CHOLESKY_DEFECTS)
