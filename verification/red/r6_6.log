@@ -1,0 +1,16 @@
+$ GIT_CONFIG_GLOBAL=<file: commit.gpgsign=true, gpg.program=false> pytest -q --tb=line tests/test_adapters.py -k provenance   # before the fix
+E   subprocess.CalledProcessError: Command '['git', '-c', 'user.name=t', '-c', 'user.email=t@t', '-C', '/tmp/pytest-of-discobox/pytest-64/test_provenance_without_a_git_0', 'commit', '-qm', 'c']' returned non-zero exit status 128.
+---------------------------- Captured stderr setup -----------------------------
+error: gpg failed to sign the data:
+(no gpg output)
+fatal: failed to write commit object
+=========================== short test summary info ============================
+ERROR tests/test_adapters.py::test_provenance_ignores_git_variables_naming_another_repository
+ERROR tests/test_adapters.py::test_provenance_says_state_unknown_when_git_status_fails
+ERROR tests/test_adapters.py::test_provenance_is_dirty_only_when_code_changes
+ERROR tests/test_adapters.py::test_provenance_ignores_an_enclosing_repository
+ERROR tests/test_adapters.py::test_provenance_without_a_git_binary - subproce...
+7 passed, 264 deselected, 5 errors in 2.17s
+
+$ GIT_DIR=/nonexistent pytest -q tests/test_adapters.py -k names_commit   # before the fix: git rev-parse in the test gives "", so the assertion holds for any commit line
+2 passed, 274 deselected in 2.01s

@@ -172,13 +172,11 @@ def test_executes_the_bytes_it_hashed(monkeypatch, fresh_loader):
 
 @needs_checkout
 @pytest.mark.parametrize("adapter", [qr_v2, cholesky])
-def test_provenance_names_commit_checker_hash_and_pin(adapter):
-    lines = provenance(adapter.REL_PATH)
-    head = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True,
-                          cwd=Path(__file__).parent).stdout.strip()
-    sha = hashlib.sha256(
-        (Path(os.environ["TOLERANCE_MAP_REFKERNELS"]) / adapter.REL_PATH).read_bytes()).hexdigest()
-    assert lines[0].startswith(f"code commit: {head}")
+def test_provenance_names_commit_checker_hash_and_pin(adapter, repo):
+    root, head = repo
+    lines = provenance(adapter.REL_PATH, root=root)
+    sha = hashlib.sha256(Path(load_pinned(adapter.REL_PATH).__file__).read_bytes()).hexdigest()
+    assert re.fullmatch("[0-9a-f]{40}", head) and lines[0] == f"code commit: {head}", lines
     assert f"checker {adapter.REL_PATH} sha256: {sha}" in lines
     assert "reference-kernels commit (pinned): 5b8c7e99bf1fb04d20f23cd30e6da324330c33df" in lines
 
@@ -188,14 +186,19 @@ def code_commit(root):
 
 
 def make_repo(root: Path) -> str:
-    """A one-commit repository at root holding src/f; returns its HEAD."""
-    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", str(root)]
+    """A one-commit repository at root holding src/f; returns its HEAD. Neither a signing
+    requirement nor a missing identity in the user's git config, nor GIT_DIR and friends, may
+    reach it."""
+    git = ["git", "-c", "commit.gpgsign=false", "-c", "user.name=t",
+           "-c", "user.email=t@example.invalid", "-C", str(root)]
+    env = {k: v for k, v in os.environ.items()
+           if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")}
     (root / "src").mkdir()
     (root / "src" / "f").write_text("1")
-    subprocess.run([*git, "init", "-q"], check=True)
-    subprocess.run([*git, "add", "src"], check=True)
-    subprocess.run([*git, "commit", "-qm", "c"], check=True)
-    return subprocess.run([*git, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    for args in (["init", "-q"], ["add", "src"], ["commit", "-qm", "c"]):
+        subprocess.run([*git, *args], check=True, env=env)
+    return subprocess.run([*git, "rev-parse", "HEAD"], capture_output=True, text=True,
+                          env=env, check=True).stdout.strip()
 
 
 @pytest.fixture

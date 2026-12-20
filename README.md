@@ -182,8 +182,10 @@ uv run python -m tolerance_map map --adapter cholesky --cases dense --sizes 32 1
 
 The suite takes under a minute on 8 cores (367 passed, 2 skipped: the two GPU cases). The map takes a
 few seconds and is written to `/tmp/out/cholesky/map.md` and `map.csv`. PyTorch prints a warning that
-NumPy is not installed; it is not used. Three tests make a git commit in a temporary directory; if your git requires signed
-commits they will fail or prompt. `verification/walkthrough.log` is these steps run from a fresh clone
+NumPy is not installed; it is not used. Some tests make a git commit in a temporary directory, with
+signing turned off and a throwaway identity, so your git configuration does not matter. Without
+`TOLERANCE_MAP_REFKERNELS` the tests that need the checkout are skipped; set to a wrong path, they fail
+and name it. `verification/walkthrough.log` is these steps run from a fresh clone
 on Linux. macOS and Windows have not been tried.
 
 Each checker file is loaded only if its sha256 matches `pins.toml`, and nothing else from the checkout is
