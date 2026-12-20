@@ -1,0 +1,220 @@
+$ git rev-parse --short HEAD: 8cd5a11 (report.py unchanged; only the new test added)
+$ TOLERANCE_MAP_REFKERNELS=/tmp/refkernels uv run pytest -vv -p no:cacheprovider tests/test_eigh.py -k most_defects_cover
+============================= test session starts ==============================
+platform linux -- Python 3.12.15, pytest-9.2.0, pluggy-1.7.0 -- /home/jodyNew/scratch/tm-round8/src/.venv/bin/python
+hypothesis profile 'default'
+rootdir: /home/jodyNew/scratch/tm-round8/src
+configfile: pyproject.toml
+plugins: hypothesis-6.177.1
+collecting ... collected 15 items / 14 deselected / 1 selected
+
+tests/test_eigh.py::test_the_label_is_the_grid_point_the_most_defects_cover FAILED [100%]
+
+=================================== FAILURES ===================================
+___________ test_the_label_is_the_grid_point_the_most_defects_cover ____________
+
+tmp_path = PosixPath('/tmp/pytest-of-discobox/pytest-3/test_the_label_is_the_grid_poi0')
+
+    def test_the_label_is_the_grid_point_the_most_defects_cover(tmp_path):
+        """All six defects: order_swap and vector_tilt cover every case, the other four dense at
+        cond 0 only. mixed is listed first, but dense/0 is covered by six, mixed by two, so dense
+        labels the row and every defect, value_noise included, carries its prediction."""
+        rows = eigh_map(tmp_path, ["mixed", "dense"], ["0"], EIGH_DEFECTS)
+>       assert [(r["defect"], r["case"], r["cond"], r["same_input_as"], bool(r["predicted"]))
+                for r in rows] == [(d, "dense", "0", "mixed/0/6", True) for d in EIGH_DEFECTS]
+E       AssertionError: assert [('precision', 'mixed', '0', 'dense/0/6', False), ('value_noise', 'mixed', '0', 'dense/0/6', False), ('vector_noise', 'mixed', '0', 'dense/0/6', False), ('vector_tilt', 'mixed', '0', 'dense/0/6', True), ('order_swap', 'mixed', '0', 'dense/0/6', True), ('input_precision', 'mixed', '0', 'dense/0/6', False)] == [('precision', 'dense', '0', 'mixed/0/6', True), ('value_noise', 'dense', '0', 'mixed/0/6', True), ('vector_noise', 'dense', '0', 'mixed/0/6', True), ('vector_tilt', 'dense', '0', 'mixed/0/6', True), ('order_swap', 'dense', '0', 'mixed/0/6', True), ('input_precision', 'dense', '0', 'mixed/0/6', True)]
+E         
+E         At index 0 diff: ('precision', 'mixed', '0', 'dense/0/6', False) != ('precision', 'dense', '0', 'mixed/0/6', True)
+E         
+E         Full diff: (-: missing in left side, +: extra in left side)
+E           [
+E               (
+E                   'precision',
+E         -         'dense',
+E         ?           ----
+E         +         'mixed',
+E         ?          ++++
+E                   '0',
+E         -         'mixed/0/6',
+E         ?          ^^^ ^
+E         +         'dense/0/6',
+E         ?          ^ ^^^
+E         -         True,
+E         +         False,
+E               ),
+E               (
+E                   'value_noise',
+E         -         'dense',
+E         ?           ----
+E         +         'mixed',
+E         ?          ++++
+E                   '0',
+E         -         'mixed/0/6',
+E         ?          ^^^ ^
+E         +         'dense/0/6',
+E         ?          ^ ^^^
+E         -         True,
+E         +         False,
+E               ),
+E               (
+E                   'vector_noise',
+E         -         'dense',
+E         ?           ----
+E         +         'mixed',
+E         ?          ++++
+E                   '0',
+E         -         'mixed/0/6',
+E         ?          ^^^ ^
+E         +         'dense/0/6',
+E         ?          ^ ^^^
+E         -         True,
+E         +         False,
+E               ),
+E               (
+E                   'vector_tilt',
+E         -         'dense',
+E         ?           ----
+E         +         'mixed',
+E         ?          ++++
+E                   '0',
+E         -         'mixed/0/6',
+E         ?          ^^^ ^
+E         +         'dense/0/6',
+E         ?          ^ ^^^
+E                   True,
+E               ),
+E               (
+E                   'order_swap',
+E         -         'dense',
+E         ?           ----
+E         +         'mixed',
+E         ?          ++++
+E                   '0',
+E         -         'mixed/0/6',
+E         ?          ^^^ ^
+E         +         'dense/0/6',
+E         ?          ^ ^^^
+E                   True,
+E               ),
+E               (
+E                   'input_precision',
+E         -         'dense',
+E         ?           ----
+E         +         'mixed',
+E         ?          ++++
+E                   '0',
+E         -         'mixed/0/6',
+E         ?          ^^^ ^
+E         +         'dense/0/6',
+E         ?          ^ ^^^
+E         -         True,
+E         +         False,
+E               ),
+E           ]
+
+tests/test_eigh.py:77: AssertionError
+----------------------------- Captured stdout call -----------------------------
+n=16 mixed/0/6: the same input as dense/0/6
+precision mixed n=16 cond=0 seed=6: threshold 6.103515625e-05 0.0001220703125 Q is not orthogonal enough
+value_noise mixed n=16 cond=0 seed=6: threshold 0.00026623723942022893 0.0002780245690323954 A @ Q - Q @ diag(L) is too large
+vector_noise mixed n=16 cond=0 seed=6: threshold 3.4753071129049425e-05 3.551406429374931e-05 Q is not orthogonal enough
+vector_tilt mixed n=16 cond=0 seed=6: threshold 0.0001882581573984303 0.0001923804742563338 Q is not orthogonal enough
+order_swap mixed n=16 cond=0 seed=6: threshold 0.04419417382415922 0.045161900218032715 eigenvalues must be sorted in ascending order
+input_precision mixed n=16 cond=0 seed=6: threshold 0.00048828125 0.0009765625 A @ Q - Q @ diag(L) is too large
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376
+  /home/jodyNew/scratch/tm-round8/src/.venv/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:82.)
+    cpu = _conversion_method_template(device=torch.device("cpu"))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_eigh.py::test_the_label_is_the_grid_point_the_most_defects_cover - AssertionError: assert [('precision', 'mixed', '0', 'dense/0/6', False), ('value_noise', 'mixed', '0', 'dense/0/6', False), ('vector_noise', 'mixed', '0', 'dense/0/6', False), ('vector_tilt', 'mixed', '0', 'dense/0/6', True), ('order_swap', 'mixed', '0', 'dense/0/6', True), ('input_precision', 'mixed', '0', 'dense/0/6', False)] == [('precision', 'dense', '0', 'mixed/0/6', True), ('value_noise', 'dense', '0', 'mixed/0/6', True), ('vector_noise', 'dense', '0', 'mixed/0/6', True), ('vector_tilt', 'dense', '0', 'mixed/0/6', True), ('order_swap', 'dense', '0', 'mixed/0/6', True), ('input_precision', 'dense', '0', 'mixed/0/6', True)]
+  
+  At index 0 diff: ('precision', 'mixed', '0', 'dense/0/6', False) != ('precision', 'dense', '0', 'mixed/0/6', True)
+  
+  Full diff: (-: missing in left side, +: extra in left side)
+    [
+        (
+            'precision',
+  -         'dense',
+  ?           ----
+  +         'mixed',
+  ?          ++++
+            '0',
+  -         'mixed/0/6',
+  ?          ^^^ ^
+  +         'dense/0/6',
+  ?          ^ ^^^
+  -         True,
+  +         False,
+        ),
+        (
+            'value_noise',
+  -         'dense',
+  ?           ----
+  +         'mixed',
+  ?          ++++
+            '0',
+  -         'mixed/0/6',
+  ?          ^^^ ^
+  +         'dense/0/6',
+  ?          ^ ^^^
+  -         True,
+  +         False,
+        ),
+        (
+            'vector_noise',
+  -         'dense',
+  ?           ----
+  +         'mixed',
+  ?          ++++
+            '0',
+  -         'mixed/0/6',
+  ?          ^^^ ^
+  +         'dense/0/6',
+  ?          ^ ^^^
+  -         True,
+  +         False,
+        ),
+        (
+            'vector_tilt',
+  -         'dense',
+  ?           ----
+  +         'mixed',
+  ?          ++++
+            '0',
+  -         'mixed/0/6',
+  ?          ^^^ ^
+  +         'dense/0/6',
+  ?          ^ ^^^
+            True,
+        ),
+        (
+            'order_swap',
+  -         'dense',
+  ?           ----
+  +         'mixed',
+  ?          ++++
+            '0',
+  -         'mixed/0/6',
+  ?          ^^^ ^
+  +         'dense/0/6',
+  ?          ^ ^^^
+            True,
+        ),
+        (
+            'input_precision',
+  -         'dense',
+  ?           ----
+  +         'mixed',
+  ?          ++++
+            '0',
+  -         'mixed/0/6',
+  ?          ^^^ ^
+  +         'dense/0/6',
+  ?          ^ ^^^
+  -         True,
+  +         False,
+        ),
+    ]
+================= 1 failed, 14 deselected, 1 warning in 2.19s ==================

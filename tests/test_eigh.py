@@ -69,12 +69,13 @@ def test_reversing_the_grid_changes_no_measurement_and_no_group(tmp_path):
     assert groups(forward) == groups(backward) and len(forward) == 2, (forward, backward)
 
 
-def test_a_model_covering_every_case_makes_the_first_grid_point_the_label(tmp_path):
-    """The documented rule: covered for ANY defect run. order_swap's model covers every case,
-    so mixed, listed first, keeps the row and value_noise loses its prediction there."""
-    rows = eigh_map(tmp_path, ["mixed", "dense"], ["0"], ["value_noise", "order_swap"])
-    assert [(r["defect"], r["case"], bool(r["predicted"])) for r in rows] == [
-        ("value_noise", "mixed", False), ("order_swap", "mixed", True)], rows
+def test_the_label_is_the_grid_point_the_most_defects_cover(tmp_path):
+    """All six defects: order_swap and vector_tilt cover every case, the other four dense at
+    cond 0 only. mixed is listed first, but dense/0 is covered by six, mixed by two, so dense
+    labels the row and every defect, value_noise included, carries its prediction."""
+    rows = eigh_map(tmp_path, ["mixed", "dense"], ["0"], EIGH_DEFECTS)
+    assert [(r["defect"], r["case"], r["cond"], r["same_input_as"], bool(r["predicted"]))
+            for r in rows] == [(d, "dense", "0", "mixed/0/6", True) for d in EIGH_DEFECTS]
 
 
 def test_a_case_that_only_repeats_another_is_named_not_lost(tmp_path):
