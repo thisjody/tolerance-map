@@ -6,9 +6,9 @@ from collections import Counter, defaultdict
 from itertools import product
 from pathlib import Path
 
-from checker_map.defects import PRECISION_DIAL
-from checker_map.predict import LOWER_BOUNDS, coverage, covers, predict
-from checker_map.search import measure, prepare
+from tolerance_map.defects import PRECISION_DIAL
+from tolerance_map.predict import LOWER_BOUNDS, coverage, covers, predict
+from tolerance_map.search import measure, prepare
 
 FIELDS = ["adapter", "defect", "case", "n", "cond", "seed", "batch", "status", "accepted",
           "rejected", "predicted", "ratio", "expected_test", "rejected_by", "reason", "evals"]

@@ -3,11 +3,11 @@ import os
 
 import pytest
 
-from checker_map.adapters import eigh
-from checker_map.adapters.base import load_pinned
-from checker_map.defects import EIGH_DEFECTS, PRECISION_DIAL
-from checker_map.predict import predict
-from checker_map.search import measure
+from tolerance_map.adapters import eigh
+from tolerance_map.adapters.base import load_pinned
+from tolerance_map.defects import EIGH_DEFECTS, PRECISION_DIAL
+from tolerance_map.predict import predict
+from tolerance_map.search import measure
 from conftest import needs_checkout
 
 pytestmark = needs_checkout
@@ -36,7 +36,7 @@ def test_prediction_within_2x_on_dense(name, near_prediction):
 # then every case of the generator, LAPACK types included, at both sizes.
 ORGANIZER_SPECS = [dict(batch=20, n=32, cond=1, seed=53124), dict(batch=40, n=176, cond=1, seed=3321)]
 LAPACK_CASES = (tuple(load_pinned(eigh.REL_PATH)._LAPACK_CASE_TYPES)  # in the checker only
-                if os.environ.get("CHECKER_MAP_REFKERNELS") else ())
+                if os.environ.get("TOLERANCE_MAP_REFKERNELS") else ())
 CASE_SPECS = [dict(batch=4, n=n, cond=c, seed=101, case=case)
               for case in eigh.CASES for n in (32, 176) for c in (0, 2, 4)]
 CASE_SPECS += [dict(batch=4, n=n, cond=0, seed=101, case=case)

@@ -5,9 +5,9 @@ import pytest
 import torch
 from hypothesis import given, settings, strategies as st
 
-from checker_map.adapters import fake
-from checker_map.defects import PRECISION_DIAL, Defect
-from checker_map.search import CEILING, FLOOR, RESOLUTION, identical, measure
+from tolerance_map.adapters import fake
+from tolerance_map.defects import PRECISION_DIAL, Defect
+from tolerance_map.search import CEILING, FLOOR, RESOLUTION, identical, measure
 
 STEP = 2.0**RESOLUTION  # one bisection step, as a ratio
 

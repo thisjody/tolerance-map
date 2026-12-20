@@ -9,9 +9,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-S, D, B, P, R = ("src/checker_map/search.py", "src/checker_map/defects.py",
-                 "src/checker_map/adapters/base.py", "src/checker_map/predict.py",
-                 "src/checker_map/replay.py")
+S, D, B, P, R = ("src/tolerance_map/search.py", "src/tolerance_map/defects.py",
+                 "src/tolerance_map/adapters/base.py", "src/tolerance_map/predict.py",
+                 "src/tolerance_map/replay.py")
 MUTANTS = {
     1: (S, "math.log2(res.rejected / res.accepted) > RESOLUTION",
         "math.log2(res.rejected / res.accepted) > 2 * RESOLUTION"),

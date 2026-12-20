@@ -6,10 +6,10 @@ import torch
 from torch.overrides import TorchFunctionMode
 from torch.utils._pytree import tree_leaves
 
-from checker_map.adapters import cholesky, eigh, qr_v2
-from checker_map.defects import (CHOLESKY_DEFECTS, DEFECTS, EIGH_DEFECTS, PRECISION_DIAL,
+from tolerance_map.adapters import cholesky, eigh, qr_v2
+from tolerance_map.defects import (CHOLESKY_DEFECTS, DEFECTS, EIGH_DEFECTS, PRECISION_DIAL,
                                  QR_DEFECTS, Defect, bits, round_bits)
-from checker_map.search import FLOOR, identical
+from tolerance_map.search import FLOOR, identical
 
 
 def test_t0_is_the_output_itself_whatever_the_defect_does():

@@ -16,8 +16,8 @@ from pathlib import Path
 
 import torch
 
-from checker_map.adapters import qr_v2
-from checker_map.adapters.base import provenance
+from tolerance_map.adapters import qr_v2
+from tolerance_map.adapters.base import provenance
 
 CONTROLS = {"geqrf_bf16in": lambda a: torch.geqrf(a.bfloat16().float())}
 CHUNK = 64  # matrices per checker call; bounds float64 memory at batch 640, n = 512

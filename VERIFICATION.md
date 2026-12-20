@@ -9,6 +9,10 @@ code (`VERIFICATION_PLAN.md`).
 names that commit, read from the git checkout it ran in. `results/replay_t4/replay.md` names it too, but
 there it is the value declared when the container was built, not read from a checkout.
 
+The project was called checker-map until the commit "rename to tolerance-map". Files made before the
+rename say `checker_map` and `CHECKER_MAP_*`, and are left as they ran: `briefs/`, `verification/red/*.log`,
+`verification/*.log`, `verification/mutants_run*.json` and everything under `results/`.
+
 "The desk" below is the author's working session: the author and the AI coding agent he directs. The
 build box is the author's own build machine. Each line says where its evidence is. "Desk record" means the evidence is in the build logs and the
 desk's notes, not in this repository; take those lines as the author's statement.
@@ -52,7 +56,7 @@ summaries in the documents were corrected for it.
    it as an assumption; `replay.md` still prints "proves".
 4. **"(N covered rows)" in each `map.md`** counts covered rows that produced a threshold, not all covered
    rows.
-5. **Without `CHECKER_MAP_REFKERNELS`, most of `tests/test_qr.py` and all of `tests/test_cholesky.py` error
+5. **Without `TOLERANCE_MAP_REFKERNELS`, most of `tests/test_qr.py` and all of `tests/test_cholesky.py` error
    instead of skipping.**
 6. **One provenance test is vacuous outside a git checkout.**
 7. **The coverage label for Cholesky `input_precision` is too wide.** `predict.py` marks the dense family

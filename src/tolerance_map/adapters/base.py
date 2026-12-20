@@ -31,7 +31,7 @@ def provenance(rel_path: str, root: Path = REPO) -> list[str]:
 
     The commit is "dirty" only when the code differs from it (src/, pins.toml, pyproject.toml,
     uv.lock), not the tool's own results/. `root` counts as a checkout only when it is the top of
-    its own repository; otherwise (or with no git binary) CHECKER_MAP_CODE_COMMIT is reported if
+    its own repository; otherwise (or with no git binary) TOLERANCE_MAP_CODE_COMMIT is reported if
     set, as in a container built without .git."""
     def git(*args):
         return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
@@ -47,8 +47,8 @@ def provenance(rel_path: str, root: Path = REPO) -> list[str]:
     except OSError:  # no git binary
         pass
     if commit is None:
-        env = os.environ.get("CHECKER_MAP_CODE_COMMIT")
-        commit = f"{env} (from CHECKER_MAP_CODE_COMMIT)" if env else "not a git checkout"
+        env = os.environ.get("TOLERANCE_MAP_CODE_COMMIT")
+        commit = f"{env} (from TOLERANCE_MAP_CODE_COMMIT)" if env else "not a git checkout"
     module = load_pinned(rel_path)
     return [f"code commit: {commit}", f"checker {rel_path} sha256: {module.__sha256__}",
             "reference-kernels commit (pinned): "
@@ -58,9 +58,9 @@ def provenance(rel_path: str, root: Path = REPO) -> list[str]:
 @cache
 def load_pinned(rel_path: str) -> types.ModuleType:
     """Import an organizers' checker file after verifying its sha256 against pins.toml."""
-    root = os.environ.get("CHECKER_MAP_REFKERNELS")
+    root = os.environ.get("TOLERANCE_MAP_REFKERNELS")
     if not root:
-        raise RuntimeError("set CHECKER_MAP_REFKERNELS to a reference-kernels checkout")
+        raise RuntimeError("set TOLERANCE_MAP_REFKERNELS to a reference-kernels checkout")
     path = Path(root) / rel_path
     source = path.read_bytes()
     pinned = tomllib.loads(PINS.read_text())["reference_kernels"]["sha256"][rel_path]

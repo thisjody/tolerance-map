@@ -1,9 +1,9 @@
-# checker-map
+# tolerance-map
 
 How wrong can an answer be before a numerical checker rejects it?
 
 A competition for fast numerical kernels accepts an entry when a computed error is under a tolerance.
-checker-map plants a known defect in a correct answer, turns the defect up until the checker rejects it,
+tolerance-map plants a known defect in a correct answer, turns the defect up until the checker rejects it,
 and records where that happens. The result is a map: for each problem, kind of defect, matrix family and
 size, the largest defect the checker still accepts.
 
@@ -171,12 +171,13 @@ macOS 14 or later (the lock file has no other macOS build of PyTorch; the Mac pa
 gpu-mode/reference-kernels at the commit in `pins.toml` and point at it:
 
 ```
+git clone https://github.com/thisjody/tolerance-map && cd tolerance-map
 git clone https://github.com/gpu-mode/reference-kernels /tmp/refkernels
 git -C /tmp/refkernels checkout 5b8c7e99bf1fb04d20f23cd30e6da324330c33df
-export CHECKER_MAP_REFKERNELS=/tmp/refkernels
+export TOLERANCE_MAP_REFKERNELS=/tmp/refkernels
 uv sync
 uv run pytest -q
-uv run python -m checker_map map --adapter cholesky --cases dense --sizes 32 176 --conds 1 --seeds 101 --out /tmp/out
+uv run python -m tolerance_map map --adapter cholesky --cases dense --sizes 32 176 --conds 1 --seeds 101 --out /tmp/out
 ```
 
 The suite takes under a minute on 8 cores (367 passed, 2 skipped: the two GPU cases). The map takes a
@@ -189,13 +190,13 @@ Each checker file is loaded only if its sha256 matches `pins.toml`, and nothing 
 executed. Their code is under the June 9 Researcher Reciprocity License. No file of theirs is copied here;
 the adapters name their checkers' messages, case names and tolerance constants.
 
-`python -m checker_map replay` needs the audit record's `qr/sweep.csv` and a CUDA GPU. Any CUDA GPU draws
+`python -m tolerance_map replay` needs the audit record's `qr/sweep.csv` and a CUDA GPU. Any CUDA GPU draws
 the recorded inputs at n = 32; above that, as far as this work can tell, only the audit's model does. `vertex/` holds the container and job used for the T4 run.
 
 ## Layout
 
-- `src/checker_map/adapters/`: one small module per checker, and the pinned loader.
-- `src/checker_map/defects.py`: the defects, each on a dial, each naming the checker test it should trip.
+- `src/tolerance_map/adapters/`: one small module per checker, and the pinned loader.
+- `src/tolerance_map/defects.py`: the defects, each on a dial, each naming the checker test it should trip.
 - `search.py`: the threshold search. `predict.py`: the derivations. `report.py`: the map.
 - `replay.py`: the comparison with the audit's record.
 - `results/`: the maps and the replay. `verification/`: evidence for `VERIFICATION.md`.

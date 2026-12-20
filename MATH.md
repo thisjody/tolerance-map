@@ -1,10 +1,10 @@
-# checker-map: the mathematics, for a reviewer
+# tolerance-map: the mathematics, for a reviewer
 
 This note is for a reader who wants to check the reasoning. It gives, for three numerical checkers,
 the exact acceptance tests, the exact perturbations planted, the derivation of each predicted
 threshold, the measurements beside the predictions, and the two results that are not thresholds.
-Everything here can be checked against `src/checker_map/predict.py` (the derivations, as a docstring),
-`src/checker_map/defects.py` (the perturbations) and the files in `results/`.
+Everything here can be checked against `src/tolerance_map/predict.py` (the derivations, as a docstring),
+`src/tolerance_map/defects.py` (the perturbations) and the files in `results/`.
 
 **The part most in need of a check** is section 5: the first-order models, and in particular the
 random-reflector model for QR orthogonality (5.1), which carries the most assumptions. Section 12 lists

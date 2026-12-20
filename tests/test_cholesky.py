@@ -2,10 +2,10 @@
 import pytest
 import torch
 
-from checker_map.adapters import cholesky
-from checker_map.defects import CHOLESKY_DEFECTS, PRECISION_DIAL
-from checker_map.predict import predict
-from checker_map.search import measure
+from tolerance_map.adapters import cholesky
+from tolerance_map.defects import CHOLESKY_DEFECTS, PRECISION_DIAL
+from tolerance_map.predict import predict
+from tolerance_map.search import measure
 
 SPEC = dict(batch=4, n=64, cond=2, seed=101, case="dense")
 

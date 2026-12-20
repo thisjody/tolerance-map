@@ -1,7 +1,7 @@
 """GPU MODE qr_v2: the organizers' generator and checker, loaded from a pinned checkout."""
 import torch
 
-from checker_map.adapters.base import bind
+from tolerance_map.adapters.base import bind
 
 name = "qr_v2"
 REL_PATH = "problems/linalg/qr_v2/reference.py"

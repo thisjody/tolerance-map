@@ -5,15 +5,15 @@ import math
 import pytest
 import torch
 
-import checker_map.__main__
-from checker_map.__main__ import main
-from checker_map.adapters import qr_v2
-from checker_map.adapters.base import provenance
-from checker_map.defects import PRECISION_DIAL, QR_DEFECTS, round_bits
-from checker_map.predict import covers, predict
-from checker_map.replay import CONTROLS, factor_scaled, replay, replay_row
-from checker_map.report import write_map
-from checker_map.search import measure
+import tolerance_map.__main__
+from tolerance_map.__main__ import main
+from tolerance_map.adapters import qr_v2
+from tolerance_map.adapters.base import provenance
+from tolerance_map.defects import PRECISION_DIAL, QR_DEFECTS, round_bits
+from tolerance_map.predict import covers, predict
+from tolerance_map.replay import CONTROLS, factor_scaled, replay, replay_row
+from tolerance_map.report import write_map
+from tolerance_map.search import measure
 
 SPEC = dict(batch=4, n=64, cond=2, seed=101, case="dense")
 
@@ -98,7 +98,7 @@ def test_map_md_counts_the_covered_rows_and_marks_the_lower_bound(tmp_path):
 def test_map_md_has_no_replay_line_on_cuda(tmp_path, monkeypatch):
     monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
     monkeypatch.setattr(torch.cuda, "get_device_name", lambda i=0: "some GPU")
-    monkeypatch.setattr(checker_map.__main__, "map_rows", lambda *args: [])
+    monkeypatch.setattr(tolerance_map.__main__, "map_rows", lambda *args: [])
     main(["map", "--adapter", "qr_v2", "--cases", "dense", "--sizes", "8", "--seeds", "1",
           "--out", str(tmp_path)])
     md = (tmp_path / "qr_v2" / "map.md").read_text()

@@ -8,7 +8,7 @@ diff(L) >= -100 n eps32 max(|L|max, 1) (SORT_MSG), ||A Q - Q diag(L)|| <= rtol(2
 """
 import torch
 
-from checker_map.adapters.base import bind
+from tolerance_map.adapters.base import bind
 
 name = "eigh"
 REL_PATH = "problems/linalg/eigh_py/reference.py"

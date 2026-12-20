@@ -1,10 +1,8 @@
-# checker-map: design
-
-Working name.
+# tolerance-map: design
 
 ## What it is
 
-A competition checker accepts an answer when a computed error is under a tolerance. checker-map measures
+A competition checker accepts an answer when a computed error is under a tolerance. tolerance-map measures
 how wrong an answer can be before the checker rejects it, and reports that as a map: for each problem,
 matrix family and size, the largest planted defect the checker still accepts.
 
@@ -35,7 +33,7 @@ dial, and the per-size acceptance threshold.
 | `report.py` | the map as CSV plus a short Markdown table: measured, predicted, ratio | shared |
 | `replay.py` | re-run recorded evaluations from the audit's `qr/sweep.csv` and compare verdict and scaled residual row by row | QR degraded control |
 
-The checker source is an input, not part of this repo. `CHECKER_MAP_REFKERNELS` points at a checkout of
+The checker source is an input, not part of this repo. `TOLERANCE_MAP_REFKERNELS` points at a checkout of
 gpu-mode/reference-kernels at the pinned commit in `pins.toml`; the adapter refuses to run if the checker
 file's sha256 differs from the pin.
 

@@ -4,8 +4,8 @@ import os
 import pytest
 
 # For tests that read the organizers' checker; the rest of a module runs without it.
-needs_checkout = pytest.mark.skipif(not os.environ.get("CHECKER_MAP_REFKERNELS"),
-                                    reason="CHECKER_MAP_REFKERNELS is not set")
+needs_checkout = pytest.mark.skipif(not os.environ.get("TOLERANCE_MAP_REFKERNELS"),
+                                    reason="TOLERANCE_MAP_REFKERNELS is not set")
 
 
 @pytest.fixture

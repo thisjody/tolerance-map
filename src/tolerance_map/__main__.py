@@ -4,14 +4,14 @@ from pathlib import Path
 
 import torch
 
-from checker_map.adapters.base import provenance
-from checker_map.defects import DEFECTS
-from checker_map.replay import CONTROLS, environment, replay
-from checker_map.report import map_rows, write_map
+from tolerance_map.adapters.base import provenance
+from tolerance_map.defects import DEFECTS
+from tolerance_map.replay import CONTROLS, environment, replay
+from tolerance_map.report import map_rows, write_map
 
 
 def main(argv=None) -> None:
-    p = argparse.ArgumentParser(prog="checker_map")
+    p = argparse.ArgumentParser(prog="tolerance_map")
     sub = p.add_subparsers(dest="cmd", required=True)
     m = sub.add_parser("map", help="measure acceptance thresholds")
     m.add_argument("--adapter", choices=list(DEFECTS), required=True)
@@ -39,7 +39,7 @@ def main(argv=None) -> None:
     defects = DEFECTS[a.adapter]
     if not set(a.defects or ()) <= set(defects):
         p.error(f"--defects for {a.adapter}: choose from {list(defects)}")
-    adapter = importlib.import_module(f"checker_map.adapters.{a.adapter}")
+    adapter = importlib.import_module(f"tolerance_map.adapters.{a.adapter}")
     sampled = provenance(adapter.REL_PATH)  # before the work, not after a long run
     rows = list(map_rows(adapter, [defects[d] for d in a.defects or defects], a.cases, a.sizes,
                          batches, a.conds, a.seeds))

@@ -6,7 +6,7 @@ threshold. `SHIFT` is the matching defect: it adds `t` to the (zero) reference o
 import math
 from dataclasses import dataclass
 
-from checker_map.defects import Defect
+from tolerance_map.defects import Defect
 
 
 @dataclass

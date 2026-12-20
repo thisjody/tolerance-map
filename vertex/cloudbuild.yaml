@@ -1,4 +1,4 @@
-# gcloud builds submit --config vertex/cloudbuild.yaml --substitutions=_IMAGE=<image>,_COMMIT=<sha> <git archive of the commit>
+# gcloud builds submit --config vertex/cloudbuild.yaml --substitutions=_IMAGE=<registry>/tolerance-map-replay,_COMMIT=<sha> <git archive of the commit>
 steps:
   - name: gcr.io/cloud-builders/docker
     args: ["build", "-f", "vertex/Dockerfile", "--build-arg", "CODE_COMMIT=${_COMMIT}", "-t", "${_IMAGE}", "."]

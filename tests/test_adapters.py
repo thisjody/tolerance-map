@@ -13,12 +13,12 @@ import pytest
 import test_cholesky
 import test_eigh
 import test_qr
-import checker_map.__main__
-import checker_map.replay
-from checker_map.adapters import cholesky, eigh, qr_v2
-from checker_map.adapters.base import load_pinned, provenance
-from checker_map.defects import DEFECTS, PRECISION_DIAL
-from checker_map.search import measure
+import tolerance_map.__main__
+import tolerance_map.replay
+from tolerance_map.adapters import cholesky, eigh, qr_v2
+from tolerance_map.adapters.base import load_pinned, provenance
+from tolerance_map.defects import DEFECTS, PRECISION_DIAL
+from tolerance_map.search import measure
 from conftest import needs_checkout
 
 ADAPTERS = {"qr_v2": (qr_v2, test_qr), "cholesky": (cholesky, test_cholesky),
@@ -59,14 +59,14 @@ def test_refuses_checker_with_wrong_sha256(adapter, tmp_path, monkeypatch, fresh
     fake = tmp_path / module.REL_PATH
     fake.parent.mkdir(parents=True)
     fake.write_text("raise SystemExit('must not run')\n")
-    monkeypatch.setenv("CHECKER_MAP_REFKERNELS", str(tmp_path))
+    monkeypatch.setenv("TOLERANCE_MAP_REFKERNELS", str(tmp_path))
     with pytest.raises(RuntimeError, match="refusing"):
         load_pinned(module.REL_PATH)
 
 
 def test_wrong_sha256_tests_run_without_the_variable():
     """They build their own checkout; nothing they import may skip them."""
-    env = {k: v for k, v in os.environ.items() if k != "CHECKER_MAP_REFKERNELS"}
+    env = {k: v for k, v in os.environ.items() if k != "TOLERANCE_MAP_REFKERNELS"}
     run = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
                           __file__, "-k", "test_refuses_checker_with_wrong_sha256"],
                          env=env, capture_output=True, text=True, cwd=Path(__file__).parents[1])
@@ -78,9 +78,9 @@ def checkout(tmp_path, monkeypatch, fresh_loader):
     """A checkout holding the pinned qr_v2 checker next to a task.py that must never run."""
     dst = tmp_path / qr_v2.REL_PATH
     dst.parent.mkdir(parents=True)
-    dst.write_bytes((Path(os.environ["CHECKER_MAP_REFKERNELS"]) / qr_v2.REL_PATH).read_bytes())
+    dst.write_bytes((Path(os.environ["TOLERANCE_MAP_REFKERNELS"]) / qr_v2.REL_PATH).read_bytes())
     (dst.parent / "task.py").write_text("raise RuntimeError('unhashed task.py ran')\n")
-    monkeypatch.setenv("CHECKER_MAP_REFKERNELS", str(tmp_path))
+    monkeypatch.setenv("TOLERANCE_MAP_REFKERNELS", str(tmp_path))
     return tmp_path
 
 
@@ -139,7 +139,7 @@ def test_provenance_names_commit_checker_hash_and_pin(adapter):
     head = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True,
                           cwd=Path(__file__).parent).stdout.strip()
     sha = hashlib.sha256(
-        (Path(os.environ["CHECKER_MAP_REFKERNELS"]) / adapter.REL_PATH).read_bytes()).hexdigest()
+        (Path(os.environ["TOLERANCE_MAP_REFKERNELS"]) / adapter.REL_PATH).read_bytes()).hexdigest()
     assert lines[0].startswith(f"code commit: {head}")
     assert f"checker {adapter.REL_PATH} sha256: {sha}" in lines
     assert "reference-kernels commit (pinned): 5b8c7e99bf1fb04d20f23cd30e6da324330c33df" in lines
@@ -152,7 +152,7 @@ def code_commit(root):
 @pytest.fixture
 def repo(tmp_path, monkeypatch):
     """A one-commit repository holding src/f, and its HEAD."""
-    monkeypatch.delenv("CHECKER_MAP_CODE_COMMIT", raising=False)
+    monkeypatch.delenv("TOLERANCE_MAP_CODE_COMMIT", raising=False)
     git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", str(tmp_path)]
     (tmp_path / "src").mkdir()
     (tmp_path / "src" / "f").write_text("1")
@@ -189,10 +189,10 @@ def test_provenance_without_a_git_binary(repo, monkeypatch):
 
 @needs_checkout
 def test_provenance_outside_git_takes_the_commit_from_the_environment(tmp_path, monkeypatch):
-    monkeypatch.delenv("CHECKER_MAP_CODE_COMMIT", raising=False)
+    monkeypatch.delenv("TOLERANCE_MAP_CODE_COMMIT", raising=False)
     assert code_commit(tmp_path) == "code commit: not a git checkout"
-    monkeypatch.setenv("CHECKER_MAP_CODE_COMMIT", "abc123")
-    assert code_commit(tmp_path) == "code commit: abc123 (from CHECKER_MAP_CODE_COMMIT)"
+    monkeypatch.setenv("TOLERANCE_MAP_CODE_COMMIT", "abc123")
+    assert code_commit(tmp_path) == "code commit: abc123 (from TOLERANCE_MAP_CODE_COMMIT)"
 
 
 @needs_checkout
@@ -213,28 +213,28 @@ def events(monkeypatch):
         events.append("provenance")
         return [f"code commit: sampled-{len(events)}"]
 
-    for module in (checker_map.__main__, checker_map.replay):
+    for module in (tolerance_map.__main__, tolerance_map.replay):
         monkeypatch.setattr(module, "provenance", sampled)
     return events
 
 
 def test_map_samples_provenance_before_any_work(tmp_path, monkeypatch, events):
-    monkeypatch.setattr(checker_map.__main__, "map_rows",
+    monkeypatch.setattr(tolerance_map.__main__, "map_rows",
                         lambda *args: events.append("work") or [])
-    checker_map.__main__.main(["map", "--adapter", "qr_v2", "--cases", "dense", "--sizes", "8",
+    tolerance_map.__main__.main(["map", "--adapter", "qr_v2", "--cases", "dense", "--sizes", "8",
                                "--seeds", "1", "--out", str(tmp_path)])
     assert events == ["provenance", "work"]
     assert "code commit: sampled-1" in (tmp_path / "qr_v2" / "map.md").read_text()
 
 
 def test_replay_samples_provenance_before_any_work(tmp_path, monkeypatch, events):
-    monkeypatch.setattr(checker_map.replay, "replay_row", lambda row, control: events.append(
+    monkeypatch.setattr(tolerance_map.replay, "replay_row", lambda row, control: events.append(
         "work") or dict(status="replayed", pass_v2_ours=False, factor_scaled_ours=1.0,
                         rel_diff=0.0))
     sweep = tmp_path / "sweep.csv"
     sweep.write_text("target,case,n,batch,cond,seed,pass_v2,factor_scaled\n"
                      "geqrf_bf16in,dense,8,2,0,1,False,1.0\n")
-    checker_map.__main__.main(["replay", "--sweep", str(sweep), "--target", "geqrf_bf16in",
+    tolerance_map.__main__.main(["replay", "--sweep", str(sweep), "--target", "geqrf_bf16in",
                                "--out", str(tmp_path / "replay")])
     assert events == ["provenance", "work"]
     assert "code commit: sampled-1" in (tmp_path / "replay" / "replay.md").read_text()

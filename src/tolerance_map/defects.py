@@ -10,7 +10,7 @@ from typing import Callable
 
 import torch
 
-from checker_map.adapters import cholesky, eigh, qr_v2
+from tolerance_map.adapters import cholesky, eigh, qr_v2
 
 PRECISION_DIAL = tuple(2.0**-k for k in range(23, 1, -1))  # increasing t, 23..2 bits
 

@@ -8,7 +8,7 @@ matrices (natural-gradient Fisher matrices, CUDA only), not the output for these
 """
 import torch
 
-from checker_map.adapters.base import bind
+from tolerance_map.adapters.base import bind
 
 name = "cholesky"
 REL_PATH = "problems/linalg/cholesky_py/reference.py"
