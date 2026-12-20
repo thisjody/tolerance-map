@@ -19,16 +19,19 @@ FIELDS = ["adapter", "defect", "case", "n", "cond", "seed", "batch", "status", "
           "reason", "evals", "same_input_as", "source_hash"]
 
 
-def input_digest(x) -> str:
-    """sha256 over an input's tensors (dtype, shape, bytes): equal digests, same matrices."""
+def input_digest(x) -> str | None:
+    """sha256 over a tensor or a tuple of tensors, part by part in order (dtype, shape, bytes
+    in index order): equal digests, same matrices. Anything else is None, and map_rows never
+    takes it for a repeat (the fake adapters' None input gives one row per grid point): its
+    repr is no fingerprint (torch abbreviates a long tensor's)."""
+    parts = x if isinstance(x, tuple) else (x,)
+    if not all(isinstance(t, torch.Tensor) for t in parts):
+        return None
     h = hashlib.sha256()
-    for t in x if isinstance(x, tuple) else (x,):
-        if isinstance(t, torch.Tensor):
-            t = t.detach().cpu().contiguous()
-            h.update(f"{t.dtype} {tuple(t.shape)}".encode())
-            h.update(ctypes.string_at(t.data_ptr(), t.numel() * t.element_size()))
-        else:
-            h.update(repr(t).encode())
+    for t in parts:
+        t = t.detach().cpu().contiguous()
+        h.update(f"{t.dtype} {tuple(t.shape)}".encode())
+        h.update(ctypes.string_at(t.data_ptr(), t.numel() * t.element_size()))
     return h.hexdigest()
 
 
@@ -48,10 +51,10 @@ def map_rows(adapter, defects, cases, sizes, batches, conds, seeds, log=print) -
     generated again, and must digest the same."""
     rows = []
     for n, batch in zip(sizes, batches):
-        groups: dict[str, list[dict]] = {}
+        groups: dict = {}  # digest (a new object() for an input with none) -> grid points
         for case, cond, seed in product(cases, conds, seeds):
             spec = dict(batch=batch, n=n, cond=cond, seed=seed, case=case)
-            groups.setdefault(input_digest(adapter.generate(spec)), []).append(spec)
+            groups.setdefault(input_digest(adapter.generate(spec)) or object(), []).append(spec)
         for digest, specs in groups.items():
             spec = next((s for s in specs if any(covers(adapter.name, d.name, s["case"], s["cond"])
                                                  for d in defects)), specs[0])
@@ -59,7 +62,7 @@ def map_rows(adapter, defects, cases, sizes, batches, conds, seeds, log=print) -
             if same:
                 log(f"n={n} {_label(spec)}: the same input as {same}")
             inp = adapter.generate(spec)
-            if input_digest(inp) != digest:
+            if isinstance(digest, str) and input_digest(inp) != digest:
                 raise RuntimeError(f"{spec}: the generator gave a different input the second time")
             prepared = prepare(adapter, spec, inp)
             case, cond, seed = spec["case"], spec["cond"], spec["seed"]

@@ -1,0 +1,64 @@
+# RED for item 2: tests/test_report.py against the code before the fix (PYTHONPATH=worktree of the commit 'map: group grid points by input, label each row by a covered grid point, add same_input_as')
+FFF....                                                                  [100%]
+=================================== FAILURES ===================================
+__________ test_an_input_that_is_not_tensors_is_never_a_repeat[None] ___________
+
+generate = <bound method Fake.generate of Fake(threshold=0.001, band_lo=0.0, band_hi=0.0, name='fake')>
+
+    @pytest.mark.parametrize("generate", [fake.Fake(1e-3).generate, a_list_of_tensors],
+                             ids=["None", "list"])
+    def test_an_input_that_is_not_tensors_is_never_a_repeat(generate):
+        """The fake adapter's None input, and a list (not a tuple) of tensors: one row per grid
+        point, never one row for two of them."""
+        f = fake.Fake(1e-3)
+        adapter = types.SimpleNamespace(name=f.name, generate=generate, reference=f.reference,
+                                        check=f.check)
+        rows = run(adapter, [1, 2, 3])
+>       assert [(r["seed"], r["same_input_as"]) for r in rows] == [(1, ""), (2, ""), (3, "")], rows
+E       AssertionError: [{'adapter': 'fake', 'defect': 'shift', 'batch': 1, 'n': 8, ...}]
+E       assert [(1, 'dense/0/2;dense/0/3')] == [(1, ''), (2, ''), (3, '')]
+E         
+E         At index 0 diff: (1, 'dense/0/2;dense/0/3') != (1, '')
+E         Right contains 2 more items, first extra item: (2, '')
+E         Use -v to get more diff
+
+tests/test_report.py:31: AssertionError
+__________ test_an_input_that_is_not_tensors_is_never_a_repeat[list] ___________
+
+generate = <function a_list_of_tensors at 0x7f9387c6b6a0>
+
+    @pytest.mark.parametrize("generate", [fake.Fake(1e-3).generate, a_list_of_tensors],
+                             ids=["None", "list"])
+    def test_an_input_that_is_not_tensors_is_never_a_repeat(generate):
+        """The fake adapter's None input, and a list (not a tuple) of tensors: one row per grid
+        point, never one row for two of them."""
+        f = fake.Fake(1e-3)
+        adapter = types.SimpleNamespace(name=f.name, generate=generate, reference=f.reference,
+                                        check=f.check)
+        rows = run(adapter, [1, 2, 3])
+>       assert [(r["seed"], r["same_input_as"]) for r in rows] == [(1, ""), (2, ""), (3, "")], rows
+E       AssertionError: [{'adapter': 'fake', 'defect': 'shift', 'batch': 1, 'n': 8, ...}]
+E       assert [(1, 'dense/0/2;dense/0/3')] == [(1, ''), (2, ''), (3, '')]
+E         
+E         At index 0 diff: (1, 'dense/0/2;dense/0/3') != (1, '')
+E         Right contains 2 more items, first extra item: (2, '')
+E         Use -v to get more diff
+
+tests/test_report.py:31: AssertionError
+_____ test_digest_is_none_for_anything_but_a_tensor_or_a_tuple_of_tensors ______
+
+    def test_digest_is_none_for_anything_but_a_tensor_or_a_tuple_of_tensors():
+        x = torch.ones(3)
+        assert input_digest(x) and input_digest((x, x))
+>       assert [input_digest(v) for v in (None, [x], (x, 1), 1.0, "x")] == [None] * 5
+E       AssertionError: assert ['dc937b59892...d1f47780e249'] == [None, None, None, None, None]
+E         
+E         At index 0 diff: 'dc937b59892604f5a86ac96936cd7ff09e25f18ae6b758e8014a24c7fa039e91' != None
+E         Use -v to get more diff
+
+tests/test_report.py:37: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_report.py::test_an_input_that_is_not_tensors_is_never_a_repeat[None]
+FAILED tests/test_report.py::test_an_input_that_is_not_tensors_is_never_a_repeat[list]
+FAILED tests/test_report.py::test_digest_is_none_for_anything_but_a_tensor_or_a_tuple_of_tensors
+3 failed, 4 passed in 2.05s

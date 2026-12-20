@@ -1,0 +1,62 @@
+"""The map's grouping of grid points by input, without a checkout."""
+import types
+
+import pytest
+import torch
+
+from tolerance_map.adapters import fake
+from tolerance_map.report import input_digest, map_rows
+
+
+def run(adapter, seeds) -> list[dict]:
+    return map_rows(adapter, [fake.SHIFT], ["dense"], [8], [1], [0], seeds, log=lambda s: None)
+
+
+def a_list_of_tensors(spec) -> list:
+    """Long enough that repr abbreviates it; the seed sets an interior entry repr leaves out."""
+    x = torch.zeros(4096)
+    x[2048] = spec["seed"]
+    return [x]
+
+
+@pytest.mark.parametrize("generate", [fake.Fake(1e-3).generate, a_list_of_tensors],
+                         ids=["None", "list"])
+def test_an_input_that_is_not_tensors_is_never_a_repeat(generate):
+    """The fake adapter's None input, and a list (not a tuple) of tensors: one row per grid
+    point, never one row for two of them."""
+    f = fake.Fake(1e-3)
+    adapter = types.SimpleNamespace(name=f.name, generate=generate, reference=f.reference,
+                                    check=f.check)
+    rows = run(adapter, [1, 2, 3])
+    assert [(r["seed"], r["same_input_as"]) for r in rows] == [(1, ""), (2, ""), (3, "")], rows
+
+
+def test_digest_is_none_for_anything_but_a_tensor_or_a_tuple_of_tensors():
+    x = torch.ones(3)
+    assert input_digest(x) and input_digest((x, x))
+    assert [input_digest(v) for v in (None, [x], (x, 1), 1.0, "x")] == [None] * 5
+
+
+def test_digest_sees_dtype_and_shape():
+    x = torch.arange(6, dtype=torch.float32)
+    assert input_digest(x.view(torch.int32)) != input_digest(x)  # same bytes, other dtype
+    assert input_digest(x.view(2, 3)) != input_digest(x.view(3, 2)) != input_digest(x)
+
+
+def test_a_non_contiguous_view_digests_as_its_contiguous_copy():
+    x = torch.arange(12.0).view(3, 4)
+    assert not x.mT.is_contiguous()
+    assert input_digest(x.mT) == input_digest(x.mT.contiguous()) != input_digest(x)
+
+
+def test_a_tuple_digests_by_part_and_in_order():
+    a, b = torch.zeros(2, 2), torch.ones(2, 2)
+    assert input_digest((a, b)) != input_digest((b, a))
+    assert input_digest((a, b)) not in (input_digest(a), input_digest(b))
+
+
+def test_one_interior_entry_changes_the_digest():
+    x = torch.zeros(64, 64)
+    y = x.clone()
+    y[31, 32] = 2.0**-30
+    assert input_digest(x) != input_digest(y)
