@@ -20,7 +20,10 @@ $`\sqrt n`$ or $`n/\ln n`$ depending on the perturbation (section 6). For 14 per
 of the threshold can be derived from the checker's own rule with no fitted constant, and wherever the
 test the derivation describes is the one that rejects, the measurement is between 0.45 and 1.52 times
 the derived value, row by row (section 7). For a fifteenth the derivation gives a lower bound. At $`n = 1024`$ the QR checker accepts, in the median
-case, the exact factorization of an input rounded to 8 significant bits.
+case, a correct factorization (float64, cast to float32) of an input rounded to 8 significant bits:
+44 of the 50 inputs of the map at that size, batch 2. The audit's record, on its own batches of 60,
+conditioning settings and the vendor's float32 routine, has 105 of 150 passing; the two are not the
+same experiment.
 
 ## 2. Earlier work, and what is different here
 
@@ -147,13 +150,16 @@ family at a fixed scaling, and a `mixed` batch of one matrix is another family's
 generates every grid point's input, compares the tensors themselves (a sha256 of their bytes), measures
 each distinct input once, and records the other grid points that gave it in `map.csv`
 (`same_input_as`). A row is labelled by the grid point that the most of the perturbations have a model
-covering, so no prediction is lost to the order of the grid. Over the five maps, 886 grid points give
+covering, so in these maps no prediction is lost to the order of the grid (the families each model covers are
+nested; `report.py` says when that could fail). Over the five maps, 886 grid points give
 650 distinct inputs and 3,286 rows. `verification/inputs.py` is an independent rule for the same thing,
 written from reading the generators; the docs check fails if it finds a repeat in a map.
 
 **Inputs.** The organizers' generator, on the CPU random stream: the same matrix families as the
 competition, not its matrices. QR: 10 families; Cholesky: 6; eigh: 11. The derivations below cover the
-family called `dense` only, and say so where they need one conditioning setting.
+family called `dense` only, and say so where they need one conditioning setting; the two eigh
+perturbations whose prediction does not depend on the input (`vector_tilt`, exact; `order_swap`, a
+lower bound) cover every family.
 
 ## 5. Derivations
 
@@ -297,8 +303,8 @@ t^* = 20\,n\,\varepsilon\;\frac{1 + \sqrt{2n/\pi}}{\max(2 + \sqrt{2n/\pi},\ 2\sq
 ```
 
 Left out: the late column's diagonal entry; the maximum over columns (raises the norm); and, in the late
-column, the entries one term dominates (lowers it). At $`n = 32`$ the measurement is about 25%
-below the model (ratio 0.757); at $`n = 1024`$ they agree (0.999).
+column, the entries one term dominates (lowers it). At $`n = 32`$ the measurement is about 11%
+below the model (ratio 0.889); at $`n = 1024`$ it is 4% above (1.04).
 
 **`precision`.** The same with $`z`$ replaced by the rounding error, of rms $`\rho_2 t`$:
 $`s(n) \to \rho_2\,s(n)`$. This is the model that fits worst among the estimates (median ratios 0.45 to
@@ -368,9 +374,10 @@ units of the test's scale, grows more slowly, so the accepted $`t`$ grows:
 From $`n = 32`$ to $`n = 1024`$ the entries of the first group with constant $`s`$ loosen by a factor of 32,
 exactly the ratio of sizes. Measured, for eigh `vector_tilt`: accepted up to $`3.77 \times 10^{-4}`$ at
 $`n = 32`$ and $`1.20 \times 10^{-2}`$ at $`n = 1024`$, a factor of 32. For Cholesky `l_noise` (median over
-all six families), $`4.91 \times 10^{-5}`$ and $`1.79 \times 10^{-3}`$, a factor of 36, where the dense
-model predicts 28: the measurement is about 25% below the model at $`n = 32`$ and agrees with it at
-$`n = 1024`$ (5.2).
+all six families), $`5.13 \times 10^{-5}`$ and $`1.87 \times 10^{-3}`$, a factor of 36. On the dense
+family alone, the one the model covers, $`5.62 \times 10^{-5}`$ and $`1.83 \times 10^{-3}`$, a factor of
+33, where the dense model predicts 28: the measurement is about 11% below the model at $`n = 32`$ and
+4% above it at $`n = 1024`$ (5.2).
 
 ![Measured and predicted thresholds against n](docs/figures/thresholds.png)
 
@@ -429,6 +436,9 @@ How to read it:
   (ratios 1.01 to 477).
   These counts are over every size measured, not only the two in the table. The lowest median is
   Cholesky `precision` at $`n = 176`$; the highest is QR `reflector_noise` at $`n = 1024`$.
+  Of the 485, 196 are eigh `vector_tilt`, whose prediction is exact by construction (ratios 0.998 to
+  1.004). The other 289 are all the dense family; 134 of them are on the one-bit dials. On the
+  continuous dials other than `vector_tilt`, 155 rows, the ratio runs from 0.707 to 1.38.
 - **The discrete dials can only take values a factor of 2 apart**, so their ratios are quantized: the
   geometric middle of a one-bit bracket is within a factor $`\sqrt 2`$ of any threshold inside it. Many
   identical ratios in a row (0.961 six times) are that, not agreement to three digits.
@@ -478,12 +488,14 @@ is, the residual model of 5.2 holds: it predicts the reconstruction threshold at
 $`t^* = 2.12 \times 10^{-4} = 2^{-12.2}`$, and the residual is inside the tolerance at 13 bits and
 outside it at 11. The 14-bit rejection is a different event: there is no Cholesky factor to return.
 This is a property of the perturbation and the problem, not of the checker's tolerance.
-Evidence: `verification/a3_cholesky_nonmonotone.log` (made before the code commit, when the dial still
-went down to 1 bit; its rows for 2 bits and up are the ones the pinned code produces).
+Evidence: `verification/a3_cholesky_nonmonotone.log` (made at an earlier code commit, when the dial
+still went down to 1 bit; the map at the code commit confirms its 14- and 13-bit verdicts, and its other
+rows were not re-run).
 
 The same event explains why the Cholesky `input_precision` model is compared on so few rows at the
 larger sizes. At $`n = 1024`$ the four rows at the two most ill-conditioned settings are rejected by the
-positive-diagonal test at 0.0255, 0.051, 0.102 and 0.204 of the predicted threshold, well before the
+positive-diagonal test with bracket middles at 0.0255, 0.051, 0.102 and 0.204 of the predicted
+threshold, well before the
 reconstruction residual reaches its tolerance. (From $`n = 176`$ up, 15 covered rows in all are rejected by
 that test, one of them above the prediction.) The residual model does not describe them. The coverage
 label (dense, every conditioning setting) is unchanged; the map gives such a row no ratio, because a
@@ -559,7 +571,7 @@ a batch is assigned its structure at random.
   by row.
 - **Why the draws differ is not established.** The record's README says a replay needs a B200.
 
-**A B200 run** (not done as of this writing; this paragraph is replaced by its result when it is). It
+**A B200 run** (not done). It
 would settle one thing: whether this code, on the audit's GPU model, regenerates the record's residuals
 row by row above $`n = 32`$. If it does, the comparison above becomes an exact replay at every size. If
 it does not, the GPU model is not the cause and the cause is elsewhere (library or driver build). It
@@ -569,19 +581,20 @@ would not change the maps, which use the CPU stream, and it says nothing about a
 
 `VERIFICATION.md` is the full account. In short:
 
-- **Checked.** A test suite (445 passed, 2 skipped) run at the code commit; a property test of the search (random
-  monotone thresholds over 12 orders of magnitude are bracketed); 38 planted single-line bugs, all
-  caught by the suite (of the first 20, 14 were caught at first and the other 6 were given tests); a
-  security scan of the code at the code commit, with no findings; nine blind reviews by isolated AI
-  reviewers, three of them of this note and its corrections; every number in `README.md`, and the two tables of
-  section 7, recomputed from `results/` by a script. The first review found the replay overstated
+- **Checked.** A test suite (445 passed, 2 skipped) run on the code of the code commit; a property test of the search (random
+  monotone thresholds over 12 orders of magnitude are bracketed); 38 small planted bugs, each caught by
+  the suite when last run (of the first 20, 14 were caught at first and the other 6 were given tests;
+  `VERIFICATION.md` says on which commits); a security scan of the code at the code commit, with no
+  findings; blind reviews by isolated AI reviewers, listed in `VERIFICATION.md`, several of them of
+  this note; the tables, headline counts and ranges of `README.md` and of section 7 recomputed from
+  `results/` by a script, and the other numbers in both recomputed by a reviewer. The first review found the replay overstated
   (corrected, section 10). The fourth found that this note attributed `value_noise` to the wrong test
   at the larger sizes and stated the range of medians for two sizes as if for all (both corrected). The
   sixth, of the whole code tree, found that the maps repeated some inputs and that the summaries had
   counted the repeats (corrected: the map now measures each distinct input once). The eighth and ninth
   read the code changes that followed. None found a wrong threshold in `results/`.
 - **Not checked, or open.** No exact replay above $`n = 32`$. The maps are CPU draws, one or two seeds,
-  batches of 4 or fewer. The derivations cover the dense family only. No map at $`n = 4096`$. The
+  batches of 4 or fewer. The derivations cover the dense family only (two eigh perturbations excepted, section 4). No map at $`n = 4096`$. The
   points the last review left open in the code are listed in `VERIFICATION.md`; none changes a number in
   `results/`. No human mathematician has read this note. The models' assumptions (A1 to A3
   and the dense models) are checked only through the ratios in section 7.
@@ -589,7 +602,8 @@ would not change the maps, which use the CPU stream, and it says nothing about a
   entrant.
 
 To reproduce: `README.md`, "Run it". The maps need a CPU and PyTorch; the replay needs a CUDA GPU.
-The figures are drawn from the result files by `docs/figures/make.py`.
+The figures are drawn by `docs/figures/make.py` from the result files, and the non-monotone one from
+`verification/a3_cholesky_nonmonotone.log`.
 
 ## 12. Questions for a reviewer
 

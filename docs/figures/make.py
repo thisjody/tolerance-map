@@ -1,7 +1,8 @@
 """Draw the figures in README.md and MATH.md from the files in results/ and verification/.
 
 Run from the repo root: `uv run --no-project --with matplotlib python docs/figures/make.py`.
-Reads only CSV and log files; needs no torch. Every point is a number already in results/.
+Reads only CSV and log files; needs no torch. Every point is a number already in results/, except in
+nonmonotone.png, which is drawn from verification/a3_cholesky_nonmonotone.log.
 """
 import csv
 import math
@@ -89,7 +90,7 @@ def ratios():
     ax.set(xscale="log", xlabel="measured / predicted (median; bars min to max over the covered rows the modelled test rejected)",
            yticks=range(len(labels)), yticklabels=labels)
     ax.invert_yaxis()
-    ax.legend(loc="lower right")
+    ax.legend(loc="upper right")
     ax.set_title("Shaded: within a factor of two. eigh order_swap's prediction is a lower bound. No point: another test "
                  "rejected first (eigh value_noise at n = 1024).",
                  fontsize=9)

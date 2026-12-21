@@ -9,7 +9,7 @@ matrix family and size, the largest planted defect the checker still accepts.
 It is a measurement of what a checker admits. It is not a bug report: GPU MODE's tolerances are deliberate
 (reference-kernels issue #148: reduced-precision inner math "is legitimately admitted by these tolerances").
 
-## Prior work (cite, never claim the method)
+## Prior work
 
 - Fountoulakis, Melnichenko et al. (nine authors), arXiv 2611.21570, and its record repo
   the-numerical-proving-ground/gpumode-kernel-audit-2026: one degraded control per problem
@@ -27,7 +27,7 @@ dial, and the per-size acceptance threshold.
 | part | job | first instance |
 |---|---|---|
 | `adapters/` | wrap one checker: `generate(spec) -> input`, `reference(input) -> output`, `check(input, output) -> (ok, reason)` | `qr_v2`, `cholesky`, `eigh` (GPU MODE `problems/linalg/*/reference.py`, loaded from a pinned checkout and hash-checked, never copied in); `fake` for the tests |
-| `defects/` | spoil a correct output by a dial `t >= 0`; `t = 0` returns the output unchanged | see below |
+| `defects.py` | spoil a correct output by a dial `t >= 0`; `t = 0` returns the output unchanged | see below |
 | `search.py` | for one (adapter, defect, spec): the largest `t` accepted and the smallest rejected, by bisection on a monotone dial; reports `always-pass`, `always-fail`, `non-monotone`, `no-effect` and `reference-rejected` as such, never as a number | shared |
 | `predict.py` | the same threshold derived from the checker's tolerances, with its assumptions stated; "no closed form" where none holds; never a fitted constant | all three adapters |
 | `report.py` | the map as CSV plus a short Markdown table: measured, predicted, ratio; grid points whose generated inputs are bit-identical (sha256 of the tensors) are measured once, under the one that the most of the defects run cover (`covers()`; the first of a tie in grid order), and the row names the others (`same_input_as`) | shared |
@@ -53,8 +53,10 @@ Every defect is seeded, returns the output bit-identical at `t = 0`, and names t
 expected to trip. The noise of the noise defects is a random sign from `torch.Generator` seeded with
 `noise_seed(seed)`: the first 8 bytes, big-endian, of sha256 of the text `tolerance-map noise <seed>`,
 shifted right one bit. The organizers' generators seed their own `torch.Generator` with `seed` itself,
-so the noise does not come from the stream that drew the input. (Before this, it did; no correlation
-between the two was measurable, see `tests/test_defects.py`.) A defect that cannot change an output (for example noise on reflectors that are all
+so the noise does not come from the stream that drew the input. (Before this, it did. A test found no
+linear correlation between the noise signs and `torch.Generator(seed)`'s normal draws,
+`tests/test_defects.py`; that is narrower than no dependence, and it does not use the organizers'
+generator.) A defect that cannot change an output (for example noise on reflectors that are all
 zero) is reported `no-effect`, never `always-pass`.
 
 **QR** (`qr_v2`; output `(H, tau)`, Householder form; tolerances 20 n eps32 on the factor residual and
@@ -94,7 +96,8 @@ the row is reported `reference-rejected`.
 ## Two venues
 
 - **GPU (one spot T4):** `replay.py` only. The organizers' generator draws from the CUDA random stream when
-  a GPU is present, so the audit's exact inputs exist only on a GPU.
+  a GPU is present, so the audit's inputs can only be drawn on a GPU, and above n = 32 the one GPU tried
+did not draw them (the README, "Replay").
 - **CPU (the author's build box):** the map. Inputs come from the same generator code on the CPU stream: the same
   families, different draws. The map says so.
 

@@ -223,6 +223,6 @@ diff = subprocess.run(["git", "-C", str(ROOT), "diff", "--stat", CODE_COMMIT, "H
 if diff.returncode or diff.stdout.strip():
     bad.append(f"code differs from {CODE_COMMIT[:7]}: {diff.stdout.strip() or diff.stderr.strip()}")
 
-print("\n".join(bad) if bad else "docs check: every README number matches results/, "
-      "every result names the code commit, no code changed after it")
+print("\n".join(bad) if bad else "docs check: the README's and MATH.md's tables, headline and counts match "
+      "results/, every result names the code commit and carries its source hash, no code changed after it")
 sys.exit(1 if bad else 0)

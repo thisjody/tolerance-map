@@ -29,7 +29,8 @@ entry and no entrant is examined or named.
 
 ## What it found
 
-All numbers below are from the files in `results/`, each of which names the commit that produced it. The
+All numbers below are from the files in `results/`; each `map.md` and `replay.md` there names the commit
+that produced it. The
 maps were run on a CPU: the organizers' generator then draws the same matrix families as the competition
 but not its exact matrices, in batches of 4 (smaller at the largest sizes: 2 at n = 1024 for QR and
 Cholesky and at n = 512 for eigh, 1 at n = 1024 for eigh), with one or two seeds per setting.
@@ -54,16 +55,19 @@ The largest defect accepted, median over the distinct inputs of every matrix fam
 
 (Sources: `results/cholesky/map.csv`, `results/eigh/map.csv`, `results/eigh_1024/map.csv`,
 `results/qr_v2/map.csv`, column `accepted`. The first rejected value is one search step above: at most
-4.4% for the two noise rows, one bit fewer for the two rounding rows.)
+4.4% for the noise and tilt rows, one bit fewer for the two rounding rows.)
 
 The last row is the kind of control an earlier audit used: bfloat16 keeps 8 significant bits. At n = 1024
-the median case accepts it. At n = 2048 (`results/qr_v2_2048/`, batch 1) the same two rows read 12 bits
+the median case accepts it: 44 of the 50 inputs of this map (batch 2), every family but `band`. The
+audit's own record at that size, on its batches of 60, its conditioning settings and the vendor's
+float32 routine, has 105 of 150 passing; the two are not the same experiment. At n = 2048 (`results/qr_v2_2048/`, batch 1) the same two rows read 12 bits
 and 7 bits.
 
 ![Measured and predicted thresholds against n](docs/figures/thresholds.png)
 
 **Where an estimate can be derived from the tolerance (14 of the 15 defects), the measurement is between
-0.45 and 1.52 times it, wherever the test the estimate describes is the one that rejects.** For the
+0.45 and 1.52 times it on the dense family, wherever the test the estimate describes is the one that
+rejects.** For the
 fifteenth, `order_swap`, the derivation gives a lower bound only. `predict.py` derives a threshold for each defect from the
 checker's own tolerances, states its assumptions, and names the inputs the model covers. Nothing is
 fitted. Measured divided by predicted, as median [min, max] (rows), over the covered rows that the test the
@@ -94,6 +98,10 @@ from 0.451 to 1.52, and the medians by defect and size from 0.451 to 1.33. On 22
 test rejects first, and those carry no ratio. On the 171 `order_swap` rows the prediction is a lower bound
 (ratios 1.01 to 477).
 These counts are over every size measured, not only the two in the table.
+Of the 485, 196 are eigh `vector_tilt`, whose prediction is exact by construction (ratios 0.998 to
+1.004); the other 289 are all the dense family, and 134 of them are on the one-bit dials, whose ratios
+can only fall on a coarse grid. On the continuous dials other than `vector_tilt`, 155 rows, the ratio
+runs from 0.707 to 1.38.
 
 The 22 rows are three cases. In each the model says nothing about the threshold, so the map gives the
 measurement and names the test that rejected (`map.csv`, `compared_with = other_test`):
@@ -109,7 +117,8 @@ measurement and names the test that rejected (`map.csv`, `compared_with = other_
 
 The rows counted are those that produced a threshold. Which inputs each
 model covers is listed in each map's header: dense inputs only, and for some defects one conditioning
-setting only. For every other matrix family the map gives the measurement alone.
+setting only, except eigh `vector_tilt` (exact) and `order_swap` (a lower bound), which cover every
+family. For every other matrix family the map gives the measurement alone.
 
 ![Measured over predicted, all fifteen pairs](docs/figures/ratios.png)
 
@@ -151,9 +160,11 @@ A QR routine that leaves a triangular input unreflected, as LAPACK's does, gives
 that depends on the input alone, so those rows point to different inputs; the 15 upper-triangular rows at
 n = 32 match the record exactly. That the GPU routine behaves this way at larger n is assumed, not
 checked. The organizers' generator draws on the
-GPU, and a T4 does not produce the B200's draws. So above n = 32 the table compares the same families,
+GPU; that the T4 drew different matrices from the audit's B200 is inferred, not observed, since the
+record holds residuals, not inputs. So above n = 32 the table compares the same families,
 checker, control and torch build on different matrices. The counts agree to within one. Nine verdicts at
-n = 2048 differ row by row; those are different draws near the tolerance. The record's own README says a
+n = 2048 differ row by row: eight `band` inputs within about 10% of the tolerance on either side, and one
+`mixed` input whose scaled residual moved from 22.2 to 16.2. The record's own README says a
 replay needs a B200; that run has not been done.
 
 The four rows skipped use the audit's own matrix generator, which is not the organizers'.
@@ -204,8 +215,9 @@ Each checker file is loaded only if its sha256 matches `pins.toml`, and nothing 
 executed. Their code is under the June 9 Researcher Reciprocity License. No file of theirs is copied here;
 the adapters name their checkers' messages, case names and tolerance constants.
 
-`python -m tolerance_map replay` needs the audit record's `qr/sweep.csv` and a CUDA GPU. Any CUDA GPU draws
-the recorded inputs at n = 32; above that, as far as this work can tell, only the audit's model does. `vertex/` holds the container and job used for the T4 run.
+`python -m tolerance_map replay` needs the audit record's `qr/sweep.csv` and a CUDA GPU. On the one GPU tried (a T4)
+the n = 32 rows match the record exactly; above that they differ, and the record's README says a replay
+needs the audit's GPU model, which has not been tried. `vertex/` holds the container and job used for the T4 run.
 
 ## Layout
 
@@ -214,7 +226,8 @@ the recorded inputs at n = 32; above that, as far as this work can tell, only th
 - `search.py`: the threshold search. `predict.py`: the derivations. `report.py`: the map.
 - `replay.py`: the comparison with the audit's record.
 - `results/`: the maps and the replay. `verification/`: evidence for `VERIFICATION.md`.
-- `docs/figures/`: the figures and the script that draws them from `results/`.
+- `docs/figures/`: the figures and the script that draws them from `results/` (and one from a log in
+  `verification/`).
 
 See `DESIGN.md` for the parts, `MATH.md` for the derivations and `VERIFICATION.md` for what was
 checked, on which commit, and what was not.
