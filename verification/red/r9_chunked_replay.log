@@ -1,0 +1,69 @@
+$ uv run pytest -q tests/test_qr.py -k chunked   (mutant planted: pass_v2_ours=all(oks) -> pass_v2_ours=oks[0] in replay.py)
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+_ test_chunked_and_whole_batch_verdicts_agree[spoil_h-R - Q.T @ A is too large] _
+tests/test_qr.py:273: in test_chunked_and_whole_batch_verdicts_agree
+    assert whole == chunked and whole["pass_v2_ours"] is False, (whole, chunked)
+E   AssertionError: ({'status': 'replayed', 'pass_v2_ours': False, 'factor_scaled_ours': 45359186.93844276, 'rel_diff': 45359185.93844276}, {'status': 'replayed', 'pass_v2_ours': True, 'factor_scaled_ours': 45359186.93844276, 'rel_diff': 45359185.93844276})
+E   assert ({'status': 'r...9185.93844276} == {'status': 'r...9185.93844276}
+E     
+E     Omitting 3 identical items, use -vv to show
+E     Differing items:
+E     {'pass_v2_ours': False} != {'pass_v2_ours': True}
+E     Use -v to get more diff)
+_ test_chunked_and_whole_batch_verdicts_agree[spoil_tau-Q is not orthogonal enough] _
+tests/test_qr.py:273: in test_chunked_and_whole_batch_verdicts_agree
+    assert whole == chunked and whole["pass_v2_ours"] is False, (whole, chunked)
+E   AssertionError: ({'status': 'replayed', 'pass_v2_ours': False, 'factor_scaled_ours': 19.584649714763398, 'rel_diff': 18.58464971476339...{'status': 'replayed', 'pass_v2_ours': True, 'factor_scaled_ours': 19.584649714763398, 'rel_diff': 18.584649714763398})
+E   assert ({'status': 'r...4649714763398} == {'status': 'r...4649714763398}
+E     
+E     Omitting 3 identical items, use -vv to show
+E     Differing items:
+E     {'pass_v2_ours': False} != {'pass_v2_ours': True}
+E     Use -v to get more diff)
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376
+  /home/jodyNew/scratch/tm-round9/src/.venv/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:82.)
+    cpu = _conversion_method_template(device=torch.device("cpu"))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_qr.py::test_chunked_and_whole_batch_verdicts_agree[spoil_h-R - Q.T @ A is too large]
+FAILED tests/test_qr.py::test_chunked_and_whole_batch_verdicts_agree[spoil_tau-Q is not orthogonal enough]
+2 failed, 31 deselected, 1 warning in 1.91s
+
+$ uv run pytest -q tests/test_qr.py -k chunked   (mutant planted: ours = max(fs) -> ours = fs[0] in replay.py)
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+_ test_chunked_and_whole_batch_verdicts_agree[spoil_h-R - Q.T @ A is too large] _
+tests/test_qr.py:273: in test_chunked_and_whole_batch_verdicts_agree
+    assert whole == chunked and whole["pass_v2_ours"] is False, (whole, chunked)
+E   AssertionError: ({'status': 'replayed', 'pass_v2_ours': False, 'factor_scaled_ours': 45359186.93844276, 'rel_diff': 45359185.93844276}...tatus': 'replayed', 'pass_v2_ours': False, 'factor_scaled_ours': 0.049710506036822553, 'rel_diff': 0.9502894939631774})
+E   assert ({'status': 'r...9185.93844276} == {'status': 'r...2894939631774}
+E     
+E     Omitting 2 identical items, use -vv to show
+E     Differing items:
+E     {'factor_scaled_ours': 45359186.93844276} != {'factor_scaled_ours': 0.049710506036822553}
+E     {'rel_diff': 45359185.93844276} != {'rel_diff': 0.9502894939631774}
+E     Use -v to get more diff)
+_ test_chunked_and_whole_batch_verdicts_agree[spoil_tau-Q is not orthogonal enough] _
+tests/test_qr.py:273: in test_chunked_and_whole_batch_verdicts_agree
+    assert whole == chunked and whole["pass_v2_ours"] is False, (whole, chunked)
+E   AssertionError: ({'status': 'replayed', 'pass_v2_ours': False, 'factor_scaled_ours': 19.584649714763398, 'rel_diff': 18.58464971476339...tatus': 'replayed', 'pass_v2_ours': False, 'factor_scaled_ours': 0.049710506036822553, 'rel_diff': 0.9502894939631774})
+E   assert ({'status': 'r...4649714763398} == {'status': 'r...2894939631774}
+E     
+E     Omitting 2 identical items, use -vv to show
+E     Differing items:
+E     {'factor_scaled_ours': 19.584649714763398} != {'factor_scaled_ours': 0.049710506036822553}
+E     {'rel_diff': 18.584649714763398} != {'rel_diff': 0.9502894939631774}
+E     Use -v to get more diff)
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376
+  /home/jodyNew/scratch/tm-round9/src/.venv/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:82.)
+    cpu = _conversion_method_template(device=torch.device("cpu"))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_qr.py::test_chunked_and_whole_batch_verdicts_agree[spoil_h-R - Q.T @ A is too large]
+FAILED tests/test_qr.py::test_chunked_and_whole_batch_verdicts_agree[spoil_tau-Q is not orthogonal enough]
+2 failed, 31 deselected, 1 warning in 1.79s

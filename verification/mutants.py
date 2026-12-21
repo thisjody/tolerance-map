@@ -62,6 +62,8 @@ MUTANTS = {
     38: (B, 'digest or source_hash(root, root / "src" / "tolerance_map")', "digest or source_hash()"),
     # Added with the whole-tree review: the ratio's value, the chunked replay.
     39: (M, "math.sqrt(r.accepted * r.rejected)) / pred", "r.accepted) / pred"),
+    40: (R, "pass_v2_ours=all(oks)", "pass_v2_ours=oks[0]"),
+    41: (R, "ours, rec = max(fs),", "ours, rec = fs[0],"),
 }
 
 

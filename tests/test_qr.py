@@ -247,17 +247,30 @@ def test_replay_states_per_n_what_it_measured(tmp_path, monkeypatch):
     assert ": same inputs" not in md and ": different draws" not in md, md
 
 
+def spoil_h(h, tau):
+    h[-1] *= 2
+
+
+def spoil_tau(h, tau):
+    tau[-1] *= 1 + 3e-5
+
+
 @needs_checkout
-def test_chunked_and_whole_batch_verdicts_agree():
-    """One spoiled matrix among correct ones: the batch fails however it is chunked."""
+@pytest.mark.parametrize("spoil, msg", [(spoil_h, qr_v2.FACTOR_MSG), (spoil_tau, qr_v2.ORTH_MSG)])
+def test_chunked_and_whole_batch_verdicts_agree(spoil, msg):
+    """One spoiled matrix, the last of twelve, so in the last chunk of 5, 5, 2: the batch fails
+    however it is chunked, with the same factor_scaled. Spoiling H fails the factor test; scaling
+    tau by 1 + 3e-5 at n = 32 fails only the orthogonality test."""
     def control(a):
         h, tau = qr_v2.reference(a)
-        h[0] *= 2
+        spoil(h, tau)
         return h, tau
 
-    row = dict(case="dense", n="8", batch="12", cond="0", seed="101", factor_scaled="1")
+    row = dict(case="dense", n="32", batch="12", cond="0", seed="101", factor_scaled="1")
+    a = qr_v2.generate(dict(batch=12, n=32, cond=0, seed=101, case="dense"))
+    assert qr_v2.check(a[-1:], tuple(x[-1:] for x in control(a)))[1].startswith(msg)
     whole, chunked = replay_row(row, control, chunk=12), replay_row(row, control, chunk=5)
-    assert whole == chunked and whole["pass_v2_ours"] is False
+    assert whole == chunked and whole["pass_v2_ours"] is False, (whole, chunked)
 
 
 @needs_checkout
