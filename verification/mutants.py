@@ -10,7 +10,6 @@ import os
 import re
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 TIMEOUT = 1800  # seconds per suite run
@@ -80,18 +79,16 @@ def summary(run) -> str:
 def main():
     tree, python, out = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
     ids = [int(i) for i in sys.argv[4:]] or list(MUTANTS)
-    env = dict(os.environ, PYTHONPATH=str(tree / "src"))
+    # No bytecode written: a mutant of the same size, written in the same second as the file it
+    # replaces, would otherwise run as the unmutated bytecode cached by the run before.
+    env = dict(os.environ, PYTHONPATH=str(tree / "src"), PYTHONDONTWRITEBYTECODE="1")
     tests = os.environ.get("MUT_TESTS", "tests").split()
     log_dir = os.environ.get("MUT_LOG_DIR")
 
     def pytest():
-        # A fresh bytecode cache per run: a mutant of the same size, written in the same second
-        # as the file it replaces, would otherwise run as the cached unmutated bytecode.
-        with tempfile.TemporaryDirectory() as cache:
-            return subprocess.run([python, "-m", "pytest", "-q", "-p", "no:warnings", "-p", "no:cacheprovider",
-                                   "--tb=short" if log_dir else "--tb=no", "-rf", *tests], cwd=tree,
-                                  env=dict(env, PYTHONPYCACHEPREFIX=cache), capture_output=True,
-                                  text=True, timeout=TIMEOUT)
+        return subprocess.run([python, "-m", "pytest", "-q", "-p", "no:warnings", "-p", "no:cacheprovider",
+                               "--tb=short" if log_dir else "--tb=no", "-rf", *tests],
+                              cwd=tree, env=env, capture_output=True, text=True, timeout=TIMEOUT)
     try:  # a failure here would count every mutant as caught
         base = pytest()
     except subprocess.TimeoutExpired:
