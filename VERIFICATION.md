@@ -3,7 +3,7 @@
 What was checked, on which commit, how, and what was not. The plan this follows was written before any
 code (`VERIFICATION_PLAN.md`).
 
-**Code commit: `28bd3cecb9f6800393d214af14a9abb06b18e9a4`.** Nothing under `src/`, `tests/`, `pins.toml`,
+**Code commit: `8eea29c87a1159cda6f79de4c53db4d9aaea5643`.** Nothing under `src/`, `tests/`, `pins.toml`,
 `pyproject.toml` or `uv.lock` changes after it. Later commits add `results/`, the figures and their script, the
 walkthrough and failing-first logs, a licence, and corrections to `README.md`, `MATH.md`, `DESIGN.md`,
 `VERIFICATION_PLAN.md`, this file and `verification/docs_check.py`. Each `map.md` in `results/`
@@ -23,11 +23,11 @@ desk's notes, not in this repository; take those lines as the author's statement
 
 | check | result | evidence |
 |---|---|---|
-| Suite | 445 passed, 2 skipped (the two CUDA-device cases; no GPU on that machine), from a fresh clone on the build box of a later commit with the same code | `verification/walkthrough.log`; the agent sandbox's runs are in `verification/mutants.md` |
+| Suite | 469 passed, 2 skipped (the two CUDA-device cases; no GPU on that machine), from a fresh clone on the build box of a later commit with the same code | `verification/walkthrough.log`; the agent sandbox's runs are in `verification/mutants.md` |
 | Each core test shown to fail when the code is broken | a log per item | `verification/red/` |
 | Property test of the search (random monotone thresholds over 12 orders of magnitude: accepted < threshold <= rejected) | passes; fails on the planted break | `tests/test_search.py`, `verification/red/c_accepted_bound_overshoots.log` |
 | Planted-bug probe: 20 small bugs, one at a time, full suite each | first run 14 caught, 6 survived; each survivor got a test shown failing on its bug; re-run twice at earlier commits: 20 caught | `verification/mutants.md`, `mutants_run{1,2,3}.json` |
-| Planted-bug probe, runs 4 to 6, through the last three code rounds: the 20 and 18 more (`report.py`, the four perturbation sizes, the replay, provenance, the row label) | run 5, the full set, on the code and tests six commits before the code commit: 38 caught, none survived. Two of those six commits change `report.py` and `tests/test_eigh.py` (the row label); run 6 re-ran the seven `report.py` bugs after them: 7 caught. The other 31 were not re-run on the final tests | `verification/mutants.md`, `mutants_run{4,5,6}.json`; run in the agent sandbox |
+| Planted-bug probe, runs 4 to 7, through the last four code rounds: the 20 and 21 more (`report.py`, the four perturbation sizes, the replay, provenance, the row label, the ratio's value, the chunked replay) | run 7, the full set of 41 after an unmutated run of the suite (469 passed): 41 caught. It ran one commit before the code commit, whose change (which rows the "measured, covered" column of `map.md` takes) has its own failing-first test, `verification/red/r10_covered_column.log`, and was not re-probed | `verification/mutants.md`, `mutants_run{4,5,6,7}.json`; run in the agent sandbox |
 | Blind review 1, whole tree at an earlier commit | its report listed 10 defects, the most serious being that the GPU run was not an exact replay above n = 32; addressed as the 9 items of `briefs/04_review_fixes.md`, each with a failing test first | the brief and the commits after it; the report itself is desk record |
 | Blind review 2, of that fix diff | no measurement error; 9 defects on provenance, replay wording and tests; addressed as `briefs/05_provenance_and_tests.md` | as above |
 | Blind review 3, of the last fix round and of the README and this file | no measurement error; 6 code points (closed since, below) and 11 documentation defects (fixed in the README, `DESIGN.md`, this file and the docs check) | the commits after it; the report is desk record |
@@ -36,13 +36,15 @@ desk's notes, not in this repository; take those lines as the author's statement
 | Blind review 6, whole code tree at the commit | no bug in the measurement code; found that the maps repeat inputs (the generator clamps the conditioning setting for most families) and that every published summary had counted the repeats, which moved several medians and counts; fixed first in the documents and the docs check by counting distinct inputs (`verification/inputs.py`), then in the map itself in rounds 6 to 8 | the commits after it; the report is desk record |
 | Blind review 7, of the distinct-input correction | the rule had missed three kinds of repeated input (two families that are one computation, two families the seed does not change, single-matrix mixed batches); rule extended, numbers recomputed and compared with the reviewer's own | `verification/inputs.py`; the report is desk record |
 | Blind review 8, of code round 6 (the rename and the thirteen open points) | no wrong measurement in the maps; found that which label a repeated input kept depended on the order of the grid, that a dropped grid point left no trace in `map.csv`, one misleading label, a refusal on the wrong directory, and weak tests; addressed as `briefs/07_review_of_round_six.md` and `briefs/08_row_label.md`, each item with a failing test first | the briefs and the commits after them; the report is desk record |
-| Blind review 9, of rounds 7 and 8, at the code commit | no wrong result: the reviewer could name no command on these grids that prints a wrong number, label or summary; 16 lesser points, grouped below as open items 1 to 9, 11 and 12 | the list below; the report is desk record |
-| Security scan (Claude Security plugin, whole repository less `briefs/`, `results/` and the logs, medium effort) at the code commit | no findings; 17 researchers over five components (the package, the adapters, `vertex/`, the verification scripts, the tests), none proposed a candidate. It read the code; it ran nothing. The same scan two rounds earlier also found nothing | desk record |
+| Blind review 9, of rounds 7 and 8, at the code commit | no wrong result: the reviewer could name no command on these grids that prints a wrong number, label or summary; 16 lesser points; those not closed since are among the open items below | the list below; the report is desk record |
+| Security scan (Claude Security plugin, whole repository less `briefs/`, `results/` and the logs, medium effort) at the code commit | no findings; 27 agents, none proposed a candidate. It read the code; it ran nothing. The same scan found nothing at the three code commits before it | desk record |
 | Secret scan of the whole history (gitleaks 8.21.2, every commit of every branch) | no leaks | desk record |
 | Blind review 10, of these documents after the results were regenerated | no wrong number in `results/` or in the tables; found two stale figures in `MATH.md` 5.2 and 6, that "dense only" was wrong for two eigh perturbations, that the headline range read as more evidence than it is (196 of its 485 rows are an exact identity), overstated sentences on the replay's cause and on the 8-bit control, contradictions in this file, and leftover internal wording; each corrected | the commits after it; the report is desk record |
-| Economy review | about 7% of `src/` priced as cuttable at an earlier commit and the firm cuts made; at the code commit, 3 of 1,082 lines of `src/` and 9 of 1,512 of `tests/` priced removable (firm or probable), not taken, since any change to `src/` would re-issue every result | commits; the report is desk record |
-| Live run: the audit's degraded QR control on a GPU, at the code commit | 1,050 rows regenerated; exact match with the record at n = 32 (150 of 150); a re-draw above that, with accepted counts by n within one of the record; no non-finite value; row for row the same as the run at the earlier code commit | `results/replay_t4/`; that it ran on a Vertex AI spot NVIDIA T4 from an image built at the commit is desk record |
-| Maps, at the code commit | QR (n to 1024, and 2048 at batch 1), Cholesky (n to 1024), eigh (n to 512, and 1024 at batch 1): 886 grid points, 650 distinct inputs, 3,286 rows. The QR (to 1024), Cholesky and eigh (to 512) maps, also run one code round earlier before the label fixes, agree with these in every measured column (2,970 rows; desk record) | `results/` |
+| Blind review 11, whole code tree at the previous code commit | one wrong result: eigh `order_swap` could swap only pairs at even positions, so the 25 rows then published as `always-pass` described the perturbation's reach, not the checker; and a `map.md` column that set the prediction beside measurements of inputs it does not cover, untested ratio values, a chunked-replay test that could not see a later chunk, the replay's non-finite handling, a probe with no unmutated baseline, and smaller points; addressed as `briefs/09_order_swap_and_review_11.md`, each item with a failing test first (`verification/red/r9_*.log`) | the brief and the commits after it; the report is desk record |
+| Blind review 12, of that round | no wrong result; the new "measured, covered" column also took rows another test had rejected first; fixed by the author with a failing test first (`verification/red/r10_covered_column.log`), with two comments and the meaning of `always-pass` narrowed; smaller points listed below as open | as above |
+| Economy review | about 7% of `src/` priced as cuttable at an earlier commit and the firm cuts made; one round before the last two code rounds, 3 of 1,082 lines of `src/` and 9 of 1,512 of `tests/` priced removable (firm or probable), not taken. `src/` is 1,132 lines at the code commit and has not been re-read since | commits; the report is desk record |
+| Live run: the audit's degraded QR control on a GPU, at the code commit | 1,050 rows regenerated; exact match with the record at n = 32 (150 of 150); a re-draw above that, with accepted counts by n within one of the record; no non-finite value; row for row the same as the runs at the two earlier code commits | `results/replay_t4/`; that it ran on a Vertex AI spot NVIDIA T4 from an image built at the commit is desk record |
+| Maps, at the code commit | QR (n to 1024, and 2048 at batch 1), Cholesky (n to 1024), eigh (n to 512, and 1024 at batch 1): 886 grid points, 650 distinct inputs, 3,286 rows. Against the maps of the previous code commit, every row is the same in every measured column except the 65 + 12 eigh `order_swap` rows, as the change predicts (desk record) | `results/` |
 | The README's "Run it" steps from a fresh clone | on Linux (Debian, x86-64, 8 cores): clone, pinned checkout of the checkers, `uv sync`, the suite with the checkout variable unset (135 passed, 276 skipped) and set (445 passed, 2 skipped), the small map, the refusal to overwrite it, the docs check | `verification/walkthrough.log`, run at the commit before the one that added the log |
 | Docs against results | passed from a fresh clone; shown to fail on planted errors | `verification/docs_check.py`, `verification/red/docs_check_planted.log`; last section |
 
@@ -51,54 +53,58 @@ four by algebra and two by simulation and found no fitted constant (desk record)
 
 ## Open points in the code
 
-From blind review 9, read at the code commit and not fixed. None changes a number in `results/`.
+From blind reviews 9, 11 and 12, not fixed. None changes a number in `results/`.
 
-1. **Replay, non-finite values.** `replay.py` takes the largest residual over a row's chunks with
-   Python's `max`, which is order-dependent with NaN: a row whose output is NaN only in a later chunk
-   would come out finite, would not be counted as non-finite and would enter the median. `replay.md`'s
-   sentence that a non-finite value "never matches, and is counted in its own column" is then too
-   strong. Its count of upper-triangular rows that "indicate a different input" would include a
-   non-finite row, which is not evidence about the input. Only our side is guarded: a NaN or blank cell
-   in the audit's record is not handled. The replay in `results/` has no non-finite value on either
-   side, and the test of this behaviour stubs the function that has the gap.
-2. **"Clean" means what `git status` says under the user's own git configuration.** With
+1. **"Clean" means what `git status` says under the user's own git configuration.** With
    `status.showUntrackedFiles=no`, an untracked package directory that shadows a module is not reported;
    `--assume-unchanged` or `--skip-worktree` hides an edit; a stale `.pyc` is outside both git and the
    source hash. In the first two the source hash does change, so a header would contradict itself, but
    nothing compares the two automatically. (From git's documentation, not run.)
-3. **Outside a git checkout, the tool recognizes git's English message.** With a localized git, a tree
+2. **Outside a git checkout, the tool recognizes git's English message.** With a localized git, a tree
    unpacked from an archive reports `code commit: unknown (...)` and ignores `TOLERANCE_MAP_CODE_COMMIT`.
    The container is not affected. Some provenance tests assert git's exact English messages and would
    fail under another locale or another git's wording. `unknown (<git's message>)` could put an absolute
    path in a header (git's "dubious ownership" message).
-4. **The test commits are isolated from the user's git configuration only on git 2.32 or later**, and
+3. **The test commits are isolated from the user's git configuration only on git 2.32 or later**, and
    not from an exported `GIT_TEMPLATE_DIR` or `GIT_CONFIG_COUNT`; on an older git the test of that
    isolation passes without testing it. The README says so.
-5. **`map` checks `--out` only if it is a directory.** If `<out>/<adapter>` is an existing regular file,
+4. **`map` checks `--out` only if it is a directory.** If `<out>/<adapter>` is an existing regular file,
    or is not writable, the whole grid runs and then the write fails.
-6. **The row label also picks the noise.** A noise perturbation is seeded from the label's seed. Where
+5. **The row label also picks the noise.** A noise perturbation is seeded from the label's seed. Where
    the generator ignores the seed (Cholesky `diagonal`), two seeds are one input, measured once with the
    first seed's signs; `--seeds 202 101` would measure it with other signs. The test that reverses the
    grid reverses families and conditioning settings, not seeds.
-7. **Repeated grid arguments** (`--cases dense dense`, `--seeds 101 101`, `--sizes 32 32`) are not
-   refused: a row can name itself in `same_input_as`, or rows are written twice while the header counts
-   them once.
-8. **Thin tests.** Every test of grouping and labelling on real inputs needs the checkers' checkout;
+6. **Thin tests.** Every test of grouping and labelling on real inputs needs the checkers' checkout;
    without it two of the planted bugs there are caught by nothing. No test reaches the error raised when
    the generator returns a different input the second time. The noise-seed test recomputes the formula
    instead of pinning a value. One test's name still says inputs are "dropped".
-9. **Failing-first logs** (`verification/red/r7_*.log`, `r8_label.log`): they cite commits of the agent
+7. **Failing-first logs** (`verification/red/r7_*.log`, `r8_label.log`): they cite commits of the agent
    sandbox's own history, which are not objects in this repository; one of four failures in `r7_1.log`
    is a missing column, not a wrong value; `r7_6.log`'s median test is red only because the table gained
    a column; `r7_7.log` has no section for one of its items. They, and `verification/walkthrough.log`, carry the paths and user name of the machine they ran on.
-10. **Two code comments are off** (blind review 10): `predict.py`'s docstring calls the rounding of
-    tau a relative error where `MATH.md` 5.1 correctly says absolute, and a comment in `defects.py`
-    says the ordering test takes over `value_noise` from n = 352, where the maps show it from 176.
-    Changing them would change the source hash every result carries.
-11. **The lock file has a macOS wheel for Apple silicon on macOS 14 or later only.**
-12. **The replay container declares its commit** instead of reading it from a checkout; the header also
-    carries the measured source hash, which can be compared with `python -m tolerance_map source-hash`
-    at that commit (the docs check does this for every file in `results/`).
+8. **The lock file has a macOS wheel for Apple silicon on macOS 14 or later only.**
+9. **The replay container declares its commit** instead of reading it from a checkout; the header also
+   carries the measured source hash, which can be compared with `python -m tolerance_map source-hash`
+   at that commit (the docs check does this for every file in `results/`).
+10. **Error messages and refusals.** `--cases` with an unknown case for QR or Cholesky loads the
+    checker to learn its case list, so without `TOLERANCE_MAP_REFKERNELS` it ends in a traceback rather
+    than an argument error. `--sizes 32 32 --batch 1 4` is refused as a repeat, which is right (the summary
+    groups by size) but the message does not say why. A missing cell in the audit's CSV raises; a recorded
+    0 with a finite value of ours gives an infinite relative difference that enters the median and max.
+11. **Verification scripts.** `verification/mutants.py` merges results into an existing output file, so
+    re-running a subset leaves earlier statuses for the rest. `verification/checks.py` splits untracked file
+    names on spaces, and the docs check stops with a bare `StopIteration` if a map has no covered row.
+12. **`order_swap`'s end-to-end test** has one gap above the tolerance and batch 1; that the threshold is the
+    smallest of several gaps, and the minimum over a batch, is covered by unit tests of the permutation only.
+13. **The tool runs from a source checkout only:** the package finds `pins.toml` three directories up, so
+    an installed wheel would not.
+14. **The replay image's PyTorch (2.12.1, CUDA 13.0) is not the lock file's (2.16.0, CPU).** The replay
+    header prints the version; the source hash covers the code, not the environment.
+
+Closed in code rounds 9 and 10 (logs `verification/red/r9_*.log`, `r10_covered_column.log`): `order_swap`
+reaches every adjacent pair; the replay's non-finite values on either side, in any chunk; the two code
+comments; the ratio's value and the chunked replay tested; the probe's baseline and timeouts;
+repeated grid arguments and unknown cases refused before any work.
 
 Closed in code rounds 6 to 8 (each with a test shown failing first, logs `verification/red/r6_*.log`,
 `r7_*.log`, `r8_label.log`); the numbering is the earlier list's:
@@ -121,14 +127,13 @@ Closed in code rounds 6 to 8 (each with a test shown failing first, logs `verifi
     other grid points that gave the same input (`same_input_as`), names per family how many grid points
     were measured under another label, and labels the row by the grid point the most of the
     perturbations have a model covering. `verification/inputs.py` finds no repeat in these maps.
-11. `replay.md`'s median is `statistics.median`; a non-finite value of ours is kept out of it (but see
-    open point 1).
+11. `replay.md`'s median is `statistics.median`; non-finite values are kept out of it.
 12. Tests added for the summaries, for the exact size of four perturbations, for the label rule and for
     `input_digest`; the planted-bug probe has 18 more bugs.
 13. The test commits are unsigned with a throwaway identity; `map` refuses a non-empty
     `<out>/<adapter>` without `--force`; the noise has its own seeded stream (`DESIGN.md`); the
     `order_swap` ratio, against a lower bound, is taken from the first rejected value, which is above
-    the bound (the last accepted value is below it in 48 of the 171 rows).
+    the bound (the last accepted value is below it in 77 of the 194 rows).
 
 On the noise stream: before round 6 the noise signs were drawn from a generator seeded like the
 organizers' input generator. A test found no linear correlation between those signs and
@@ -159,8 +164,8 @@ medians more (the same row at n = 32: 0.757 then, 0.889 now; QR `reflector_noise
 - **The predictions cover dense inputs only**, and for some defects one conditioning setting, except
   eigh `vector_tilt` (exact) and `order_swap` (a lower bound), which cover every family. On covered
   rows, over all sizes: 485 rows where the model's own test rejects
-  (ratios 0.451 to 1.52), 22 where another test rejects first (no ratio), and 171 where the
-  prediction is only a lower bound (ratios up to 477). The README gives every pair at two sizes.
+  (ratios 0.451 to 1.52), 22 where another test rejects first (no ratio), and 194 where the
+  prediction is only a lower bound (ratios up to 5,243). The README gives every pair at two sizes.
 - **Non-monotone verdicts narrower than the search grid** (4 octaves, then bisection) are not detected.
 - **The "Run it" steps were walked on Linux only**, with a warm package cache. macOS and Windows are
   untried.
@@ -184,7 +189,7 @@ medians more (the same row at n = 32: 0.757 then, 0.889 now; QR `reflector_noise
 This code was written by AI coding agents directed by the author. The agents' commits carry no AI
 attribution line, by instruction in the briefs; the authorship is stated here instead.
 
-A coding-agent job for each of the eight briefs, on a build box ([lid](https://github.com/thisjody/lid)), each in a throwaway
+A coding-agent job for each of the nine briefs, and one small fix by the author,, on a build box ([lid](https://github.com/thisjody/lid)), each in a throwaway
 sandbox, each given a written brief (`briefs/`). The desk read every diff, ran the suite on the box, and
 merged. Desk record: no credential was in any sandbox, and each job's network log showed 0 blocked
 requests, with requests going to the model API, package indexes and GitHub.

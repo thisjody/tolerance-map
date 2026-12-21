@@ -90,13 +90,13 @@ the bound:
 | eigh | value_noise | 1.19 [1.15, 1.24] (2) | another test rejects first (1) |
 | eigh | vector_noise | 0.739 [0.707, 0.771] (2) | 0.916 [0.916, 0.916] (1) |
 | eigh | vector_tilt | 0.998 [0.998, 0.998] (45) | 0.998 [0.998, 0.998] (16) |
-| eigh | order_swap | 1.85 [1.03, 44.7] (41) | 1.23 [1.01, 164] (7) |
+| eigh | order_swap | 1.46 [1.03, 5.24e+03] (45) | 1.66 [1.01, 164] (14) |
 | eigh | input_precision | 0.769 [0.769, 0.769] (2) | 0.769 [0.769, 0.769] (1) |
 
 On the 485 covered rows where the test the model describes is the one that rejects, the ratio runs
 from 0.451 to 1.52, and the medians by defect and size from 0.451 to 1.33. On 22 covered rows a different
-test rejects first, and those carry no ratio. On the 171 `order_swap` rows the prediction is a lower bound
-(ratios 1.01 to 477).
+test rejects first, and those carry no ratio. On the 194 `order_swap` rows the prediction is a lower bound
+(ratios 1.01 to 5,243).
 These counts are over every size measured, not only the two in the table.
 Of the 485, 196 are eigh `vector_tilt`, whose prediction is exact by construction (ratios 0.998 to
 1.004); the other 289 are all the dense family, and 134 of them are on the one-bit dials, whose ratios
@@ -128,8 +128,9 @@ family. For every other matrix family the map gives the measurement alone.
   input the Householder reflectors are zero, so scaling or noise on them does nothing. Cholesky, 20 rows:
   the factor of a diagonal matrix has nothing below the diagonal to mirror above it. (The n = 2048 QR map
   adds 20 more of the first kind.)
-- `always-pass`, 25 rows, all one eigh defect: swapping two neighbouring eigenpairs cannot be seen by the
-  ordering test when their eigenvalues are equal or closer than its tolerance, at any setting of the dial.
+- `always-pass`, 2 rows, both eigh `order_swap` at n = 1024 (the rank-deficient families): no two
+  neighbouring eigenvalues there are further apart than the ordering test's tolerance, so swapping any
+  neighbouring pair is not seen. Other misorderings can still be.
 - `non-monotone`, 1 row (Cholesky, n = 32): rounding the input to 14 bits makes one nearly singular
   matrix indefinite, and rounding it to 13 bits does not. The checker's verdict follows.
   `verification/a3_cholesky_nonmonotone.log` has the evidence, and `MATH.md` section 8 the explanation.
@@ -199,7 +200,7 @@ uv run pytest -q
 uv run python -m tolerance_map map --adapter cholesky --cases dense --sizes 32 176 --conds 1 --seeds 101 --out /tmp/out
 ```
 
-The suite takes under a minute on 8 cores (445 passed, 2 skipped: the two GPU cases). The map takes a
+The suite takes under a minute on 8 cores (469 passed, 2 skipped: the two GPU cases). The map takes a
 few seconds and is written to `/tmp/out/cholesky/map.md` and `map.csv`. A map of another adapter can go
 into the same `--out`; a second map of the same adapter there is refused unless you pass `--force`. PyTorch prints a warning that
 NumPy is not installed; it is not used. Some tests make a git commit in a temporary directory, with

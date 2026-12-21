@@ -125,7 +125,7 @@ $`|t\,z \circ X| = t\,|X|`$ entrywise. $`\mathrm{rd}_k`$ rounds each float32 ent
 | eigh | `value_noise` | $`w \to w \circ (1 + t z)`$ |
 | eigh | `vector_noise` | $`Q \to Q \circ (1 + t z)`$ |
 | eigh | `vector_tilt` | $`q_{k+1} \to q_{k+1} + t\,q_k`$ for the closest pair $`(w_k, w_{k+1})`$ |
-| eigh | `order_swap` | swap eigenpairs $`(2i, 2i+1)`$ whose gap is below $`t \max(\max_j \lvert w_j \rvert, 1)`$ |
+| eigh | `order_swap` | swap the one adjacent eigenpair whose gap is the largest below $`t \max(\max_j \lvert w_j \rvert, 1)`$ |
 | eigh | `precision`, `input_precision` | as for QR |
 
 `input_precision` is the kind of control the audit used: bfloat16 is $`k = 8`$.
@@ -423,7 +423,7 @@ whose prediction is a lower bound, the ratio is the first rejected value over th
 | eigh | `value_noise` | 1.19 [1.15, 1.24] (2) | another test rejects first (1) |
 | eigh | `vector_noise` | 0.739 [0.707, 0.771] (2) | 0.916 [0.916, 0.916] (1) |
 | eigh | `vector_tilt` | 0.998 [0.998, 0.998] (45) | 0.998 [0.998, 0.998] (16) |
-| eigh | `order_swap` | 1.85 [1.03, 44.7] (41) | 1.23 [1.01, 164] (7) |
+| eigh | `order_swap` | 1.46 [1.03, 5.24e+03] (45) | 1.66 [1.01, 164] (14) |
 | eigh | `input_precision` | 0.769 [0.769, 0.769] (2) | 0.769 [0.769, 0.769] (1) |
 
 ![Measured over predicted, all fifteen pairs](docs/figures/ratios.png)
@@ -432,8 +432,8 @@ How to read it:
 
 - **The headline.** On the 485 covered rows where the test the model describes is the one that rejects, the ratio runs
   from 0.451 to 1.52, and the medians by defect and size from 0.451 to 1.33. On 22 covered rows a different
-  test rejects first, and those carry no ratio. On the 171 `order_swap` rows the prediction is a lower bound
-  (ratios 1.01 to 477).
+  test rejects first, and those carry no ratio. On the 194 `order_swap` rows the prediction is a lower bound
+  (ratios 1.01 to 5,243).
   These counts are over every size measured, not only the two in the table. The lowest median is
   Cholesky `precision` at $`n = 176`$; the highest is QR `reflector_noise` at $`n = 1024`$.
   Of the 485, 196 are eigh `vector_tilt`, whose prediction is exact by construction (ratios 0.998 to
@@ -447,7 +447,7 @@ How to read it:
 - **Cholesky `input_precision`, 2 rows at $`n = 1024`$ where there were 6 covered.** The other 4 were
   rejected because no factor exists, not on the residual the model describes, and carry no ratio.
   Section 8.
-- **eigh `order_swap`, maximum 164.** The prediction is a lower bound. Section 9.
+- **eigh `order_swap`.** The prediction is a lower bound; near it in most families, far above it in a few. Section 9.
 - **eigh `value_noise`, no ratio at $`n = 1024`$.** A different test rejects first there, and on 6 of the
   9 covered rows in all (5.3).
 - **QR `reflector_noise`, 5 rows at $`n = 32`$ where there were 6 covered.** On the sixth the factor test
@@ -523,16 +523,20 @@ Two different things are in this.
   returned eigenvalue is determined only to within $`\|E\|_2`$, so a checker cannot fairly demand order
   between two values closer than $`2 \|E\|_2`$. The band here is $`100\,n\,\varepsilon\,\max|w|`$.
 
-In the maps, 25 rows are `always-pass`: every pair the dial can swap has a gap inside the band. Up to
-$`n = 512`$ these are 16 rows in the families built with repeated, clustered or rank-deficient spectra.
-At $`n = 1024`$ there are 9 more, and they include families with well-spread spectra, because the band
-is then 1.2% of $`\max|w|`$. A rough guide to when that happens: $`n`$ eigenvalues spread over
-$`[-\max|w|, \max|w|]`$ have a mean adjacent gap of $`2 \max|w| / n`$, which is inside the band from about
-$`n = 410`$. It is a guide only. Whether every pair is inside the band depends on the family's spacing,
-and five families, the dense one among them, still have thresholds at $`n = 1024`$.
-Where a threshold exists it is the smallest pair gap above the band, which is why
-$`100\,n\,\varepsilon`$ is a lower bound and the ratio runs high (to 45 at $`n = 32`$ and 164 at
-$`n = 1024`$).
+The perturbation swaps, in each matrix, the one adjacent pair whose gap is the largest below
+$`t \max(\max_j |w_j|, 1)`$, so the swapped gap grows with $`t`$ and every adjacent pair is reachable.
+The threshold is then the smallest adjacent gap above the band, over the scale, and
+$`100\,n\,\varepsilon`$ is a lower bound on it. For most families some adjacent gap sits just above
+the band, so the bound is nearly reached: the median ratio is 1.02 to 1.06 at $`n = 176`$ to 512. It
+runs high, to 5,243 at $`n = 32`$, in the families whose spectra have only very small and large gaps
+(clustered, repeated).
+
+In the maps, 2 rows are `always-pass`, both at $`n = 1024`$ (the rank-deficient and nearly rank-deficient
+families, batch 1): no adjacent gap of the float32 reference eigenvalues exceeds the band, which is then
+1.2% of the scale. That says no single adjacent swap is seen there; other misorderings of the same values
+(a rotation of three, say) can still be rejected. A version of this perturbation used in an earlier
+round could swap only pairs at even positions and reported 25 such rows; a review found that those
+described the perturbation's reach, not the checker (`VERIFICATION.md`).
 
 One reading of the code that the maps do not test: the scale has a floor of 1, so for a matrix whose
 eigenvalues are all much smaller than 1 the band is absolute, not relative. The generator has
@@ -581,8 +585,8 @@ would not change the maps, which use the CPU stream, and it says nothing about a
 
 `VERIFICATION.md` is the full account. In short:
 
-- **Checked.** A test suite (445 passed, 2 skipped) run on the code of the code commit; a property test of the search (random
-  monotone thresholds over 12 orders of magnitude are bracketed); 38 small planted bugs, each caught by
+- **Checked.** A test suite (469 passed, 2 skipped) run on the code of the code commit; a property test of the search (random
+  monotone thresholds over 12 orders of magnitude are bracketed); 41 small planted bugs, each caught by
   the suite when last run (of the first 20, 14 were caught at first and the other 6 were given tests;
   `VERIFICATION.md` says on which commits); a security scan of the code at the code commit, with no
   findings; blind reviews by isolated AI reviewers, listed in `VERIFICATION.md`, several of them of

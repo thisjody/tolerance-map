@@ -21,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 README = (ROOT / "README.md").read_text()
 MATH = (ROOT / "MATH.md").read_text()
-CODE_COMMIT = "28bd3cecb9f6800393d214af14a9abb06b18e9a4"
+CODE_COMMIT = "8eea29c87a1159cda6f79de4c53db4d9aaea5643"
 bad: list[str] = []
 _reported: set[str] = set()
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -144,7 +144,7 @@ headline = (f"On the {len(model_rows)} covered rows where the test the model des
             f"ratio runs from {min(model_rows):.3g} to {max(model_rows):.3g}, and the medians by defect and size from "
             f"{min(model_medians):.3g} to {max(model_medians):.3g}. On {len(other_rows)} covered rows a different test "
             f"rejects first, and those carry no ratio. On the {len(bound_rows)} `order_swap` rows the prediction is a "
-            f"lower bound (ratios {min(bound_rows):.3g} to {max(bound_rows):.3g})")
+            f"lower bound (ratios {min(bound_rows):.3g} to {max(bound_rows):,.0f})")
 for name, text in (("README.md", README), ("MATH.md", MATH)):
     if headline not in " ".join(text.split()):
         bad.append(f"{name} lacks the headline: {headline}")
