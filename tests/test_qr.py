@@ -242,7 +242,8 @@ def test_replay_states_per_n_what_it_measured(tmp_path, monkeypatch):
     assert ("- An `upper`-case row that differs indicates a different input, assuming the GPU "
             "routine leaves a triangular input unreflected (tau exactly zero), as LAPACK's does; "
             "Q is then diag(+-1) and the residual depends on the input alone. This code does not "
-            "check that assumption. 1 such row.") in md, md
+            "check that assumption. 1 such row (a row with a non-finite value on either side is "
+            "not counted here).") in md, md
     assert "proves" not in md, md
     assert ": same inputs" not in md and ": different draws" not in md, md
 
@@ -282,13 +283,14 @@ def test_replay_table_median_is_the_median(tmp_path, monkeypatch):
     write_sweep(tmp_path / "sweep.csv", [["geqrf_bf16in", "dense", 8, 2, 2, s, "True", 1.0]
                                          for s in range(4)])
     replay(tmp_path / "sweep.csv", "geqrf_bf16in", tmp_path / "out", log=lambda s: None)
-    assert "| 8 | 4 | 4 | 4 | 4 | 0 | 2 | 10 |" in (tmp_path / "out" / "replay.md").read_text()
+    assert "| 8 | 4 | 4 | 4 | 4 | 0 | 0 | 2 | 10 |" in (tmp_path / "out" / "replay.md").read_text()
 
 
 @needs_checkout
 def test_a_non_finite_factor_scaled_differs_and_stays_out_of_median_and_max(tmp_path, monkeypatch):
     """ours, recorded: 1 and 1 (match), nan and 1, inf and inf (equal, still not a match), 3 and
-    1 (rel_diff 2). Median and max over the two finite rows: 1 and 2."""
+    1 (rel_diff 2). Median and max over the two finite rows: 1 and 2. Of the three upper rows
+    that do not match, only the finite one indicates a different input."""
     results = iter([(1.0, 0.0), (math.nan, math.nan), (math.inf, 0.0), (3.0, 2.0)])
     monkeypatch.setattr(tolerance_map.replay, "replay_row", lambda row, control: dict(
         zip(("factor_scaled_ours", "rel_diff"), next(results)), status="replayed",
@@ -297,9 +299,46 @@ def test_a_non_finite_factor_scaled_differs_and_stays_out_of_median_and_max(tmp_
                                          for s, rec in enumerate([1.0, 1.0, math.inf, 1.0])])
     replay(tmp_path / "sweep.csv", "geqrf_bf16in", tmp_path / "out", log=lambda s: None)
     md = (tmp_path / "out" / "replay.md").read_text()
-    assert "| 8 | 4 | 4 | 4 | 4 | 2 | 1 | 2 |" in md, md
+    assert "| 8 | 4 | 4 | 4 | 4 | 2 | 1 | 1 | 2 |" in md, md
     assert "- n = 8: 1 of 4 rows match the record's factor_scaled" in md, md
-    assert "3 such rows" in md, md
+    assert "1 such row (" in md, md
+
+
+def nan_in_the_last_of_70(a):
+    """The exact routine; a batch of 70 gets a NaN tau in its last matrix, so in the second
+    chunk of 64 and 6."""
+    h, tau = qr_v2.reference(a)
+    if a.shape[0] == 70:
+        tau[-1] = math.nan
+    return h, tau
+
+
+@needs_checkout
+def test_a_nan_in_a_later_chunk_makes_the_row_non_finite():
+    row = dict(case="dense", n="8", batch="70", cond="0", seed="101", factor_scaled="1")
+    r = replay_row(row, nan_in_the_last_of_70)
+    assert not math.isfinite(r["factor_scaled_ours"]) and r["pass_v2_ours"] is False, r
+
+
+@needs_checkout
+def test_non_finite_and_blank_values_on_either_side_are_counted_apart(tmp_path, monkeypatch):
+    """Through the real replay_row: an upper row whose NaN is in its second chunk (non-finite
+    ours, not counted as an upper row that indicates a different input), a blank and a NaN
+    record (counted apart, no exception), and one finite pair with rel_diff 0.5, the only value
+    in the median and max."""
+    monkeypatch.setitem(CONTROLS, "nan_late", nan_in_the_last_of_70)
+    a = qr_v2.generate(dict(batch=2, n=8, cond=0, seed=101, case="dense"))
+    ours = factor_scaled(a, *qr_v2.reference(a))
+    write_sweep(tmp_path / "sweep.csv", [
+        ["nan_late", "upper", 8, 70, 0, 101, "True", 1.0],
+        ["nan_late", "dense", 8, 2, 0, 101, "True", ""],
+        ["nan_late", "dense", 8, 2, 0, 101, "True", "nan"],
+        ["nan_late", "dense", 8, 2, 0, 101, "True", repr(2 * ours)]])
+    replay(tmp_path / "sweep.csv", "nan_late", tmp_path / "out", log=lambda s: None)
+    md = (tmp_path / "out" / "replay.md").read_text()
+    assert "| 8 | 4 | 4 | 3 | 3 | 1 | 2 | 0.5 | 0.5 |" in md, md
+    assert "0 such rows" in md, md
+    assert "- n = 8: 0 of 4 rows match the record's factor_scaled" in md, md
 
 
 @needs_checkout

@@ -8,8 +8,10 @@ consistent with the same input; it does not prove it. A mismatch can be a differ
 the same input through a different build of the vendor routine, except in the upper case if
 the routine, like LAPACK's, leaves a triangular input unreflected (tau = 0): then Q = diag(+-1)
 and the residual depends on the input alone. This code does not check that assumption.
-A non-finite factor_scaled of ours never matches; it is counted apart and left out of the
-median and maximum rel_diff.
+A row's factor_scaled is non-finite if any chunk's is. A non-finite factor_scaled of ours, or
+a non-finite or blank one in the record, never matches; each side is counted apart, and such a
+row is left out of the median and maximum rel_diff and of the upper rows that indicate a
+different input.
 """
 import csv
 import hashlib
@@ -49,13 +51,28 @@ def replay_row(row: dict, control, chunk: int = CHUNK) -> dict:
         sl = slice(i, i + chunk)
         oks.append(qr_v2.check(a[sl], (h[sl], tau[sl]))[0])
         fs.append(factor_scaled(a[sl], h[sl], tau[sl]))
-    ours, rec = max(fs), float(row["factor_scaled"])
+    bad = [f for f in fs if not math.isfinite(f)]  # max() keeps or drops a NaN by its position
+    ours, rec = bad[0] if bad else max(fs), recorded(row)
     return dict(status="replayed", pass_v2_ours=all(oks), factor_scaled_ours=ours,
-                rel_diff=0.0 if ours == rec else abs(ours - rec) / rec if rec else math.inf)
+                rel_diff=math.nan if not _finite(ours, rec) else 0.0 if ours == rec
+                else abs(ours - rec) / rec if rec else math.inf)
+
+
+def recorded(row) -> float:
+    """The record's factor_scaled; a blank cell is NaN."""
+    return float(row["factor_scaled"]) if row["factor_scaled"].strip() else math.nan
+
+
+def _finite(*xs) -> bool:
+    return all(map(math.isfinite, xs))
+
+
+def _both_finite(r) -> bool:
+    return _finite(r["factor_scaled_ours"], r["factor_scaled_recorded"])
 
 
 def _matches(r) -> bool:
-    return math.isfinite(r["factor_scaled_ours"]) and r["rel_diff"] <= MATCH_RTOL
+    return _both_finite(r) and r["rel_diff"] <= MATCH_RTOL
 
 
 def _matched(rs) -> str:
@@ -80,7 +97,7 @@ def replay(sweep: Path, target: str, out_dir: Path, sizes=None, log=print) -> No
     out = []
     for row in rows:
         rec = dict(pass_v2_recorded=row["pass_v2"] == "True",
-                   factor_scaled_recorded=float(row["factor_scaled"]))
+                   factor_scaled_recorded=recorded(row))
         if row["case"] in qr_v2.CASES:
             rec |= replay_row(row, control)
             rec["verdict_agrees"] = rec["pass_v2_ours"] == rec["pass_v2_recorded"]
@@ -97,7 +114,8 @@ def replay(sweep: Path, target: str, out_dir: Path, sizes=None, log=print) -> No
     for r in out:
         if r["status"] == "replayed":
             by_n[int(r["n"])].append(r)
-    upper = sum(r["case"] == "upper" and not _matches(r) for rs in by_n.values() for r in rs)
+    upper = sum(r["case"] == "upper" and _both_finite(r) and not _matches(r)
+                for rs in by_n.values() for r in rs)
     lines = [f"# replay of `{target}` from the audit's qr/sweep.csv"
              + (f", n in {sorted(sizes)}" if sizes else ""), "",
              *[f"- {e}" for e in environment() + sampled],
@@ -105,8 +123,9 @@ def replay(sweep: Path, target: str, out_dir: Path, sizes=None, log=print) -> No
              f"- rows: {len(out)}, replayed: {sum(map(len, by_n.values()))}, "
              f"skipped: {len(out) - sum(map(len, by_n.values()))}",
              f"- a row matches the record when its factor_scaled equals the recorded one to "
-             f"MATCH_RTOL = {MATCH_RTOL:g} relative; a non-finite factor_scaled of ours never "
-             "matches, and is counted in its own column and left out of the median and max",
+             f"MATCH_RTOL = {MATCH_RTOL:g} relative; a non-finite factor_scaled of ours (any "
+             "chunk's), or a non-finite or blank one in the record, never matches, and is "
+             "counted in its own column and left out of the median and max",
              "- A row that matches is consistent with the same input; it does not prove it. A "
              "row that differs can be a different input, or the same input through a different "
              "build of the vendor routine.",
@@ -117,15 +136,18 @@ def replay(sweep: Path, target: str, out_dir: Path, sizes=None, log=print) -> No
              "- An `upper`-case row that differs indicates a different input, assuming the GPU "
              "routine leaves a triangular input unreflected (tau exactly zero), as LAPACK's "
              "does; Q is then diag(+-1) and the residual depends on the input alone. This code "
-             f"does not check that assumption. {upper} such row{'' if upper == 1 else 's'}.", "",
+             f"does not check that assumption. {upper} such row{'' if upper == 1 else 's'} "
+             "(a row with a non-finite value on either side is not counted here).", "",
              "| n | rows | pass recorded | pass ours | verdicts agree | factor_scaled ours "
-             "non-finite | factor_scaled rel. diff median | max |",
-             "|---|---|---|---|---|---|---|---|"]
+             "non-finite | factor_scaled recorded non-finite or blank | factor_scaled rel. diff "
+             "median | max |", "|---|---|---|---|---|---|---|---|---|"]
     for n, rs in sorted(by_n.items()):
-        diffs = [r["rel_diff"] for r in rs if math.isfinite(r["factor_scaled_ours"])]
+        diffs = [r["rel_diff"] for r in rs if _both_finite(r)]
         lines.append(f"| {n} | {len(rs)} | {sum(r['pass_v2_recorded'] for r in rs)} | "
                      f"{sum(r['pass_v2_ours'] for r in rs)} | "
-                     f"{sum(r['verdict_agrees'] for r in rs)} | {len(rs) - len(diffs)} | "
+                     f"{sum(r['verdict_agrees'] for r in rs)} | "
+                     f"{sum(not _finite(r['factor_scaled_ours']) for r in rs)} | "
+                     f"{sum(not _finite(r['factor_scaled_recorded']) for r in rs)} | "
                      + (f"{statistics.median(diffs):.3g} | {max(diffs):.3g} |" if diffs
                         else "- | - |"))
     (out_dir / "replay.md").write_text("\n".join(lines) + "\n")

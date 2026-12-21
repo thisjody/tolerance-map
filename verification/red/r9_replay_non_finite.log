@@ -1,0 +1,27 @@
+$ uv run pytest -q tests/test_qr.py -k 'later_chunk or counted_apart'   (before the fix)
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+_____________ test_a_nan_in_a_later_chunk_makes_the_row_non_finite _____________
+tests/test_qr.py:318: in test_a_nan_in_a_later_chunk_makes_the_row_non_finite
+    assert not math.isfinite(r["factor_scaled_ours"]) and r["pass_v2_ours"] is False, r
+E   AssertionError: {'status': 'replayed', 'pass_v2_ours': False, 'factor_scaled_ours': 0.17680171367998596, 'rel_diff': 0.823198286320014}
+E   assert (not True)
+E    +  where True = <built-in function isfinite>(0.17680171367998596)
+E    +    where <built-in function isfinite> = math.isfinite
+______ test_non_finite_and_blank_values_on_either_side_are_counted_apart _______
+tests/test_qr.py:335: in test_non_finite_and_blank_values_on_either_side_are_counted_apart
+    replay(tmp_path / "sweep.csv", "nan_late", tmp_path / "out", log=lambda s: None)
+src/tolerance_map/replay.py:83: in replay
+    factor_scaled_recorded=float(row["factor_scaled"]))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   ValueError: could not convert string to float: ''
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376
+  /home/jodyNew/scratch/tm-round9/src/.venv/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:82.)
+    cpu = _conversion_method_template(device=torch.device("cpu"))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_qr.py::test_a_nan_in_a_later_chunk_makes_the_row_non_finite
+FAILED tests/test_qr.py::test_non_finite_and_blank_values_on_either_side_are_counted_apart
+2 failed, 33 deselected, 1 warning in 1.91s

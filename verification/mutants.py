@@ -58,12 +58,12 @@ MUTANTS = {
     34: (M, "key=lambda s: sum(covers(", "key=lambda s: 0 * sum(covers("),
     35: (M, '"no_threshold" if r.status != "threshold"', '"model" if r.status != "threshold"'),
     36: (B, '"[0-9a-fA-F]{7,40}"', '"[0-9a-zA-Z]{1,64}"'),
-    37: (R, 'return math.isfinite(r["factor_scaled_ours"]) and r["rel_diff"]', 'return r["rel_diff"]'),
+    37: (R, 'return _both_finite(r) and r["rel_diff"]', 'return r["rel_diff"]'),
     38: (B, 'digest or source_hash(root, root / "src" / "tolerance_map")', "digest or source_hash()"),
     # Added with the whole-tree review: the ratio's value, the chunked replay.
     39: (M, "math.sqrt(r.accepted * r.rejected)) / pred", "r.accepted) / pred"),
     40: (R, "pass_v2_ours=all(oks)", "pass_v2_ours=oks[0]"),
-    41: (R, "ours, rec = max(fs),", "ours, rec = fs[0],"),
+    41: (R, "bad[0] if bad else max(fs),", "bad[0] if bad else fs[0],"),
 }
 
 
