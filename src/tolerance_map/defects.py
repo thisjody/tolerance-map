@@ -176,8 +176,8 @@ EIGEN, EORTH, SORT = eigh.EIGEN_MSG, eigh.ORTH_MSG, eigh.SORT_MSG
 EIGH_DEFECTS = {d.name: d for d in (
     Defect("precision", "discrete", (EORTH,), precision),
     # SORT rejects value_noise first where eigenvalues are equal or close (repeated, clustered,
-    # some diagonal and mixed batches), on some dense inputs from n = 176 and on all from n = 352
-    # (MATH.md 5.3).
+    # some diagonal and mixed batches), and on dense inputs at cond 0 (the covered ones) on one of
+    # two at n = 176 and on all from n = 352 (MATH.md 5.3).
     Defect("value_noise", "continuous", (EIGEN, SORT), value_noise),
     Defect("vector_noise", "continuous", (EORTH,), vector_noise),
     Defect("vector_tilt", "continuous", (EORTH,), vector_tilt),

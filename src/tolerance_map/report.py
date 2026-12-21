@@ -110,7 +110,8 @@ def write_map(rows, out_dir: Path, header: str) -> None:
              "(non-monotone, always-pass, always-fail, no-effect, reference-rejected) has "
              "compared_with = no_threshold; a row the model does not cover has it empty.", "",
              "measured = sqrt(accepted * rejected), the geometric middle of the final bracket, "
-             "over the covered rows (a prediction and a threshold: what predicted describes) and "
+             "over the covered rows the modelled test rejected (compared_with = model: what predicted "
+             "describes) and "
              "over every row with a threshold (all inputs); ratio = measured / predicted, except "
              "against a lower bound, where ratio = rejected / predicted, at least 1 by "
              "construction. Counts are over the distinct inputs of the grid cases x cond x seed.",
@@ -120,7 +121,7 @@ def write_map(rows, out_dir: Path, header: str) -> None:
     for (defect, n), rs in groups.items():
         found = [r for r in rs if r["status"] == "threshold"]
         meas = [math.sqrt(r["accepted"] * r["rejected"]) for r in found]
-        meas_cov = [m for m, r in zip(meas, found) if r["predicted"] is not None]
+        meas_cov = [m for m, r in zip(meas, found) if r["compared_with"] == "model"]
         ratios = [r["ratio"] for r in found if r["ratio"] is not None]
         statuses = ", ".join(f"{k} {v}" for k, v in Counter(r["status"] for r in rs).items())
         by = ", ".join(f"{k} {v}" for k, v in Counter(r["rejected_by"] for r in found).items())

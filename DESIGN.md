@@ -86,8 +86,9 @@ closest pair of each matrix: a change of 2-norm t, every other column untouched)
 the one adjacent eigenpair `(k, k+1)` whose gap is the largest strictly below `t max(|w|max, 1)`, the
 ordering test's scale (the lowest k of a tie; none below, no change), with its eigenvectors; only the
 ordering test can see it. The swapped gap is nondecreasing in t, so the threshold is the smallest adjacent
-gap above the sort tolerance over the scale, and `always-pass` means no adjacent gap exceeds the tolerance,
-a statement about the checker),
+gap above the sort tolerance over the scale, and `always-pass` means no adjacent gap of the float32 reference
+eigenvalues exceeds the tolerance: no single adjacent swap is seen, a statement about the checker on that
+input, not that it would miss every misordering),
 6. `input_precision(bits)`.
 
 ## Reference answer

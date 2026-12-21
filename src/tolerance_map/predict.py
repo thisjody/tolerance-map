@@ -77,7 +77,8 @@ so ||q_j||_1 = sqrt(2n / pi).
   each matrix swaps the one adjacent pair whose gap is the largest strictly below t scale. The
   swapped gap is nondecreasing in t, so the threshold is the smallest adjacent gap above the
   tolerance over the scale, and 100 n eps32 is a LOWER bound, reached only where such a gap
-  exists; with no adjacent gap above the tolerance the row is always-pass. Its ratio is taken from
+  exists; with no adjacent gap of the float32 reference values above the tolerance the row is
+  always-pass, which says no single adjacent swap is seen, not that every misordering is. Its ratio is taken from
   the rejected end of the bracket, which is above the bound (ratio > 1); the accepted end, and
   so the middle, can fall below it.
 - value_noise (eigen): the residual's column j is t z_j w_j q_j, so ||.||_1 = t |w|max ||q||_1
