@@ -60,6 +60,29 @@ def test_mutants_aborts_if_the_unmutated_suite_fails(tmp_path, monkeypatch):
     assert not (tmp_path / "out.json").exists()
 
 
+def test_code_changes_sees_the_working_tree_and_untracked_files(tmp_path):
+    """docs_check's "no code changed" check: a commit's tree, then an uncommitted edit under
+    src, then an untracked file under tests; a file outside the code paths is not code."""
+    checks = load("checks")
+    tree = scratch_tree(tmp_path, "    assert m.x == 1")
+    commit = subprocess.run(["git", "-C", str(tree), "rev-parse", "HEAD"], capture_output=True,
+                            text=True, check=True).stdout.strip()
+    (tree / "notes.md").write_text("not code\n")
+    assert checks.code_changes(tree, commit) == ""
+    (tree / "src" / "m.py").write_text("x = 2\n")
+    assert "src/m.py" in checks.code_changes(tree, commit)
+    git(tree, "checkout", "--", "src/m.py")
+    (tree / "tests" / "test_new.py").write_text("")
+    assert "tests/test_new.py" in checks.code_changes(tree, commit)
+
+
+def test_covered_prediction_skips_rows_the_model_does_not_cover():
+    checks = load("checks")
+    rows = [dict(defect="r_noise", n="32", predicted=""), dict(defect="r_noise", n="32", predicted="0.5"),
+            dict(defect="r_noise", n="64", predicted="0.25")]
+    assert checks.covered_prediction(rows, "r_noise", "32") == 0.5
+
+
 def test_a_mutant_that_times_out_is_recorded_as_timeout_and_the_run_goes_on(tmp_path, monkeypatch):
     tree = scratch_tree(tmp_path, "    assert m.x == 1")
     results = run_mutants(monkeypatch, tree, tmp_path / "out.json",

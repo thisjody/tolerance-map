@@ -2,7 +2,8 @@
 
 Covered: both tables as whole rows (and the same ratio table and the predicted thresholds in MATH.md), the fractions and bit counts in the text, the status counts and
 which problem each status belongs to, the replay table and its row counts, that every result's .md names
-the code commit, and that no code changed after it. Not covered: prose that is not a number, the
+the code commit, and that no code changed after it (committed, in the working tree, or untracked:
+verification/checks.py). Not covered: prose that is not a number, the
 citations, and whether a map.csv was produced by the run its map.md describes.
 
 Run from the repo root of a fresh clone: `python verification/docs_check.py`. No torch needed.
@@ -13,7 +14,6 @@ import hashlib
 import math
 import re
 import statistics
-import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
@@ -25,6 +25,7 @@ CODE_COMMIT = "28bd3cecb9f6800393d214af14a9abb06b18e9a4"
 bad: list[str] = []
 _reported: set[str] = set()
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from checks import code_changes, covered_prediction  # noqa: E402
 from inputs import distinct  # noqa: E402
 
 
@@ -113,8 +114,7 @@ for prob, small, big in (("QR", "qr_v2/map.csv", "qr_v2/map.csv"),
         need(f"| {prob} | {defect} | {c32} | {c1024} |", f"ratio row {prob} {defect}")
         if f"| {prob} | `{defect}` | {c32} | {c1024} |" not in MATH:
             bad.append(f"MATH.md lacks the ratio row {prob} {defect}: {c32} | {c1024}")
-        pred = [next(float(r["predicted"]) for r in rows(rel) if r["defect"] == defect and r["n"] == n)
-                for rel, n in ((small, "32"), (big, "1024"))]
+        pred = [covered_prediction(rows(rel), defect, n) for rel, n in ((small, "32"), (big, "1024"))]
         if not any(f"| {prob} | `{defect}` |" in line and line.rstrip().endswith(
                 f"| {pred[0]:.2e} | {pred[1]:.2e} |") for line in MATH.splitlines()):
             bad.append(f"MATH.md lacks the predicted thresholds {prob} {defect}: {pred[0]:.2e} | {pred[1]:.2e}")
@@ -217,11 +217,9 @@ for md in sorted((ROOT / "results").glob("*/*.md")):
 for rel in MAPS:
     if {r["source_hash"] for r in raw_rows(rel)} != {source}:
         bad.append(f"{rel}: source_hash column is not this tree's")
-diff = subprocess.run(["git", "-C", str(ROOT), "diff", "--stat", CODE_COMMIT, "HEAD", "--",
-                       "src", "tests", "pins.toml", "pyproject.toml", "uv.lock"],
-                      capture_output=True, text=True)
-if diff.returncode or diff.stdout.strip():
-    bad.append(f"code differs from {CODE_COMMIT[:7]}: {diff.stdout.strip() or diff.stderr.strip()}")
+changed = code_changes(ROOT, CODE_COMMIT)
+if changed:
+    bad.append(f"code differs from {CODE_COMMIT[:7]}: {changed}")
 
 print("\n".join(bad) if bad else "docs check: the README's and MATH.md's tables, headline and counts match "
       "results/, every result names the code commit and carries its source hash, no code changed after it")

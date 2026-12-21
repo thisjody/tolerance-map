@@ -1,0 +1,24 @@
+$ uv run pytest -q tests/test_verification.py -k 'code_changes or covered_prediction'   (before the fix; the two checks moved unchanged from docs_check.py into verification/checks.py)
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+_________ test_code_changes_sees_the_working_tree_and_untracked_files __________
+tests/test_verification.py:73: in test_code_changes_sees_the_working_tree_and_untracked_files
+    assert "src/m.py" in checks.code_changes(tree, commit)
+E   AssertionError: assert 'src/m.py' in ''
+E    +  where '' = <function code_changes at 0x7f6ae924e0c0>(PosixPath('/tmp/pytest-of-discobox/pytest-37/test_code_changes_sees_the_wor0/tree'), '2bd53e0a5ed641aaaec40011f5e4ab39d7d1e2f3')
+E    +    where <function code_changes at 0x7f6ae924e0c0> = <module 'checks' from '/home/jodyNew/scratch/tm-round9/src/verification/checks.py'>.code_changes
+_________ test_covered_prediction_skips_rows_the_model_does_not_cover __________
+tests/test_verification.py:83: in test_covered_prediction_skips_rows_the_model_does_not_cover
+    assert checks.covered_prediction(rows, "r_noise", "32") == 0.5
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+verification/checks.py:19: in covered_prediction
+    return next(float(r["predicted"]) for r in rows if r["defect"] == defect and r["n"] == n)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+verification/checks.py:19: in <genexpr>
+    return next(float(r["predicted"]) for r in rows if r["defect"] == defect and r["n"] == n)
+                ^^^^^^^^^^^^^^^^^^^^^
+E   ValueError: could not convert string to float: ''
+=========================== short test summary info ============================
+FAILED tests/test_verification.py::test_code_changes_sees_the_working_tree_and_untracked_files
+FAILED tests/test_verification.py::test_covered_prediction_skips_rows_the_model_does_not_cover
+2 failed, 2 deselected in 0.23s
