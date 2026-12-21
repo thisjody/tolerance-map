@@ -1,0 +1,17 @@
+$ uv run pytest -q tests/test_report.py -k stated_formula   (with the mutant planted: math.sqrt(r.accepted * r.rejected) -> r.accepted in report.py)
+F.                                                                       [100%]
+=================================== FAILURES ===================================
+_ test_the_ratio_is_its_stated_formula[qr_v2-r_noise-R - Q.T @ A is too large-False] _
+tests/test_report.py:73: in test_the_ratio_is_its_stated_formula
+    assert row["ratio"] == (r if bound else math.sqrt(a * r)) / p, row
+E   AssertionError: {'adapter': 'qr_v2', 'defect': 'r_noise', 'batch': 1, 'n': 32, ...}
+E   assert 3.805462768008707 == (0.0002966912499952316 / 7.62939453125e-05)
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376
+  /home/jodyNew/scratch/tm-round9/src/.venv/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:82.)
+    cpu = _conversion_method_template(device=torch.device("cpu"))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_report.py::test_the_ratio_is_its_stated_formula[qr_v2-r_noise-R - Q.T @ A is too large-False]
+1 failed, 1 passed, 16 deselected, 1 warning in 1.82s

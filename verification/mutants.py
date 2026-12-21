@@ -60,6 +60,8 @@ MUTANTS = {
     36: (B, '"[0-9a-fA-F]{7,40}"', '"[0-9a-zA-Z]{1,64}"'),
     37: (R, 'return math.isfinite(r["factor_scaled_ours"]) and r["rel_diff"]', 'return r["rel_diff"]'),
     38: (B, 'digest or source_hash(root, root / "src" / "tolerance_map")', "digest or source_hash()"),
+    # Added with the whole-tree review: the ratio's value, the chunked replay.
+    39: (M, "math.sqrt(r.accepted * r.rejected)) / pred", "r.accepted) / pred"),
 }
 
 

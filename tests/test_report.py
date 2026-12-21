@@ -1,11 +1,13 @@
-"""The map's grouping of grid points by input, without a checkout."""
+"""The map's grouping of grid points by input, and its ratio, without a checkout."""
+import math
 import types
 
 import pytest
 import torch
 
-from tolerance_map.adapters import fake, qr_v2
+from tolerance_map.adapters import eigh, fake, qr_v2
 from tolerance_map.defects import Defect
+from tolerance_map.predict import predict
 from tolerance_map.report import input_digest, map_rows
 
 
@@ -56,6 +58,19 @@ def test_compared_with_says_what_happened(check, apply, case, status, compared):
     [row] = map_rows(adapter, [defect], [case], [8], [1], [0], [1], log=lambda s: None)
     assert (row["status"], row["compared_with"]) == (status, compared), row
     assert (row["ratio"] is not None) == (compared == "model"), row
+
+
+@pytest.mark.parametrize("adapter, name, msg, bound", [("qr_v2", "r_noise", MSG, False),
+                                                        ("eigh", "order_swap", eigh.SORT_MSG, True)])
+def test_the_ratio_is_its_stated_formula(adapter, name, msg, bound):
+    """ratio = sqrt(accepted * rejected) / predicted; against a lower bound, rejected / predicted."""
+    stub = types.SimpleNamespace(name=adapter, generate=lambda spec: None, reference=lambda inp: 0.0,
+                                 check=lambda inp, out: (out < 3e-4, f"{msg}: x"))
+    defect = Defect(name, "continuous", (msg,), fake.SHIFT.apply)
+    [row] = map_rows(stub, [defect], ["dense"], [32], [1], [0], [1], log=lambda s: None)
+    a, r, p = row["accepted"], row["rejected"], predict(adapter, name, 32)
+    assert row["compared_with"] == "model" and a < r, row
+    assert row["ratio"] == (r if bound else math.sqrt(a * r)) / p, row
 
 
 def test_digest_is_none_for_anything_but_a_tensor_or_a_tuple_of_tensors():
