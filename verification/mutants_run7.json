@@ -1,0 +1,554 @@
+{
+ "1": {
+  "file": "src/tolerance_map/search.py",
+  "old": "math.log2(res.rejected / res.accepted) > RESOLUTION",
+  "new": "math.log2(res.rejected / res.accepted) > 2 * RESOLUTION",
+  "failed": [
+   "tests/test_search.py::test_planted_threshold_within_one_step[60000.0]",
+   "tests/test_search.py::test_property_accepted_below_threshold_at_or_below_rejected"
+  ],
+  "status": "caught",
+  "summary": "2 failed, 467 passed, 2 skipped in 817.40s (0:13:37)"
+ },
+ "2": {
+  "file": "src/tolerance_map/search.py",
+  "old": "        if ok:\n            res.accepted = mid",
+  "new": "        if not ok:\n            res.accepted = mid",
+  "failed": [
+   "tests/test_adapters.py::test_first_rejection_is_the_named_test[qr_v2-tau_scale]",
+   "tests/test_adapters.py::test_first_rejection_is_the_named_test[qr_v2-reflector_noise]",
+   "tests/test_adapters.py::test_first_rejection_is_the_named_test[cholesky-l_noise]",
+   "tests/test_adapters.py::test_first_rejection_is_the_named_test[cholesky-upper_leak]",
+   "tests/test_adapters.py::test_first_rejection_is_the_named_test[eigh-vector_noise]",
+   "tests/test_adapters.py::test_first_rejection_is_the_named_test[eigh-order_swap]",
+   "tests/test_adapters.py::test_checkout_tests_skip_without_the_variable_and_fail_naming_it_on_a_wrong_path",
+   "tests/test_cholesky.py::test_prediction_within_2x_or_one_dial_step_and_flat_in_n_on_dense[l_noise]",
+   "tests/test_cholesky.py::test_prediction_within_2x_or_one_dial_step_and_flat_in_n_on_dense[upper_leak]",
+   "tests/test_eigh.py::test_value_noise_on_repeated_eigenvalues_is_rejected_by_the_sort_test",
+   "tests/test_eigh.py::test_value_noise_has_a_ratio_only_where_the_eigen_test_rejects[352-eigenvalues",
+   "tests/test_eigh.py::test_a_real_order_swap_row_prints_a_lower_bound_ratio_of_at_least_1",
+   "tests/test_eigh.py::test_order_swap_reaches_a_gap_at_an_odd_boundary",
+   "tests/test_eigh.py::test_prediction_within_2x_or_one_dial_step_on_dense[value_noise]",
+   "tests/test_eigh.py::test_prediction_within_2x_or_one_dial_step_on_dense[vector_noise]",
+   "tests/test_eigh.py::test_prediction_within_2x_or_one_dial_step_on_dense[vector_tilt]",
+   "tests/test_eigh.py::test_prediction_within_2x_or_one_dial_step_on_dense[order_swap]",
+   "tests/test_qr.py::test_prediction_within_2x_and_flat_in_n_on_dense[r_noise]",
+   "tests/test_qr.py::test_prediction_within_2x_and_flat_in_n_on_dense[tau_scale]",
+   "tests/test_qr.py::test_prediction_within_2x_and_flat_in_n_on_dense[reflector_noise]",
+   "tests/test_qr.py::test_a_lower_bound_ratio_is_at_least_1_as_printed",
+   "tests/test_search.py::test_planted_threshold_within_one_step[1e-07]",
+   "tests/test_search.py::test_planted_threshold_within_one_step[3.3e-05]",
+   "tests/test_search.py::test_planted_threshold_within_one_step[0.01]",
+   "tests/test_search.py::test_planted_threshold_within_one_step[0.5]",
+   "tests/test_search.py::test_planted_threshold_within_one_step[1000.0]",
+   "tests/test_search.py::test_planted_threshold_within_one_step[60000.0]",
+   "tests/test_search.py::test_property_accepted_below_threshold_at_or_below_rejected"
+  ],
+  "status": "caught",
+  "summary": "28 failed, 441 passed, 2 skipped in 729.42s (0:12:09)"
+ },
+ "3": {
+  "file": "src/tolerance_map/search.py",
+  "old": "for i in range(steps)] + [ceiling]",
+  "new": "for i in range(steps)]",
+  "failed": [
+   "tests/test_search.py::test_planted_threshold_within_one_step[60000.0]",
+   "tests/test_search.py::test_property_accepted_below_threshold_at_or_below_rejected"
+  ],
+  "status": "caught",
+  "summary": "2 failed, 467 passed, 2 skipped in 747.97s (0:12:27)"
+ },
+ "4": {
+  "file": "src/tolerance_map/search.py",
+  "old": "if any(oks[first_reject:]):",
+  "new": "if oks[-1]:",
+  "failed": [
+   "tests/test_report.py::test_compared_with_says_what_happened[<lambda>-None-dense-non-monotone-no_threshold]",
+   "tests/test_search.py::test_degenerate_checkers_reported_by_name[non_monotone-non-monotone-continuous]"
+  ],
+  "status": "caught",
+  "summary": "2 failed, 467 passed, 2 skipped in 89.59s (0:01:29)"
+ },
+ "5": {
+  "file": "src/tolerance_map/search.py",
+  "old": "    if not ok:\n        return Result(\"reference-rejected\"",
+  "new": "    if False:\n        return Result(\"reference-rejected\"",
+  "failed": [
+   "tests/test_report.py::test_compared_with_says_what_happened[<lambda>-None-dense-reference-rejected-no_threshold]",
+   "tests/test_report.py::test_compared_with_says_what_happened[<lambda>-None-band-reference-rejected-]",
+   "tests/test_search.py::test_rejected_reference_is_not_searched"
+  ],
+  "status": "caught",
+  "summary": "3 failed, 466 passed, 2 skipped in 48.31s"
+ },
+ "6": {
+  "file": "src/tolerance_map/search.py",
+  "old": "top = dial[-1] if",
+  "new": "top = dial[0] if",
+  "failed": [
+   "tests/test_search.py::test_no_effect_is_judged_at_the_top_of_the_dial"
+  ],
+  "status": "caught",
+  "summary": "1 failed, 468 passed, 2 skipped in 49.18s"
+ },
+ "7": {
+  "file": "src/tolerance_map/search.py",
+  "old": "torch.equal(a.contiguous().view(torch.uint8), b.contiguous().view(torch.uint8))",
+  "new": "torch.equal(a, b)",
+  "failed": [
+   "tests/test_search.py::test_identical_compares_bits_not_values"
+  ],
+  "status": "caught",
+  "summary": "1 failed, 468 passed, 2 skipped in 48.83s"
+ },
+ "8": {
+  "file": "src/tolerance_map/defects.py",
+  "old": "drop = 24 - k",
+  "new": "drop = 23 - k",
+  "failed": [
+   "tests/test_adapters.py::test_first_rejection_is_the_named_test[qr_v2-precision]",
+   "tests/test_adapters.py::test_first_rejection_is_the_named_test[qr_v2-input_precision]",
+   "tests/test_adapters.py::test_first_rejection_is_the_named_test[cholesky-precision]",
+   "tests/test_adapters.py::test_first_rejection_is_the_named_test[cholesky-input_precision]",
+   "tests/test_adapters.py::test_first_rejection_is_the_named_test[eigh-precision]",
+   "tests/test_adapters.py::test_first_rejection_is_the_named_test[eigh-input_precision]",
+   "tests/test_adapters.py::test_checkout_tests_skip_without_the_variable_and_fail_naming_it_on_a_wrong_path",
+   "tests/test_cholesky.py::test_a_covered_row_rejected_by_another_test_gets_no_ratio",
+   "tests/test_cholesky.py::test_prediction_within_2x_or_one_dial_step_and_flat_in_n_on_dense[precision]",
+   "tests/test_cholesky.py::test_prediction_within_2x_or_one_dial_step_and_flat_in_n_on_dense[input_precision]",
+   "tests/test_defects.py::test_smallest_dial_value_changes_the_output_where_it_should[qr_v2-precision]",
+   "tests/test_defects.py::test_smallest_dial_value_changes_the_output_where_it_should[qr_v2-input_precision]",
+   "tests/test_defects.py::test_smallest_dial_value_changes_the_output_where_it_should[cholesky-precision]",
+   "tests/test_defects.py::test_smallest_dial_value_changes_the_output_where_it_should[cholesky-input_precision]",
+   "tests/test_defects.py::test_smallest_dial_value_changes_the_output_where_it_should[eigh-precision]",
+   "tests/test_defects.py::test_smallest_dial_value_changes_the_output_where_it_should[eigh-input_precision]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[2]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[3]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[4]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[5]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[6]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[7]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[8]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[9]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[10]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[11]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[12]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[13]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[14]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[15]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[16]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[17]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[18]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[19]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[20]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[21]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[22]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[23]",
+   "tests/test_defects.py::test_round_bits_ties_signs_zeros_carry_and_overflow",
+   "tests/test_eigh.py::test_the_label_is_the_grid_point_the_most_defects_cover",
+   "tests/test_eigh.py::test_prediction_within_2x_or_one_dial_step_on_dense[precision]",
+   "tests/test_eigh.py::test_prediction_within_2x_or_one_dial_step_on_dense[input_precision]",
+   "tests/test_qr.py::test_prediction_within_2x_and_flat_in_n_on_dense[precision]",
+   "tests/test_qr.py::test_prediction_within_2x_and_flat_in_n_on_dense[input_precision]",
+   "tests/test_qr.py::test_round_bits_matches_bfloat16_and_float16"
+  ],
+  "status": "caught",
+  "summary": "45 failed, 424 passed, 2 skipped in 47.51s"
+ },
+ "9": {
+  "file": "src/tolerance_map/defects.py",
+  "old": "+ ((1 << (drop - 1)) - 1) + lsb)",
+  "new": "+ ((1 << (drop - 1)) - 1))",
+  "failed": [
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[3]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[11]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[14]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[15]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[16]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[17]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[18]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[19]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[20]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[21]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[22]",
+   "tests/test_defects.py::test_round_bits_matches_the_slow_reference[23]",
+   "tests/test_defects.py::test_round_bits_ties_signs_zeros_carry_and_overflow"
+  ],
+  "status": "caught",
+  "summary": "13 failed, 456 passed, 2 skipped in 48.63s"
+ },
+ "10": {
+  "file": "src/tolerance_map/defects.py",
+  "old": "manual_seed(noise_seed(seed))",
+  "new": "manual_seed(0)",
+  "failed": [
+   "tests/test_defects.py::test_noise_follows_the_seed[l_noise]",
+   "tests/test_defects.py::test_noise_follows_the_seed[upper_leak]",
+   "tests/test_defects.py::test_noise_does_not_reuse_the_generators_seeded_stream"
+  ],
+  "status": "caught",
+  "summary": "3 failed, 466 passed, 2 skipped in 48.65s"
+ },
+ "11": {
+  "file": "src/tolerance_map/defects.py",
+  "old": "(1 + t * z * mask)",
+  "new": "(1 + 2 * t * z * mask)",
+  "failed": [
+   "tests/test_cholesky.py::test_prediction_within_2x_or_one_dial_step_and_flat_in_n_on_dense[l_noise]",
+   "tests/test_cholesky.py::test_l_noise_residual_slope_matches_the_model[256]",
+   "tests/test_cholesky.py::test_l_noise_residual_slope_matches_the_model[512]",
+   "tests/test_eigh.py::test_prediction_within_2x_or_one_dial_step_on_dense[vector_noise]"
+  ],
+  "status": "caught",
+  "summary": "4 failed, 465 passed, 2 skipped in 47.46s"
+ },
+ "12": {
+  "file": "src/tolerance_map/defects.py",
+  "old": "return torch.where(h == 0, h, (h.double() * (1 + t * z * mask)).float())",
+  "new": "return (h.double() * (1 + t * z * mask)).float()",
+  "failed": [
+   "tests/test_qr.py::test_zero_reflectors_are_no_effect_not_always_pass[reflector_noise-diagonal]",
+   "tests/test_qr.py::test_zero_reflectors_are_no_effect_not_always_pass[reflector_noise-upper]"
+  ],
+  "status": "caught",
+  "summary": "2 failed, 467 passed, 2 skipped in 48.55s"
+ },
+ "13": {
+  "file": "src/tolerance_map/defects.py",
+  "old": "_ones(h).triu()",
+  "new": "_ones(h).triu(1)",
+  "failed": [
+   "tests/test_defects.py::test_qr_noise_changes_exactly_its_part_of_h[r_noise-triu]"
+  ],
+  "status": "caught",
+  "summary": "1 failed, 468 passed, 2 skipped in 49.61s"
+ },
+ "14": {
+  "file": "src/tolerance_map/adapters/base.py",
+  "old": "    if got != pinned:",
+  "new": "    if False:",
+  "failed": [
+   "tests/test_adapters.py::test_refuses_checker_with_wrong_sha256[qr_v2]",
+   "tests/test_adapters.py::test_refuses_checker_with_wrong_sha256[cholesky]",
+   "tests/test_adapters.py::test_refuses_checker_with_wrong_sha256[eigh]",
+   "tests/test_adapters.py::test_wrong_sha256_tests_run_without_the_variable",
+   "tests/test_adapters.py::test_wrong_sha256_tests_run_whatever_pytest_addopts_says",
+   "tests/test_adapters.py::test_a_checker_with_the_wrong_sha256_fails_collection",
+   "tests/test_adapters.py::test_checkout_tests_skip_without_the_variable_and_fail_naming_it_on_a_wrong_path"
+  ],
+  "status": "caught",
+  "summary": "7 failed, 462 passed, 2 skipped in 50.47s"
+ },
+ "15": {
+  "file": "src/tolerance_map/adapters/base.py",
+  "old": "exec(compile(source,",
+  "new": "exec(compile(path.read_bytes(),",
+  "failed": [
+   "tests/test_adapters.py::test_executes_the_bytes_it_hashed"
+  ],
+  "status": "caught",
+  "summary": "1 failed, 468 passed, 2 skipped in 49.82s"
+ },
+ "16": {
+  "file": "src/tolerance_map/predict.py",
+  "old": "FACTOR_RTOL, ORTH_RTOL = 20.0, 100.0",
+  "new": "FACTOR_RTOL, ORTH_RTOL = 10.0, 100.0",
+  "failed": [
+   "tests/test_qr.py::test_prediction_within_2x_and_flat_in_n_on_dense[r_noise]"
+  ],
+  "status": "caught",
+  "summary": "1 failed, 468 passed, 2 skipped in 49.58s"
+ },
+ "17": {
+  "file": "src/tolerance_map/predict.py",
+  "old": "ROUND_RMS, ROUND_MEAN = math.sqrt(1 / (8 * math.log(2))),",
+  "new": "ROUND_RMS, ROUND_MEAN = math.sqrt(1 / (8 * math.log(2))) / 2,",
+  "failed": [
+   "tests/test_cholesky.py::test_prediction_within_2x_or_one_dial_step_and_flat_in_n_on_dense[precision]",
+   "tests/test_eigh.py::test_prediction_within_2x_or_one_dial_step_on_dense[precision]",
+   "tests/test_qr.py::test_prediction_within_2x_and_flat_in_n_on_dense[input_precision]"
+  ],
+  "status": "caught",
+  "summary": "3 failed, 466 passed, 2 skipped in 48.82s"
+ },
+ "18": {
+  "file": "src/tolerance_map/replay.py",
+  "old": "rec[\"pass_v2_ours\"] == rec[\"pass_v2_recorded\"]",
+  "new": "rec[\"pass_v2_ours\"] != rec[\"pass_v2_recorded\"]",
+  "failed": [
+   "tests/test_qr.py::test_replay_on_cpu_labels_its_stream",
+   "tests/test_qr.py::test_replay_table_median_is_the_median",
+   "tests/test_qr.py::test_a_non_finite_factor_scaled_differs_and_stays_out_of_median_and_max",
+   "tests/test_qr.py::test_non_finite_and_blank_values_on_either_side_are_counted_apart"
+  ],
+  "status": "caught",
+  "summary": "4 failed, 465 passed, 2 skipped in 48.92s"
+ },
+ "19": {
+  "file": "src/tolerance_map/replay.py",
+  "old": "pass_v2_ours=all(oks)",
+  "new": "pass_v2_ours=any(oks)",
+  "failed": [
+   "tests/test_qr.py::test_chunked_and_whole_batch_verdicts_agree[spoil_h-R",
+   "tests/test_qr.py::test_chunked_and_whole_batch_verdicts_agree[spoil_tau-Q",
+   "tests/test_qr.py::test_a_nan_in_a_later_chunk_makes_the_row_non_finite",
+   "tests/test_qr.py::test_non_finite_and_blank_values_on_either_side_are_counted_apart"
+  ],
+  "status": "caught",
+  "summary": "4 failed, 465 passed, 2 skipped in 49.94s"
+ },
+ "20": {
+  "file": "src/tolerance_map/replay.py",
+  "old": "abs(ours - rec) / rec if rec",
+  "new": "abs(ours - rec) / ours if rec",
+  "failed": [
+   "tests/test_qr.py::test_replay_states_per_n_what_it_measured",
+   "tests/test_qr.py::test_non_finite_and_blank_values_on_either_side_are_counted_apart",
+   "tests/test_qr.py::test_rel_diff_is_relative_to_the_record"
+  ],
+  "status": "caught",
+  "summary": "3 failed, 466 passed, 2 skipped in 48.75s"
+ },
+ "21": {
+  "file": "src/tolerance_map/report.py",
+  "old": "return f\"{statistics.median(xs):.3g}",
+  "new": "return f\"{statistics.mean(xs):.3g}",
+  "failed": [
+   "tests/test_adapters.py::test_checkout_tests_skip_without_the_variable_and_fail_naming_it_on_a_wrong_path",
+   "tests/test_qr.py::test_map_md_summary_columns_on_unequal_rows"
+  ],
+  "status": "caught",
+  "summary": "2 failed, 467 passed, 2 skipped in 50.51s"
+ },
+ "22": {
+  "file": "src/tolerance_map/report.py",
+  "old": "Counter(r[\"status\"] for r in rs)",
+  "new": "Counter(r[\"status\"] for r in found)",
+  "failed": [
+   "tests/test_adapters.py::test_checkout_tests_skip_without_the_variable_and_fail_naming_it_on_a_wrong_path",
+   "tests/test_qr.py::test_map_md_summary_columns_on_unequal_rows"
+  ],
+  "status": "caught",
+  "summary": "2 failed, 467 passed, 2 skipped in 49.53s"
+ },
+ "23": {
+  "file": "src/tolerance_map/report.py",
+  "old": "input_digest(adapter.generate(spec)) or object()",
+  "new": "object()",
+  "failed": [
+   "tests/test_cholesky.py::test_the_map_drops_repeated_inputs_when_the_grid_is_built",
+   "tests/test_eigh.py::test_a_repeated_input_is_labelled_by_the_grid_point_a_model_covers[cases0]",
+   "tests/test_eigh.py::test_a_repeated_input_is_labelled_by_the_grid_point_a_model_covers[cases1]",
+   "tests/test_eigh.py::test_reversing_the_grid_changes_no_measurement_and_no_group",
+   "tests/test_eigh.py::test_the_label_is_the_grid_point_the_most_defects_cover",
+   "tests/test_eigh.py::test_a_case_that_only_repeats_another_is_named_not_lost"
+  ],
+  "status": "caught",
+  "summary": "6 failed, 463 passed, 2 skipped in 50.70s"
+ },
+ "24": {
+  "file": "src/tolerance_map/report.py",
+  "old": "else \"model\" if by == modelled_test(adapter.name, d.name)",
+  "new": "else \"model\" if True",
+  "failed": [
+   "tests/test_cholesky.py::test_a_covered_row_rejected_by_another_test_gets_no_ratio",
+   "tests/test_eigh.py::test_value_noise_has_a_ratio_only_where_the_eigen_test_rejects[352-eigenvalues",
+   "tests/test_report.py::test_compared_with_says_what_happened[<lambda>-None-dense-threshold-other_test]"
+  ],
+  "status": "caught",
+  "summary": "3 failed, 466 passed, 2 skipped in 48.34s"
+ },
+ "25": {
+  "file": "src/tolerance_map/report.py",
+  "old": "(r.rejected if bound else",
+  "new": "(r.accepted if bound else",
+  "failed": [
+   "tests/test_adapters.py::test_checkout_tests_skip_without_the_variable_and_fail_naming_it_on_a_wrong_path",
+   "tests/test_eigh.py::test_a_real_order_swap_row_prints_a_lower_bound_ratio_of_at_least_1",
+   "tests/test_qr.py::test_a_lower_bound_ratio_is_at_least_1_as_printed",
+   "tests/test_report.py::test_the_ratio_is_its_stated_formula[eigh-order_swap-eigenvalues"
+  ],
+  "status": "caught",
+  "summary": "4 failed, 465 passed, 2 skipped in 48.60s"
+ },
+ "26": {
+  "file": "src/tolerance_map/defects.py",
+  "old": "(tau.double() * (1 + t)).float()",
+  "new": "(tau.double() * (1 + t + t * t)).float()",
+  "failed": [
+   "tests/test_defects.py::test_tau_scale_changes_tau_by_exactly_t_relative[0.001]",
+   "tests/test_defects.py::test_tau_scale_changes_tau_by_exactly_t_relative[0.3]"
+  ],
+  "status": "caught",
+  "summary": "2 failed, 467 passed, 2 skipped in 49.25s"
+ },
+ "27": {
+  "file": "src/tolerance_map/defects.py",
+  "old": "(t * z * out.double().mT).triu(1)",
+  "new": "(t * t * z * out.double().mT).triu(1)",
+  "failed": [
+   "tests/test_cholesky.py::test_prediction_within_2x_or_one_dial_step_and_flat_in_n_on_dense[upper_leak]",
+   "tests/test_defects.py::test_upper_leak_puts_exactly_t_times_the_mirror_entry_above_the_diagonal[0.001]",
+   "tests/test_defects.py::test_upper_leak_puts_exactly_t_times_the_mirror_entry_above_the_diagonal[0.3]"
+  ],
+  "status": "caught",
+  "summary": "3 failed, 466 passed, 2 skipped in 48.43s"
+ },
+ "28": {
+  "file": "src/tolerance_map/defects.py",
+  "old": "q[b, :, k + 1] += t * q[b, :, k]",
+  "new": "q[b, :, k + 1] += t * q[b, :, k + 1]",
+  "failed": [
+   "tests/test_defects.py::test_vector_tilt_adds_exactly_t_q_k_to_the_closest_pairs_second_vector[0.001]",
+   "tests/test_defects.py::test_vector_tilt_adds_exactly_t_q_k_to_the_closest_pairs_second_vector[0.3]",
+   "tests/test_eigh.py::test_prediction_within_2x_or_one_dial_step_on_dense[vector_tilt]"
+  ],
+  "status": "caught",
+  "summary": "3 failed, 466 passed, 2 skipped in 49.08s"
+ },
+ "29": {
+  "file": "src/tolerance_map/defects.py",
+  "old": "below = gap < t * scale",
+  "new": "below = gap <= t * scale",
+  "failed": [
+   "tests/test_defects.py::test_order_swap_swaps_exactly_the_largest_pair_with_gap_below_t_scale[w2-0.125-0]"
+  ],
+  "status": "caught",
+  "summary": "1 failed, 468 passed, 2 skipped in 49.70s"
+ },
+ "30": {
+  "file": "src/tolerance_map/replay.py",
+  "old": "{statistics.median(diffs):.3g}",
+  "new": "{sorted(diffs)[len(diffs) // 2]:.3g}",
+  "failed": [
+   "tests/test_qr.py::test_replay_table_median_is_the_median",
+   "tests/test_qr.py::test_a_non_finite_factor_scaled_differs_and_stays_out_of_median_and_max"
+  ],
+  "status": "caught",
+  "summary": "2 failed, 467 passed, 2 skipped in 48.58s"
+ },
+ "31": {
+  "file": "src/tolerance_map/adapters/base.py",
+  "old": "if status.returncode else",
+  "new": "if False else",
+  "failed": [
+   "tests/test_adapters.py::test_provenance_says_state_unknown_when_git_status_fails"
+  ],
+  "status": "caught",
+  "summary": "1 failed, 468 passed, 2 skipped in 50.47s"
+ },
+ "32": {
+  "file": "src/tolerance_map/adapters/base.py",
+  "old": "if not k.startswith(\"GIT_\")}",
+  "new": "}",
+  "failed": [
+   "tests/test_adapters.py::test_provenance_drops_every_git_variable",
+   "tests/test_adapters.py::test_provenance_ignores_git_variables_naming_another_repository"
+  ],
+  "status": "caught",
+  "summary": "2 failed, 467 passed, 2 skipped in 48.40s"
+ },
+ "33": {
+  "file": "src/tolerance_map/adapters/base.py",
+  "old": "pkg.rglob(\"*.py\")",
+  "new": "pkg.rglob(\"*\") if p.is_file()",
+  "failed": [
+   "tests/test_adapters.py::test_checkout_tests_skip_without_the_variable_and_fail_naming_it_on_a_wrong_path",
+   "tests/test_adapters.py::test_source_hash_is_over_the_running_files_and_the_three_root_files"
+  ],
+  "status": "caught",
+  "summary": "2 failed, 467 passed, 2 skipped in 50.38s"
+ },
+ "34": {
+  "file": "src/tolerance_map/report.py",
+  "old": "key=lambda s: sum(covers(",
+  "new": "key=lambda s: 0 * sum(covers(",
+  "failed": [
+   "tests/test_eigh.py::test_a_repeated_input_is_labelled_by_the_grid_point_a_model_covers[cases0]",
+   "tests/test_eigh.py::test_reversing_the_grid_changes_no_measurement_and_no_group",
+   "tests/test_eigh.py::test_the_label_is_the_grid_point_the_most_defects_cover"
+  ],
+  "status": "caught",
+  "summary": "3 failed, 466 passed, 2 skipped in 48.28s"
+ },
+ "35": {
+  "file": "src/tolerance_map/report.py",
+  "old": "\"no_threshold\" if r.status != \"threshold\"",
+  "new": "\"model\" if r.status != \"threshold\"",
+  "failed": [
+   "tests/test_report.py::test_compared_with_says_what_happened[<lambda>-None-dense-always-pass-no_threshold]",
+   "tests/test_report.py::test_compared_with_says_what_happened[<lambda>-None-dense-always-fail-no_threshold]",
+   "tests/test_report.py::test_compared_with_says_what_happened[<lambda>-None-dense-non-monotone-no_threshold]",
+   "tests/test_report.py::test_compared_with_says_what_happened[<lambda>-<lambda>-dense-no-effect-no_threshold]",
+   "tests/test_report.py::test_compared_with_says_what_happened[<lambda>-None-dense-reference-rejected-no_threshold]"
+  ],
+  "status": "caught",
+  "summary": "5 failed, 464 passed, 2 skipped in 49.78s"
+ },
+ "36": {
+  "file": "src/tolerance_map/adapters/base.py",
+  "old": "\"[0-9a-fA-F]{7,40}\"",
+  "new": "\"[0-9a-zA-Z]{1,64}\"",
+  "failed": [
+   "tests/test_adapters.py::test_a_declared_commit_that_is_not_a_commit_id_is_not_printed[abc123]",
+   "tests/test_adapters.py::test_a_declared_commit_that_is_not_a_commit_id_is_not_printed[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]",
+   "tests/test_adapters.py::test_a_declared_commit_that_is_not_a_commit_id_is_not_printed[ggggggg]"
+  ],
+  "status": "caught",
+  "summary": "3 failed, 466 passed, 2 skipped in 49.49s"
+ },
+ "37": {
+  "file": "src/tolerance_map/replay.py",
+  "old": "return _both_finite(r) and r[\"rel_diff\"]",
+  "new": "return r[\"rel_diff\"]",
+  "failed": [
+   "tests/test_qr.py::test_a_non_finite_factor_scaled_differs_and_stays_out_of_median_and_max"
+  ],
+  "status": "caught",
+  "summary": "1 failed, 468 passed, 2 skipped in 48.72s"
+ },
+ "38": {
+  "file": "src/tolerance_map/adapters/base.py",
+  "old": "digest or source_hash(root, root / \"src\" / \"tolerance_map\")",
+  "new": "digest or source_hash()",
+  "failed": [
+   "tests/test_adapters.py::test_provenance_hashes_the_tree_whose_commit_it_names"
+  ],
+  "status": "caught",
+  "summary": "1 failed, 468 passed, 2 skipped in 48.93s"
+ },
+ "39": {
+  "file": "src/tolerance_map/report.py",
+  "old": "math.sqrt(r.accepted * r.rejected)) / pred",
+  "new": "r.accepted) / pred",
+  "failed": [
+   "tests/test_report.py::test_the_ratio_is_its_stated_formula[qr_v2-r_noise-R"
+  ],
+  "status": "caught",
+  "summary": "1 failed, 468 passed, 2 skipped in 50.99s"
+ },
+ "40": {
+  "file": "src/tolerance_map/replay.py",
+  "old": "pass_v2_ours=all(oks)",
+  "new": "pass_v2_ours=oks[0]",
+  "failed": [
+   "tests/test_qr.py::test_chunked_and_whole_batch_verdicts_agree[spoil_h-R",
+   "tests/test_qr.py::test_chunked_and_whole_batch_verdicts_agree[spoil_tau-Q",
+   "tests/test_qr.py::test_a_nan_in_a_later_chunk_makes_the_row_non_finite",
+   "tests/test_qr.py::test_non_finite_and_blank_values_on_either_side_are_counted_apart"
+  ],
+  "status": "caught",
+  "summary": "4 failed, 465 passed, 2 skipped in 50.14s"
+ },
+ "41": {
+  "file": "src/tolerance_map/replay.py",
+  "old": "bad[0] if bad else max(fs),",
+  "new": "bad[0] if bad else fs[0],",
+  "failed": [
+   "tests/test_qr.py::test_chunked_and_whole_batch_verdicts_agree[spoil_h-R",
+   "tests/test_qr.py::test_chunked_and_whole_batch_verdicts_agree[spoil_tau-Q"
+  ],
+  "status": "caught",
+  "summary": "2 failed, 467 passed, 2 skipped in 49.97s"
+ }
+}

@@ -1,9 +1,11 @@
-# Test-gap probe: 38 planted mutants
+# Test-gap probe: 41 planted mutants
 
 Runs 1 to 3 below had mutants 1 to 20. Run 4 adds mutants 21 to 33: 33 caught, none survived. Run 5,
 after the review of round six, re-anchors four of them and adds mutants 34 to 38 (section "Run 5" at
 the end): 38 caught, none survived. Run 6, after the label rule changed, re-anchors mutant 34 and
-re-runs only the seven mutants in `report.py` (section "Run 6"): 7 caught.
+re-runs only the seven mutants in `report.py` (section "Run 6"): 7 caught. Run 7, after the whole-tree
+review, re-anchors mutants 29 and 37, adds mutants 39 to 41, and runs all 41 after an unmutated run
+(section "Run 7"): 41 caught, none survived, no timeout.
 
 Each mutant was planted alone, as an exact string replacement, in a scratch `git worktree` of the commit
 named below. The full suite ran (`pytest -q tests`), the failing tests were recorded, and the file was
@@ -217,3 +219,75 @@ intent is the same: the label ignores coverage.
 | 25 | test_qr `test_a_lower_bound_ratio_is_at_least_1_as_printed`, test_eigh `test_a_real_order_swap_row_prints_a_lower_bound_ratio_of_at_least_1`, the skip check (3) |
 | 34 | test_eigh `test_a_repeated_input_is_labelled_by_the_grid_point_a_model_covers[cases0]`, `test_reversing_the_grid_changes_no_measurement_and_no_group`, `test_the_label_is_the_grid_point_the_most_defects_cover` (3) |
 | 35 | test_report `test_compared_with_says_what_happened` (5) |
+
+## Run 7
+
+All 41 mutants on the suite at the commit "mutants.py: write no bytecode instead of a fresh cache per
+run, which recompiled torch every run", raw output `verification/mutants_run7.json`. The harness now runs
+the suite unmutated first and stops if it fails; here the unmutated run passed (469 passed, 2 skipped).
+It records a mutant whose suite runs over 1800 s as `timeout` (none here), and gives each result a
+`status`. It writes no bytecode (`PYTHONDONTWRITEBYTECODE=1`): a mutant of the same size, written in the
+same second as the file it replaces, would otherwise run as cached unmutated bytecode. The unmutated run
+and mutants 1 to 3 took 12 to 14 minutes each because a smoke map ran alongside; the rest took about 50 s.
+41 caught, none survived, so no test was added for a survivor.
+
+Re-anchored, because the line they plant in changed (the intent is the same):
+
+| # | now |
+|---|---|
+| 29 | defects.py `order_swap`: `below = gap < t * scale` to `<=` (order_swap now swaps the one pair with the largest gap below the cutoff) |
+| 37 | replay.py `_matches`: `return _both_finite(r) and r["rel_diff"]` to `return r["rel_diff"]` (a row with a non-finite value on either side can match) |
+
+New mutants:
+
+| # | where | change |
+|---|---|---|
+| 39 | report.py `map_rows` | the ratio of a model that is not a bound is accepted / predicted, not sqrt(accepted * rejected) / predicted |
+| 40 | replay.py `replay_row` | the row's verdict is the first chunk's, `all(oks)` to `oks[0]` |
+| 41 | replay.py `replay_row` | the row's factor_scaled is the first chunk's, `max(fs)` to `fs[0]` |
+
+Caught by (failures). "The skip check" is as in run 5.
+
+| # | run 7: caught by (failures) |
+|---|---|
+| 1 | test_search `test_planted_threshold_within_one_step`, the property test (2) |
+| 2 | test_adapters `test_first_rejection_is_the_named_test`, test_eigh `test_order_swap_reaches_a_gap_at_an_odd_boundary` and others (28) |
+| 3 | test_search `test_planted_threshold_within_one_step`, the property test (2) |
+| 4 | test_search `test_degenerate_checkers_reported_by_name`, test_report `test_compared_with_says_what_happened` (2) |
+| 5 | test_search `test_rejected_reference_is_not_searched`, test_report `test_compared_with_says_what_happened` (3) |
+| 6 | test_search `test_no_effect_is_judged_at_the_top_of_the_dial` (1) |
+| 7 | test_search `test_identical_compares_bits_not_values` (1) |
+| 8 | test_adapters `test_first_rejection_is_the_named_test`, test_defects `test_round_bits_matches_the_slow_reference` and others (45) |
+| 9 | test_defects `test_round_bits_matches_the_slow_reference`, `test_round_bits_ties_signs_zeros_carry_and_overflow` (13) |
+| 10 | test_defects `test_noise_follows_the_seed`, `test_noise_does_not_reuse_the_generators_seeded_stream` (3) |
+| 11 | test_cholesky `test_l_noise_residual_slope_matches_the_model`, `test_prediction_within_2x_or_one_dial_step_and_flat_in_n_on_dense`, test_eigh `test_prediction_within_2x_or_one_dial_step_on_dense` (4) |
+| 12 | test_qr `test_zero_reflectors_are_no_effect_not_always_pass` (2) |
+| 13 | test_defects `test_qr_noise_changes_exactly_its_part_of_h` (1) |
+| 14 | test_adapters `test_refuses_checker_with_wrong_sha256`, the two subprocess tests, `test_a_checker_with_the_wrong_sha256_fails_collection` and the skip check (7) |
+| 15 | test_adapters `test_executes_the_bytes_it_hashed` (1) |
+| 16 | test_qr `test_prediction_within_2x_and_flat_in_n_on_dense` (1) |
+| 17 | the three prediction tests' `[precision]`/`[input_precision]` cases (3) |
+| 18 | test_qr `test_replay_on_cpu_labels_its_stream`, `test_replay_table_median_is_the_median`, `test_a_non_finite_factor_scaled_differs_and_stays_out_of_median_and_max`, `test_non_finite_and_blank_values_on_either_side_are_counted_apart` (4) |
+| 19 | test_qr `test_chunked_and_whole_batch_verdicts_agree` (both cases), `test_a_nan_in_a_later_chunk_makes_the_row_non_finite`, `test_non_finite_and_blank_values_on_either_side_are_counted_apart` (4) |
+| 20 | test_qr `test_rel_diff_is_relative_to_the_record`, `test_replay_states_per_n_what_it_measured`, `test_non_finite_and_blank_values_on_either_side_are_counted_apart` (3) |
+| 21 | test_qr `test_map_md_summary_columns_on_unequal_rows`, the skip check (2) |
+| 22 | test_qr `test_map_md_summary_columns_on_unequal_rows`, the skip check (2) |
+| 23 | test_cholesky `test_the_map_drops_repeated_inputs_when_the_grid_is_built`, the four eigh repeat tests and test_eigh `test_the_label_is_the_grid_point_the_most_defects_cover` (6) |
+| 24 | test_cholesky `test_a_covered_row_rejected_by_another_test_gets_no_ratio`, test_eigh `test_value_noise_has_a_ratio_only_where_the_eigen_test_rejects`, test_report `test_compared_with_says_what_happened` (3) |
+| 25 | test_qr `test_a_lower_bound_ratio_is_at_least_1_as_printed`, test_eigh `test_a_real_order_swap_row_prints_a_lower_bound_ratio_of_at_least_1`, test_report `test_the_ratio_is_its_stated_formula[eigh-order_swap]`, the skip check (4) |
+| 26 | test_defects `test_tau_scale_changes_tau_by_exactly_t_relative` (2) |
+| 27 | test_defects `test_upper_leak_puts_exactly_t_times_the_mirror_entry_above_the_diagonal`, test_cholesky `test_prediction_within_2x_or_one_dial_step_and_flat_in_n_on_dense` (3) |
+| 28 | test_defects `test_vector_tilt_adds_exactly_t_q_k_to_the_closest_pairs_second_vector`, test_eigh `test_prediction_within_2x_or_one_dial_step_on_dense` (3) |
+| 29 | test_defects `test_order_swap_swaps_exactly_the_largest_pair_with_gap_below_t_scale` (the case where the cutoff meets a gap; 1) |
+| 30 | test_qr `test_replay_table_median_is_the_median`, `test_a_non_finite_factor_scaled_differs_and_stays_out_of_median_and_max` (2) |
+| 31 | test_adapters `test_provenance_says_state_unknown_when_git_status_fails` (1) |
+| 32 | test_adapters `test_provenance_drops_every_git_variable`, `test_provenance_ignores_git_variables_naming_another_repository` (2) |
+| 33 | test_adapters `test_source_hash_is_over_the_running_files_and_the_three_root_files`, the skip check (2) |
+| 34 | test_eigh `test_a_repeated_input_is_labelled_by_the_grid_point_a_model_covers[cases0]`, `test_reversing_the_grid_changes_no_measurement_and_no_group`, `test_the_label_is_the_grid_point_the_most_defects_cover` (3) |
+| 35 | test_report `test_compared_with_says_what_happened` (5) |
+| 36 | test_adapters `test_a_declared_commit_that_is_not_a_commit_id_is_not_printed` (3 of its 5 cases) |
+| 37 | test_qr `test_a_non_finite_factor_scaled_differs_and_stays_out_of_median_and_max` (1) |
+| 38 | test_adapters `test_provenance_hashes_the_tree_whose_commit_it_names` (1) |
+| 39 | test_report `test_the_ratio_is_its_stated_formula[qr_v2-r_noise]` (1) |
+| 40 | test_qr `test_chunked_and_whole_batch_verdicts_agree` (both cases), `test_a_nan_in_a_later_chunk_makes_the_row_non_finite`, `test_non_finite_and_blank_values_on_either_side_are_counted_apart` (4) |
+| 41 | test_qr `test_chunked_and_whole_batch_verdicts_agree` (both cases; 2) |
