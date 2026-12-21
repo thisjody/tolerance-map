@@ -1,5 +1,8 @@
 """Plant each mutant in a scratch worktree one at a time, run the suite, record, restore.
 
+The suite runs unmutated first, and the run stops if it fails. A mutant whose suite runs over
+TIMEOUT seconds is recorded as "timeout", neither caught nor survived, and the run goes on.
+
 usage: python mutants.py WORKTREE PYTHON OUT.json [ids...]
 """
 import json
@@ -7,7 +10,10 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
+
+TIMEOUT = 1800  # seconds per suite run
 
 S, D, B, P, R, M = ("src/tolerance_map/search.py", "src/tolerance_map/defects.py",
                     "src/tolerance_map/adapters/base.py", "src/tolerance_map/predict.py",
@@ -67,13 +73,33 @@ MUTANTS = {
 }
 
 
+def summary(run) -> str:
+    return run.stdout.strip().splitlines()[-1] if run.stdout.strip() else run.stderr[-300:]
+
+
 def main():
     tree, python, out = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
     ids = [int(i) for i in sys.argv[4:]] or list(MUTANTS)
-    results = json.loads(out.read_text()) if out.exists() else {}
     env = dict(os.environ, PYTHONPATH=str(tree / "src"))
     tests = os.environ.get("MUT_TESTS", "tests").split()
     log_dir = os.environ.get("MUT_LOG_DIR")
+
+    def pytest():
+        # A fresh bytecode cache per run: a mutant of the same size, written in the same second
+        # as the file it replaces, would otherwise run as the cached unmutated bytecode.
+        with tempfile.TemporaryDirectory() as cache:
+            return subprocess.run([python, "-m", "pytest", "-q", "-p", "no:warnings", "-p", "no:cacheprovider",
+                                   "--tb=short" if log_dir else "--tb=no", "-rf", *tests], cwd=tree,
+                                  env=dict(env, PYTHONPYCACHEPREFIX=cache), capture_output=True,
+                                  text=True, timeout=TIMEOUT)
+    try:  # a failure here would count every mutant as caught
+        base = pytest()
+    except subprocess.TimeoutExpired:
+        sys.exit(f"the unmutated suite fails: it ran over {TIMEOUT} s; no mutant planted")
+    if base.returncode:
+        sys.exit(f"the unmutated suite fails ({summary(base)}); no mutant planted")
+    print("unmutated:", summary(base), flush=True)
+    results = json.loads(out.read_text()) if out.exists() else {}
     for i in ids:
         rel, old, new = MUTANTS[i]
         path = tree / rel
@@ -81,18 +107,23 @@ def main():
         assert src.count(old) == 1, (i, src.count(old))
         path.write_text(src.replace(old, new))
         try:
-            run = subprocess.run([python, "-m", "pytest", "-q", "-p", "no:warnings", "-p", "no:cacheprovider",
-                                  "--tb=short" if log_dir else "--tb=no", "-rf", *tests],
-                                 cwd=tree, env=env, capture_output=True, text=True, timeout=1800)
+            run = pytest()
+        except subprocess.TimeoutExpired:
+            run = None
         finally:
             subprocess.run(["git", "-C", str(tree), "checkout", "--", rel], check=True)
-        if log_dir:
-            Path(log_dir, f"b_mutant{i:02d}.log").write_text(
-                f"mutant {i}: {rel}\n- {old}\n+ {new}\n$ pytest {' '.join(tests)}\n\n" + run.stdout)
-        failed = re.findall(r"^FAILED (\S+)", run.stdout, re.M)
-        summary = run.stdout.strip().splitlines()[-1] if run.stdout.strip() else run.stderr[-300:]
-        results[str(i)] = dict(file=rel, old=old, new=new, failed=failed, summary=summary)
-        print(i, "caught" if failed else "SURVIVED", summary, failed[:3], flush=True)
+        if run is None:
+            results[str(i)] = dict(file=rel, old=old, new=new, failed=[], status="timeout",
+                                   summary=f"timeout after {TIMEOUT} s")
+        else:
+            if log_dir:
+                Path(log_dir, f"b_mutant{i:02d}.log").write_text(
+                    f"mutant {i}: {rel}\n- {old}\n+ {new}\n$ pytest {' '.join(tests)}\n\n" + run.stdout)
+            failed = re.findall(r"^FAILED (\S+)", run.stdout, re.M)
+            results[str(i)] = dict(file=rel, old=old, new=new, failed=failed,
+                                   status="caught" if failed else "SURVIVED", summary=summary(run))
+        r = results[str(i)]
+        print(i, r["status"], r["summary"], r["failed"][:3], flush=True)
         out.write_text(json.dumps(results, indent=1))
 
 
