@@ -6,8 +6,9 @@ A competition checker accepts an answer when a computed error is under a toleran
 how wrong an answer can be before the checker rejects it, and reports that as a map: for each problem,
 matrix family and size, the largest planted defect the checker still accepts.
 
-It is a measurement of what a checker admits. It is not a bug report: GPU MODE's tolerances are deliberate
-(reference-kernels issue #148: reduced-precision inner math "is legitimately admitted by these tolerances").
+It is a measurement of what a checker admits. It is not a bug report: the organizers' own files call the eigh gates "intentionally broad" and say
+the QR target "is still FP32 accuracy"; a contributor's review on reference-kernels issue #148 reads the
+tolerances the same way (reduced-precision inner math "is legitimately admitted by these tolerances").
 
 ## Prior work
 
@@ -101,7 +102,8 @@ the row is reported `reference-rejected`.
 
 - **GPU (one spot T4):** `replay.py` only. The organizers' generator draws from the CUDA random stream when
   a GPU is present, so the audit's inputs can only be drawn on a GPU, and above n = 32 the one GPU tried
-did not draw them (the README, "Replay").
+drew different matrices, as far as the residuals show (inferred, not observed; README, "Checked against a
+published result").
 - **CPU (the author's build box):** the map. Inputs come from the same generator code on the CPU stream: the same
   families, different draws. The map says so.
 

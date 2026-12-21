@@ -528,8 +528,9 @@ $`t \max(\max_j |w_j|, 1)`$, so the swapped gap grows with $`t`$ and every adjac
 The threshold is then the smallest adjacent gap above the band, over the scale, and
 $`100\,n\,\varepsilon`$ is a lower bound on it. For most families some adjacent gap sits just above
 the band, so the bound is nearly reached: the median ratio is 1.02 to 1.06 at $`n = 176`$ to 512. It
-runs high, to 5,243 at $`n = 32`$, in the families whose spectra have only very small and large gaps
-(clustered, repeated).
+runs high where a family's smallest adjacent gap above the band is large: to 5,243 at $`n = 32`$
+(clustered) and 1,775 (repeated), and 8 to 45 in the spectrum, diagonal, rank-deficient and dense
+families at some sizes.
 
 In the maps, 2 rows are `always-pass`, both at $`n = 1024`$ (the rank-deficient and nearly rank-deficient
 families, batch 1): no adjacent gap of the float32 reference eigenvalues exceeds the band, which is then
@@ -596,7 +597,10 @@ would not change the maps, which use the CPU stream, and it says nothing about a
   at the larger sizes and stated the range of medians for two sizes as if for all (both corrected). The
   sixth, of the whole code tree, found that the maps repeated some inputs and that the summaries had
   counted the repeats (corrected: the map now measures each distinct input once). The eighth and ninth
-  read the code changes that followed. None found a wrong threshold in `results/`.
+  read the code changes that followed. The eleventh found that 25 rows then published as `always-pass`
+  described the reach of `order_swap`, not the checker (corrected, section 9). The thirteenth read the
+  whole tree at the code commit and rebuilt every `map.md` row from `map.csv`. None found a wrong
+  threshold in `results/`.
 - **Not checked, or open.** No exact replay above $`n = 32`$. The maps are CPU draws, one or two seeds,
   batches of 4 or fewer. The derivations cover the dense family only (two eigh perturbations excepted, section 4). No map at $`n = 4096`$. The
   points the last review left open in the code are listed in `VERIFICATION.md`; none changes a number in

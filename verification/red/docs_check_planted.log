@@ -4,17 +4,17 @@ $ python3 verification/docs_check.py   (five numbers changed in README.md, two i
 README lacks '| 16 bits | 13 bits |\n| QR | a correct routine run on an input rounded to k bits | 13 bits | 8 bits |': the two QR rounding rows
 README lacks '| QR | tau_scale | 0.752 [0.739, 0.764] (6) | 0.908 [0.908, 0.908] (6) |': ratio row QR tau_scale
 MATH.md lacks the ratio row Cholesky l_noise: 0.889 [0.812, 0.966] (6) | 1.04 [1.02, 1.08] (6)
-README.md lacks the headline: On the 485 covered rows where the test the model describes is the one that rejects, the ratio runs from 0.451 to 1.52, and the medians by defect and size from 0.451 to 1.33. On 22 covered rows a different test rejects first, and those carry no ratio. On the 171 `order_swap` rows the prediction is a lower bound (ratios 1.01 to 477)
-MATH.md lacks the headline: On the 485 covered rows where the test the model describes is the one that rejects, the ratio runs from 0.451 to 1.52, and the medians by defect and size from 0.451 to 1.33. On 22 covered rows a different test rejects first, and those carry no ratio. On the 171 `order_swap` rows the prediction is a lower bound (ratios 1.01 to 477)
+README.md lacks the headline: On the 485 covered rows where the test the model describes is the one that rejects, the ratio runs from 0.451 to 1.52, and the medians by defect and size from 0.451 to 1.33. On 22 covered rows a different test rejects first, and those carry no ratio. On the 194 `order_swap` rows the prediction is a lower bound (ratios 1.01 to 5,243)
+MATH.md lacks the headline: On the 485 covered rows where the test the model describes is the one that rejects, the ratio runs from 0.451 to 1.52, and the medians by defect and size from 0.451 to 1.33. On 22 covered rows a different test rejects first, and those carry no ratio. On the 194 `order_swap` rows the prediction is a lower bound (ratios 1.01 to 5,243)
 README lacks '886 grid points give 650 distinct inputs and 3,286 rows': grid points, inputs and rows
-README lacks '`always-pass`, 25 rows': always-pass total
+README lacks '`always-pass`, 2 rows': always-pass total
 exit 1
 
 $ one result's source hash changed (results/cholesky/map.md)
-results/cholesky/map.md does not carry the source hash of this tree's code, 165518b2c0045b2160a1ec587961f9212f787bd713bb20fe2ae08a957695e0d5
+results/cholesky/map.md does not carry the source hash of this tree's code, c62a614273d6284c7dbd14c56835c754fc403dd9a8fc9eeb6648cdbc5139590b
 exit 1
 
 $ restored: python3 verification/docs_check.py
-docs check: every README number matches results/, every result names the code commit, no code changed after it
+docs check: the README's and MATH.md's tables, headline and counts match results/, every result names the code commit and carries its source hash, no code changed after it
 exit 0
 0

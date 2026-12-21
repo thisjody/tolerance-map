@@ -128,7 +128,8 @@ family. For every other matrix family the map gives the measurement alone.
   input the Householder reflectors are zero, so scaling or noise on them does nothing. Cholesky, 20 rows:
   the factor of a diagonal matrix has nothing below the diagonal to mirror above it. (The n = 2048 QR map
   adds 20 more of the first kind.)
-- `always-pass`, 2 rows, both eigh `order_swap` at n = 1024 (the rank-deficient families): no two
+- `always-pass`, 2 rows, both eigh `order_swap` at n = 1024 (the rank-deficient and nearly rank-deficient
+  families): no two
   neighbouring eigenvalues there are further apart than the ordering test's tolerance, so swapping any
   neighbouring pair is not seen. Other misorderings can still be.
 - `non-monotone`, 1 row (Cholesky, n = 32): rounding the input to 14 bits makes one nearly singular

@@ -4,16 +4,16 @@ What was checked, on which commit, how, and what was not. The plan this follows 
 code (`VERIFICATION_PLAN.md`).
 
 **Code commit: `8eea29c87a1159cda6f79de4c53db4d9aaea5643`.** Nothing under `src/`, `tests/`, `pins.toml`,
-`pyproject.toml` or `uv.lock` changes after it. Later commits add `results/`, the figures and their script, the
-walkthrough and failing-first logs, a licence, and corrections to `README.md`, `MATH.md`, `DESIGN.md`,
-`VERIFICATION_PLAN.md`, this file and `verification/docs_check.py`. Each `map.md` in `results/`
+`pyproject.toml` or `uv.lock` changes after it. The commits after it add the results made at it, the figures
+redrawn from them, the walkthrough and failing-first logs, and corrections to the documents and to
+`verification/docs_check.py`. Each `map.md` in `results/`
 names that commit, read from the git checkout it ran in, and a source hash measured from the files that
 ran. `results/replay_t4/replay.md` names the commit too, but there it is the value declared when the
 container was built; its source hash is measured, and is the same as the maps'.
 
 The project was called checker-map until the commit "rename to tolerance-map". Files made before the
 rename say `checker_map` and `CHECKER_MAP_*`, and are left as they ran: `briefs/`, `verification/red/*.log`,
-`verification/*.log`, `verification/mutants_run*.json` and everything under `results/`.
+`verification/*.log` made before the rename and `verification/mutants_run{1,2,3}.json`.
 
 "The desk" below is the author's working session: the author and the AI coding agent he directs. The
 build box is the author's own build machine. Each line says where its evidence is. "Desk record" means the evidence is in the build logs and the
@@ -23,11 +23,11 @@ desk's notes, not in this repository; take those lines as the author's statement
 
 | check | result | evidence |
 |---|---|---|
-| Suite | 469 passed, 2 skipped (the two CUDA-device cases; no GPU on that machine), from a fresh clone on the build box of a later commit with the same code | `verification/walkthrough.log`; the agent sandbox's runs are in `verification/mutants.md` |
+| Suite | 469 passed, 2 skipped (the two CUDA-device cases; no GPU on that machine), from a fresh clone on the build box of the commit after the code commit (same code) | `verification/walkthrough.log` |
 | Each core test shown to fail when the code is broken | a log per item | `verification/red/` |
 | Property test of the search (random monotone thresholds over 12 orders of magnitude: accepted < threshold <= rejected) | passes; fails on the planted break | `tests/test_search.py`, `verification/red/c_accepted_bound_overshoots.log` |
 | Planted-bug probe: 20 small bugs, one at a time, full suite each | first run 14 caught, 6 survived; each survivor got a test shown failing on its bug; re-run twice at earlier commits: 20 caught | `verification/mutants.md`, `mutants_run{1,2,3}.json` |
-| Planted-bug probe, runs 4 to 7, through the last four code rounds: the 20 and 21 more (`report.py`, the four perturbation sizes, the replay, provenance, the row label, the ratio's value, the chunked replay) | run 7, the full set of 41 after an unmutated run of the suite (469 passed): 41 caught. It ran one commit before the code commit, whose change (which rows the "measured, covered" column of `map.md` takes) has its own failing-first test, `verification/red/r10_covered_column.log`, and was not re-probed | `verification/mutants.md`, `mutants_run{4,5,6,7}.json`; run in the agent sandbox |
+| Planted-bug probe, runs 4 to 7, through the last four code rounds: the 20 and 21 more (`report.py`, the four perturbation sizes, the replay, provenance, the row label, the ratio's value, the chunked replay) | run 7, the full set of 41 after an unmutated run of the suite (469 passed): 41 caught. It ran two commits before the code commit, whose last change (which rows the "measured, covered" column of `map.md` takes) has its own failing-first test, `verification/red/r10_covered_column.log`, and was not re-probed | `verification/mutants.md`, `mutants_run{4,5,6,7}.json`; run in the agent sandbox |
 | Blind review 1, whole tree at an earlier commit | its report listed 10 defects, the most serious being that the GPU run was not an exact replay above n = 32; addressed as the 9 items of `briefs/04_review_fixes.md`, each with a failing test first | the brief and the commits after it; the report itself is desk record |
 | Blind review 2, of that fix diff | no measurement error; 9 defects on provenance, replay wording and tests; addressed as `briefs/05_provenance_and_tests.md` | as above |
 | Blind review 3, of the last fix round and of the README and this file | no measurement error; 6 code points (closed since, below) and 11 documentation defects (fixed in the README, `DESIGN.md`, this file and the docs check) | the commits after it; the report is desk record |
@@ -38,14 +38,15 @@ desk's notes, not in this repository; take those lines as the author's statement
 | Blind review 8, of code round 6 (the rename and the thirteen open points) | no wrong measurement in the maps; found that which label a repeated input kept depended on the order of the grid, that a dropped grid point left no trace in `map.csv`, one misleading label, a refusal on the wrong directory, and weak tests; addressed as `briefs/07_review_of_round_six.md` and `briefs/08_row_label.md`, each item with a failing test first | the briefs and the commits after them; the report is desk record |
 | Blind review 9, of rounds 7 and 8, at the code commit | no wrong result: the reviewer could name no command on these grids that prints a wrong number, label or summary; 16 lesser points; those not closed since are among the open items below | the list below; the report is desk record |
 | Security scan (Claude Security plugin, whole repository less `briefs/`, `results/` and the logs, medium effort) at the code commit | no findings; 27 agents, none proposed a candidate. It read the code; it ran nothing. The same scan found nothing at the three code commits before it | desk record |
-| Secret scan of the whole history (gitleaks 8.21.2, every commit of every branch) | no leaks | desk record |
+| Secret scan of the whole history (gitleaks 8.21.2, every commit of every branch, 121 commits) at the shipped commit | no leaks | desk record |
 | Blind review 10, of these documents after the results were regenerated | no wrong number in `results/` or in the tables; found two stale figures in `MATH.md` 5.2 and 6, that "dense only" was wrong for two eigh perturbations, that the headline range read as more evidence than it is (196 of its 485 rows are an exact identity), overstated sentences on the replay's cause and on the 8-bit control, contradictions in this file, and leftover internal wording; each corrected | the commits after it; the report is desk record |
 | Blind review 11, whole code tree at the previous code commit | one wrong result: eigh `order_swap` could swap only pairs at even positions, so the 25 rows then published as `always-pass` described the perturbation's reach, not the checker; and a `map.md` column that set the prediction beside measurements of inputs it does not cover, untested ratio values, a chunked-replay test that could not see a later chunk, the replay's non-finite handling, a probe with no unmutated baseline, and smaller points; addressed as `briefs/09_order_swap_and_review_11.md`, each item with a failing test first (`verification/red/r9_*.log`) | the brief and the commits after it; the report is desk record |
 | Blind review 12, of that round | no wrong result; the new "measured, covered" column also took rows another test had rejected first; fixed by the author with a failing test first (`verification/red/r10_covered_column.log`), with two comments and the meaning of `always-pass` narrowed; smaller points listed below as open | as above |
-| Economy review | about 7% of `src/` priced as cuttable at an earlier commit and the firm cuts made; one round before the last two code rounds, 3 of 1,082 lines of `src/` and 9 of 1,512 of `tests/` priced removable (firm or probable), not taken. `src/` is 1,132 lines at the code commit and has not been re-read since | commits; the report is desk record |
+| Blind review 13, the whole tree (code, documents and results) at the code commit | no wrong number, label or status: it rebuilt every `map.md` row from its `map.csv` (80 of 80 identical), checked every ratio and `compared_with`, checked `order_swap` against the pinned sort test and the two `always-pass` rows against the generator's spectra; found stale evidence citations, a dangling reference and imprecise sentences in the documents (corrected), and the points added below as open. It also read the last code change, which had no blind review of its own diff | the report is desk record |
+| Economy review | about 7% of `src/` priced as cuttable at an earlier commit and the firm cuts made; one round before the last two code rounds, 3 of 1,082 lines of `src/` and 9 of 1,512 of `tests/` priced removable (firm or probable), not taken. `src/` is 1,134 lines at the code commit and has not been re-read since | commits; the report is desk record |
 | Live run: the audit's degraded QR control on a GPU, at the code commit | 1,050 rows regenerated; exact match with the record at n = 32 (150 of 150); a re-draw above that, with accepted counts by n within one of the record; no non-finite value; row for row the same as the runs at the two earlier code commits | `results/replay_t4/`; that it ran on a Vertex AI spot NVIDIA T4 from an image built at the commit is desk record |
 | Maps, at the code commit | QR (n to 1024, and 2048 at batch 1), Cholesky (n to 1024), eigh (n to 512, and 1024 at batch 1): 886 grid points, 650 distinct inputs, 3,286 rows. Against the maps of the previous code commit, every row is the same in every measured column except the 65 + 12 eigh `order_swap` rows, as the change predicts (desk record) | `results/` |
-| The README's "Run it" steps from a fresh clone | on Linux (Debian, x86-64, 8 cores): clone, pinned checkout of the checkers, `uv sync`, the suite with the checkout variable unset (135 passed, 276 skipped) and set (445 passed, 2 skipped), the small map, the refusal to overwrite it, the docs check | `verification/walkthrough.log`, run at the commit before the one that added the log |
+| The README's "Run it" steps from a fresh clone | on Linux (Debian, x86-64, 8 cores): clone, pinned checkout of the checkers, `uv sync`, the suite with the checkout variable unset (153 passed, 282 skipped) and set (469 passed, 2 skipped), the small map, the refusal to overwrite it, the docs check | `verification/walkthrough.log`, run at the commit before the one that added the log |
 | Docs against results | passed from a fresh clone; shown to fail on planted errors | `verification/docs_check.py`, `verification/red/docs_check_planted.log`; last section |
 
 Reviewers 1 and 2 re-derived prediction formulas from the organizers' tolerance code; reviewer 2 checked
@@ -81,7 +82,8 @@ From blind reviews 9, 11 and 12, not fixed. None changes a number in `results/`.
 7. **Failing-first logs** (`verification/red/r7_*.log`, `r8_label.log`): they cite commits of the agent
    sandbox's own history, which are not objects in this repository; one of four failures in `r7_1.log`
    is a missing column, not a wrong value; `r7_6.log`'s median test is red only because the table gained
-   a column; `r7_7.log` has no section for one of its items. They, and `verification/walkthrough.log`, carry the paths and user name of the machine they ran on.
+   a column; `r7_7.log` has no section for one of its items. Most logs under `verification/red/`, and `verification/walkthrough.log`, carry the paths and user name of
+   the machine they ran on.
 8. **The lock file has a macOS wheel for Apple silicon on macOS 14 or later only.**
 9. **The replay container declares its commit** instead of reading it from a checkout; the header also
    carries the measured source hash, which can be compared with `python -m tolerance_map source-hash`
@@ -100,6 +102,12 @@ From blind reviews 9, 11 and 12, not fixed. None changes a number in `results/`.
     an installed wheel would not.
 14. **The replay image's PyTorch (2.12.1, CUDA 13.0) is not the lock file's (2.16.0, CPU).** The replay
     header prints the version; the source hash covers the code, not the environment.
+15. **Code comments behind a published column** (blind review 13): `defects.py` says each defect's
+    `expects` lists the messages it can trip, the first rejecting first on dense input; the maps show
+    other tests rejecting first for QR `precision` and `tau_scale`, Cholesky `upper_leak` and
+    `input_precision`, and eigh `precision`, so `map.csv`'s `expected_test` column is the test each
+    model describes, not a prediction of which test rejects. Its comment on `value_noise` also omits
+    some families. Each `map.md` header carries an input-stream line written for the replay.
 
 Closed in code rounds 9 and 10 (logs `verification/red/r9_*.log`, `r10_covered_column.log`): `order_swap`
 reaches every adjacent pair; the replay's non-finite values on either side, in any chunk; the two code
@@ -189,7 +197,7 @@ medians more (the same row at n = 32: 0.757 then, 0.889 now; QR `reflector_noise
 This code was written by AI coding agents directed by the author. The agents' commits carry no AI
 attribution line, by instruction in the briefs; the authorship is stated here instead.
 
-A coding-agent job for each of the nine briefs, and one small fix by the author,, on a build box ([lid](https://github.com/thisjody/lid)), each in a throwaway
+A coding-agent job for each of the nine briefs, and one small fix by the author, on a build box ([lid](https://github.com/thisjody/lid)), each in a throwaway
 sandbox, each given a written brief (`briefs/`). The desk read every diff, ran the suite on the box, and
 merged. Desk record: no credential was in any sandbox, and each job's network log showed 0 blocked
 requests, with requests going to the model API, package indexes and GitHub.
