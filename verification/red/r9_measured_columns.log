@@ -1,0 +1,31 @@
+$ uv run pytest -q tests/test_qr.py::test_map_md_summary_columns_on_unequal_rows   (before the fix: one measured column, over every row)
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_________________ test_map_md_summary_columns_on_unequal_rows __________________
+tests/test_qr.py:130: in test_map_md_summary_columns_on_unequal_rows
+    assert ("| defect | n | predicted | measured, covered median [min, max] | measured, all inputs "
+E   AssertionError: # h
+E     - 4 grid points, 4 distinct inputs: a grid point whose generated input is bit-identical to another's (sha256 of the tensors) is measured once, under the label of the one that the most of the defects run have a model covering (the first of a tie, in the order cases x cond x seed as given); map.csv same_input_as names the others
+E     - grid points measured under another label, per case: dense 0 of 2, band 0 of 1, upper 0 of 1
+E     
+E     predicted is given only for the inputs each defect's model covers (predict.py):
+E     - r_noise: dense at cond 0
+E     
+E     A covered row has a ratio only if the checker test its model describes is the one that rejected (map.csv compared_with = model). A covered row that another test rejected first has no ratio (compared_with = other_test); it is counted below as "another test rejected first", with that test. A covered row with no threshold (non-monotone, always-pass, always-fail, no-effect, reference-rejected) has compared_with = no_threshold; a row the model does not cover has it empty.
+E     
+E     measured = sqrt(accepted * rejected), the geometric middle of the final bracket; ratio = measured / predicted, except against a lower bound, where ratio = rejected / predicted, at least 1 by construction. Counts are over the distinct inputs of the grid cases x cond x seed.
+E     
+E     | defect | n | predicted | measured median [min, max] | ratio median [min, max] | statuses | rejected by |
+E     |---|---|---|---|---|---|---|
+E     | r_noise | 32 | 7.63e-05 | 9 [2, 20] | 1 [0.5, 3] (3 covered rows, 3 with a threshold) | threshold 4, always-pass 1 | R - Q.T @ A is too large 3, Q is not orthogonal enough 1 |
+E     
+E   assert '| defect | n | predicted | measured, covered median [min, max] | measured, all inputs median [min, max] | ratio median [min, max] | statuses | rejected by |' in "# h\n- 4 grid points, 4 distinct inputs: a grid point whose generated input is bit-identical to another's (sha256 of ... rows, 3 with a threshold) | threshold 4, always-pass 1 | R - Q.T @ A is too large 3, Q is not orthogonal enough 1 |\n"
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376
+  /home/jodyNew/scratch/tm-round9/src/.venv/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:82.)
+    cpu = _conversion_method_template(device=torch.device("cpu"))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_qr.py::test_map_md_summary_columns_on_unequal_rows - Assert...
+1 failed, 1 warning in 1.84s

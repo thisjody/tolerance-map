@@ -111,8 +111,9 @@ def test_map_md_counts_the_covered_rows_and_marks_the_lower_bound(tmp_path):
 
 
 def test_map_md_summary_columns_on_unequal_rows(tmp_path):
-    """By hand: measured sqrt(1*4), sqrt(4*9), sqrt(9*16), sqrt(16*25) = 2, 6, 12, 20, median 9;
-    ratios 0.5, 3, 1 on the three covered rows, median 1; four thresholds and one always-pass;
+    """By hand: measured sqrt(1*4), sqrt(4*9), sqrt(9*16), sqrt(16*25) = 2, 6, 12, 20, median 9
+    over all inputs; the covered rows (a prediction and a threshold) are 2, 6, 20, median 6, next
+    to the prediction; ratios 0.5, 3, 1 on them, median 1; four thresholds and one always-pass;
     three rejected by the factor test and one by orthogonality."""
     p, F, O = predict("qr_v2", "r_noise", 32), qr_v2.FACTOR_MSG, qr_v2.ORTH_MSG
     row = dict(adapter="qr_v2", defect="r_noise", case="dense", n=32, batch=1, cond=0, seed=1,
@@ -125,9 +126,11 @@ def test_map_md_summary_columns_on_unequal_rows(tmp_path):
                dict(row, case="upper", status="always-pass", accepted=None, rejected=None,
                     predicted=None, ratio=None, compared_with="", rejected_by=""),
                dict(row, cond=2, accepted=16.0, rejected=25.0, ratio=1.0)], tmp_path, "# h")
-    assert (f"| r_noise | 32 | {p:.3g} | 9 [2, 20] | 1 [0.5, 3] (3 covered rows, 3 with a "
-            f"threshold) | threshold 4, always-pass 1 | {F} 3, {O} 1 |") in (
-        tmp_path / "map.md").read_text()
+    md = (tmp_path / "map.md").read_text()
+    assert ("| defect | n | predicted | measured, covered median [min, max] | measured, all inputs "
+            "median [min, max] | ratio median [min, max] | statuses | rejected by |") in md, md
+    assert (f"| r_noise | 32 | {p:.3g} | 6 [2, 20] | 9 [2, 20] | 1 [0.5, 3] (3 covered rows, 3 "
+            f"with a threshold) | threshold 4, always-pass 1 | {F} 3, {O} 1 |") in md, md
 
 
 def test_a_lower_bound_ratio_is_at_least_1_as_printed():

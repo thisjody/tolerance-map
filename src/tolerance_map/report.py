@@ -109,15 +109,18 @@ def write_map(rows, out_dir: Path, header: str) -> None:
              "\"another test rejected first\", with that test. A covered row with no threshold "
              "(non-monotone, always-pass, always-fail, no-effect, reference-rejected) has "
              "compared_with = no_threshold; a row the model does not cover has it empty.", "",
-             "measured = sqrt(accepted * rejected), the geometric middle of the final bracket; "
-             "ratio = measured / predicted, except against a lower bound, where ratio = rejected "
-             "/ predicted, at least 1 by construction. Counts are over the distinct inputs of the grid "
-             "cases x cond x seed.", "",
-             "| defect | n | predicted | measured median [min, max] | ratio median [min, max] "
-             "| statuses | rejected by |", "|---|---|---|---|---|---|---|"]
+             "measured = sqrt(accepted * rejected), the geometric middle of the final bracket, "
+             "over the covered rows (a prediction and a threshold: what predicted describes) and "
+             "over every row with a threshold (all inputs); ratio = measured / predicted, except "
+             "against a lower bound, where ratio = rejected / predicted, at least 1 by "
+             "construction. Counts are over the distinct inputs of the grid cases x cond x seed.",
+             "", "| defect | n | predicted | measured, covered median [min, max] | measured, all "
+             "inputs median [min, max] | ratio median [min, max] | statuses | rejected by |",
+             "|---|---|---|---|---|---|---|---|"]
     for (defect, n), rs in groups.items():
         found = [r for r in rs if r["status"] == "threshold"]
         meas = [math.sqrt(r["accepted"] * r["rejected"]) for r in found]
+        meas_cov = [m for m, r in zip(meas, found) if r["predicted"] is not None]
         ratios = [r["ratio"] for r in found if r["ratio"] is not None]
         statuses = ", ".join(f"{k} {v}" for k, v in Counter(r["status"] for r in rs).items())
         by = ", ".join(f"{k} {v}" for k, v in Counter(r["rejected_by"] for r in found).items())
@@ -130,7 +133,7 @@ def write_map(rows, out_dir: Path, header: str) -> None:
                    f"{sum(r['status'] == 'threshold' for r in cov)} with a threshold"
                    + _other_first([r for r in cov if r["compared_with"] == "other_test"])
                    + ")" if cov else "")
-        lines.append(f"| {defect} | {n} | {pred} | {_spread(meas)} | "
+        lines.append(f"| {defect} | {n} | {pred} | {_spread(meas_cov)} | {_spread(meas)} | "
                      f"{_spread(ratios)}{covered} | {statuses} | {by} |")
     (out_dir / "map.md").write_text("\n".join(lines) + "\n")
 
