@@ -56,11 +56,11 @@ def test_a_covered_row_rejected_by_another_test_gets_no_ratio(tmp_path):
 
 
 @pytest.mark.parametrize("name", CHOLESKY_DEFECTS)
-def test_prediction_within_2x_and_flat_in_n_on_dense(name, near_prediction):
+def test_prediction_within_2x_or_one_dial_step_and_flat_in_n_on_dense(name, within_2x_or_one_dial_step):
     d, ratios = CHOLESKY_DEFECTS[name], []
     for n in (32, 512):
         r = measure(cholesky, d, dict(SPEC, n=n, batch=2), PRECISION_DIAL)
-        ratios.append(near_prediction(d, r, predict("cholesky", name, n)))
+        ratios.append(within_2x_or_one_dial_step(d, r, predict("cholesky", name, n)))
     assert d.kind == "discrete" or max(ratios) / min(ratios) <= 2, ratios
 
 

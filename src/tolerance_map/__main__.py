@@ -4,7 +4,7 @@ from pathlib import Path
 
 import torch
 
-from tolerance_map.adapters.base import provenance, source_hash
+from tolerance_map.adapters.base import load_pinned, provenance, source_hash
 from tolerance_map.defects import DEFECTS
 from tolerance_map.replay import CONTROLS, environment, replay
 from tolerance_map.report import map_rows, write_map
@@ -37,6 +37,12 @@ def main(argv=None) -> None:
     if a.cmd == "source-hash":
         print(source_hash())
         return
+    if a.cmd == "map":
+        for opt in ("cases", "sizes", "conds", "seeds", "defects"):
+            values = getattr(a, opt) or []
+            keys = [v.lower() for v in values] if opt == "cases" else values  # as generators read it
+            if len(set(keys)) < len(keys):
+                p.error(f"--{opt} repeats a value: {values}")
     out = a.out / a.adapter if a.cmd == "map" else a.out  # the directory written
     if out.is_dir() and any(out.iterdir()) and not a.force:
         p.error(f"{out} is a non-empty directory; pass --force to write into it")
@@ -50,6 +56,13 @@ def main(argv=None) -> None:
     if not set(a.defects or ()) <= set(defects):
         p.error(f"--defects for {a.adapter}: choose from {list(defects)}")
     adapter = importlib.import_module(f"tolerance_map.adapters.{a.adapter}")
+    # The adapter's cases, and the LAPACK-style ones eigh's generator also takes (read from the
+    # checker, so loaded only when a case is not the adapter's own).
+    if not {c.lower() for c in a.cases} <= set(adapter.CASES):
+        known = {*adapter.CASES, *getattr(load_pinned(adapter.REL_PATH), "_LAPACK_CASE_TYPES", ())}
+        for case in a.cases:
+            if case.lower() not in known:
+                p.error(f"--cases for {a.adapter}: unknown case {case}; choose from {sorted(known)}")
     digest = source_hash()  # once, for the header and every row; before the work
     sampled = provenance(adapter.REL_PATH, digest=digest)
     rows = map_rows(adapter, [defects[d] for d in a.defects or defects], a.cases, a.sizes,
@@ -57,7 +70,8 @@ def main(argv=None) -> None:
     header = "\n".join([f"# {a.adapter} acceptance map", "",
                         f"- torch {torch.__version__}, threads {torch.get_num_threads()}",
                         *[f"- {e}" for e in environment()[1:] + sampled],
-                        f"- sizes {a.sizes}, batch {batches}, cases {len(a.cases)}, "
+                        f"- sizes {a.sizes}, batch {batches}, "
+                        f"cases {len(a.cases)} ({', '.join(a.cases)}), "
                         f"cond {a.conds}, seeds {a.seeds}"])
     write_map([dict(r, source_hash=digest) for r in rows], out, header)
 

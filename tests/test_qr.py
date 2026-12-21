@@ -158,6 +158,47 @@ def test_map_md_has_no_replay_line_on_cuda(tmp_path, monkeypatch):
     assert "device: some GPU" in md and "replay" not in md, md
 
 
+def no_work(monkeypatch):
+    def refuse(*args, **kwargs):
+        raise AssertionError("work started")
+    for name in ("provenance", "source_hash", "map_rows"):
+        monkeypatch.setattr(tolerance_map.__main__, name, refuse)
+
+
+MAP = ["map", "--adapter", "qr_v2", "--cases", "dense", "band", "--sizes", "8", "16",
+       "--conds", "0", "2", "--seeds", "1", "2", "--defects", "r_noise", "tau_scale"]
+
+
+@pytest.mark.parametrize("option, repeated", [("--cases", ["dense", "Dense"]), ("--sizes", ["8", "8"]),
+                                              ("--conds", ["0", "0"]), ("--seeds", ["1", "1"]),
+                                              ("--defects", ["r_noise", "r_noise"])])
+def test_map_refuses_a_repeated_value_before_any_work(option, repeated, monkeypatch, capsys, tmp_path):
+    no_work(monkeypatch)
+    i = MAP.index(option) + 1
+    argv = MAP[:i] + repeated + MAP[i + 2:]
+    with pytest.raises(SystemExit):
+        main([*argv, "--out", str(tmp_path)])
+    assert f"{option} repeats a value" in capsys.readouterr().err
+
+
+@needs_checkout
+def test_map_refuses_an_unknown_case_before_provenance(monkeypatch, capsys, tmp_path):
+    no_work(monkeypatch)
+    argv = ["nosuch" if a == "band" else a for a in MAP]
+    with pytest.raises(SystemExit):
+        main([*argv, "--out", str(tmp_path)])
+    assert "--cases for qr_v2: unknown case nosuch" in capsys.readouterr().err
+
+
+@needs_checkout
+def test_map_header_names_the_cases_and_takes_the_generators_spelling(monkeypatch, tmp_path):
+    """eigh's generator takes the checker's LAPACK cases too, and reads case names lowercased."""
+    monkeypatch.setattr(tolerance_map.__main__, "map_rows", lambda *args: [])
+    main(["map", "--adapter", "eigh", "--cases", "Dense", "lapack_zero", "--sizes", "8",
+          "--seeds", "1", "--out", str(tmp_path)])
+    assert "cases 2 (Dense, lapack_zero)" in (tmp_path / "eigh" / "map.md").read_text()
+
+
 @needs_checkout
 @pytest.mark.parametrize("name", QR_DEFECTS)
 def test_large_t_is_rejected_by_the_factor_test_which_runs_first(name):

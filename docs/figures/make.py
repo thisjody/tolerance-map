@@ -51,8 +51,7 @@ def thresholds():
                     for n in ns]
             med = [statistics.median(v) for v in by_n]
             color = f"C{i}"
-            keep = [(n, p) for n, p in zip(ns, pred) if not (prob == "eigh" and defect == "value_noise" and n > 176)]
-            ax.plot(*zip(*keep), "--" if defect == "order_swap" else "-", color=color, lw=1,
+            ax.plot(ns, pred, "--" if defect == "order_swap" else "-", color=color, lw=1,
                     zorder=3 if defect == "order_swap" else 2)
             ax.errorbar(ns, med, yerr=[[m - min(v) for m, v in zip(med, by_n)],
                                        [max(v) - m for m, v in zip(med, by_n)]],
@@ -64,7 +63,8 @@ def thresholds():
     axes[0].set_ylabel("threshold t (middle of last accepted and first rejected)")
     fig.suptitle("Lines: derived from the checker's tolerances, nothing fitted. Points: measured "
                  "(median; bars min to max) on the covered rows the modelled test rejected.\nDashed: a lower bound. In the eigh "
-                 "panel vector_tilt, order_swap and (to n = 176, where its model stops) value_noise share one line.", fontsize=9, y=1.04)
+                 "panel vector_tilt, order_swap and value_noise share one line; value_noise's stops where the "
+                 "ordering test rejects first.", fontsize=9, y=1.04)
     fig.savefig(OUT / "thresholds.png")
 
 

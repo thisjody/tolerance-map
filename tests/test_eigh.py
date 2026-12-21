@@ -120,7 +120,7 @@ def test_order_swap_reaches_a_gap_at_an_odd_boundary():
 
 
 @pytest.mark.parametrize("name", EIGH_DEFECTS)
-def test_prediction_within_2x_on_dense(name, near_prediction):
+def test_prediction_within_2x_or_one_dial_step_on_dense(name, within_2x_or_one_dial_step):
     """order_swap's prediction is a lower bound."""
     for n in (32, 176):
         r = measure(eigh, EIGH_DEFECTS[name], dict(SPEC, n=n, batch=2), PRECISION_DIAL)
@@ -128,7 +128,7 @@ def test_prediction_within_2x_on_dense(name, near_prediction):
         if name == "order_swap":
             assert r.rejected >= p, (n, r)
         else:
-            near_prediction(EIGH_DEFECTS[name], r, p)
+            within_2x_or_one_dial_step(EIGH_DEFECTS[name], r, p)
 
 
 # The organizers' test specs with n <= 176 (problems/linalg/eigh_py/task.yml at the pin),

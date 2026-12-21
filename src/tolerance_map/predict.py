@@ -29,9 +29,9 @@ Under A1-A3, entry k of E's last column is 2 [s_k r_k[n] + sum_{i<k} s_i r_i[k] 
   sqrt(2/pi) 2 t sum_m sqrt(2/m - 1/n) -> sqrt(2/pi) 2 t sqrt(n) int_0^1 sqrt(2/u - 1) du
   = 2 sqrt(2/pi) (pi/2 + 1) sqrt(n) t. The sum is below the integral by O(1/sqrt(n))
   relative: 17.4% at n = 32, 7.3% at 176, 3.0% at 1024 (tests/test_qr.py).
-- precision: rounding tau (in [1, 2)) to k bits is a relative error uniform on (-t, t),
-  t = 2**-k: s_i of random sign with rms t / sqrt(3), the tau_scale estimate divided by
-  sqrt(3). The rounding of v adds a reflector_noise-sized term, O(log n) not O(sqrt n), and is
+- precision: rounding tau (in [1, 2)) to k bits is an absolute error d uniform on (-t, t),
+  t = 2**-k, and s_i = d / tau_i. Taking tau_i ~ 1 (long reflectors): s_i of random sign with
+  rms t / sqrt(3), the tau_scale estimate divided by sqrt(3). The rounding of v adds a reflector_noise-sized term, O(log n) not O(sqrt n), and is
   left out, as is the rounding of R (factor test), which needs a larger t.
 - reflector_noise: v_j -> v_j (1 + t z_j), z_j = +-1, gives s_i = t sum_j z_j (x_j/||x||)^2,
   of sd t sqrt(3 / m) (Gaussian fourth moment). The entry's sd is 3 sqrt(2) t / m, so
@@ -84,7 +84,8 @@ so ||q_j||_1 = sqrt(2n / pi).
   = 2 n t / sqrt(pi), which is 2 t ||A||_1.
 - vector_noise (orth): entry (i, j) of Q^T dQ + dQ^T Q is t sum_k q_ki q_kj (z_ki + z_kj), with
   sd t sqrt(2 / n). The column sum is n sqrt(2/pi) t sqrt(2/n) = 2 t sqrt(n / pi). Its eigen
-  residual is about sqrt(5) t ||A||_1, which is larger than the orth threshold for every n.
+  residual is about sqrt(5) t ||A||_1, so the eigen test's threshold, 200 n eps32 / sqrt(5), is
+  above the orth threshold, 50 n eps32 sqrt(pi / n), for every n: the orth test rejects first.
 - precision (orth): vector_noise with z replaced by the rounding error, of rms ROUND_RMS t. Rounding
   w is a value_noise of the same rms, whose threshold is larger.
 - input_precision (eigen): Q', w' are exact for A + dA, so A Q' - Q' diag(w') = -dA Q'. Its

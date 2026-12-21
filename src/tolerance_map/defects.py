@@ -1,6 +1,7 @@
 """Defects planted in a correct output on a dial `t >= 0`; `t = 0` is a no-op.
 
-Every dial is a relative size. The two precision defects are discrete: `t = 2**-k` is the
+Every dial is a relative size except order_swap's, a gap cutoff in units of the checker's sort
+scale max(|w|max, 1). The two precision defects are discrete: `t = 2**-k` is the
 unit roundoff of a float with k significand bits (k = 8 is bfloat16, k = 11 is float16's
 significand). Noise is a seeded random sign, so `|t * x * z| = t * |x|` entrywise. Its stream
 is seeded with `noise_seed(seed)`, not with the seed the input generator used.
@@ -175,7 +176,8 @@ EIGEN, EORTH, SORT = eigh.EIGEN_MSG, eigh.ORTH_MSG, eigh.SORT_MSG
 EIGH_DEFECTS = {d.name: d for d in (
     Defect("precision", "discrete", (EORTH,), precision),
     # SORT rejects value_noise first where eigenvalues are equal or close (repeated, clustered,
-    # some diagonal and mixed batches), and on dense input from n = 352 (MATH.md 5.3).
+    # some diagonal and mixed batches), on some dense inputs from n = 176 and on all from n = 352
+    # (MATH.md 5.3).
     Defect("value_noise", "continuous", (EIGEN, SORT), value_noise),
     Defect("vector_noise", "continuous", (EORTH,), vector_noise),
     Defect("vector_tilt", "continuous", (EORTH,), vector_tilt),

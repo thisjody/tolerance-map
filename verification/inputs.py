@@ -2,7 +2,7 @@
 
 The maps in results/ were run over a plain grid of matrix family x conditioning setting x seed. The
 organizers' generators map several grid points to the same matrices, and such rows give identical
-results. Every published summary counts each distinct input once. Three kinds of repeat:
+results. Every published summary counts each distinct input once. Four kinds of repeat:
 
 1. The conditioning setting `cond` is clamped or ignored for most families (Cholesky's dense family
    uses max(cond, 2); its tridiagonal family ignores cond). `effective_cond`, read from `_apply_case`
@@ -10,8 +10,8 @@ results. Every published summary counts each distinct input once. Three kinds of
 2. Two families that are the same computation: eigh's `rowscale` is its `dense` family scaled with
    max(cond, 4), from the same base draw.
 3. Families that draw nothing from the random generator, so the seed does not change the matrices:
-   the `diagonal` family of Cholesky and of eigh. (For the noise perturbations the two seeds differ in
-   the noise signs only; they gave identical thresholds and are counted once.)
+   the `diagonal` family of Cholesky and of eigh. (The map measures such an input once, under one
+   seed's label, so the noise perturbations draw that seed's noise signs only.)
 4. A `mixed` batch of one matrix is a single family's matrix. `MIXED_OF_ONE` lists the runs where it
    was the dense one. This kind is identified from identical results across every perturbation, not
    by re-running the generator.
@@ -54,7 +54,8 @@ def input_key(r: dict) -> tuple:
 
 def distinct(rows: list[dict]) -> tuple[list[dict], list[tuple]]:
     """One row per (defect, distinct input), and the groups whose rows disagree. Of a group, the row
-    kept is one the prediction covers if any is, else the one with the smallest cond."""
+    kept is the first by its key: a row with a ratio before one without, then the smallest cond,
+    then the smallest seed as text."""
     groups: dict[tuple, list[dict]] = {}
     for r in rows:
         groups.setdefault((r["defect"], *input_key(r)), []).append(r)
