@@ -111,10 +111,11 @@ def test_map_md_counts_the_covered_rows_and_marks_the_lower_bound(tmp_path):
 
 
 def test_map_md_summary_columns_on_unequal_rows(tmp_path):
-    """By hand: measured sqrt(1*4), sqrt(4*9), sqrt(9*16), sqrt(16*25) = 2, 6, 12, 20, median 9
-    over all inputs; the covered rows (a prediction and a threshold) are 2, 6, 20, median 6, next
-    to the prediction; ratios 0.5, 3, 1 on them, median 1; four thresholds and one always-pass;
-    three rejected by the factor test and one by orthogonality."""
+    """By hand: measured sqrt(1*4), sqrt(4*9), sqrt(9*16), sqrt(16*25), sqrt(25*36) = 2, 6, 12,
+    20, 30, median 12 over all inputs; the rows the modelled test rejected (compared_with = model)
+    are 2, 6, 20, median 6, next to the prediction; a covered row another test rejected first (30)
+    is in neither the covered column nor the ratio; ratios 0.5, 3, 1, median 1; five thresholds and
+    one always-pass; three rejected by the factor test and two by orthogonality."""
     p, F, O = predict("qr_v2", "r_noise", 32), qr_v2.FACTOR_MSG, qr_v2.ORTH_MSG
     row = dict(adapter="qr_v2", defect="r_noise", case="dense", n=32, batch=1, cond=0, seed=1,
                status="threshold", predicted=p, compared_with="model", rejected_by=F,
@@ -125,12 +126,15 @@ def test_map_md_summary_columns_on_unequal_rows(tmp_path):
                     compared_with="", rejected_by=O),
                dict(row, case="upper", status="always-pass", accepted=None, rejected=None,
                     predicted=None, ratio=None, compared_with="", rejected_by=""),
-               dict(row, cond=2, accepted=16.0, rejected=25.0, ratio=1.0)], tmp_path, "# h")
+               dict(row, seed=2, accepted=16.0, rejected=25.0, ratio=1.0),
+               dict(row, seed=3, accepted=25.0, rejected=36.0, ratio=None,
+                    compared_with="other_test", rejected_by=O)], tmp_path, "# h")
     md = (tmp_path / "map.md").read_text()
     assert ("| defect | n | predicted | measured, covered median [min, max] | measured, all inputs "
             "median [min, max] | ratio median [min, max] | statuses | rejected by |") in md, md
-    assert (f"| r_noise | 32 | {p:.3g} | 6 [2, 20] | 9 [2, 20] | 1 [0.5, 3] (3 covered rows, 3 "
-            f"with a threshold) | threshold 4, always-pass 1 | {F} 3, {O} 1 |") in md, md
+    assert (f"| r_noise | 32 | {p:.3g} | 6 [2, 20] | 12 [2, 30] | 1 [0.5, 3] (4 covered rows, 4 "
+            f"with a threshold; another test rejected first on 1: {O} 1) | threshold 5, "
+            f"always-pass 1 | {F} 3, {O} 2 |") in md, md
 
 
 def test_a_lower_bound_ratio_is_at_least_1_as_printed():
