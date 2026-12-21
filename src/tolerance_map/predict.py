@@ -73,9 +73,11 @@ N(0, 1/2), ||A||_1 = n / sqrt(pi), |w|max = sqrt(2n) (semicircle edge), and the 
 so ||q_j||_1 = sqrt(2n / pi).
 - vector_tilt (orth): Q^T Q - I is t at (k, k+1) and (k+1, k) and t^2 at (k+1, k+1), so
   ||.||_1 = t + t^2. Exact for any input; t^2 is left out.
-- order_swap (sort): a swapped pair of gap g fails iff g > 100 n eps32 scale, and pairs of gap
-  under t scale are swapped. The threshold is the smallest pair gap above the tolerance, so
-  100 n eps32 is a LOWER bound, reached only where such a gap exists. Its ratio is taken from
+- order_swap (sort): a swapped pair of gap g fails iff g > 100 n eps32 scale, and at dial t
+  each matrix swaps the one adjacent pair whose gap is the largest strictly below t scale. The
+  swapped gap is nondecreasing in t, so the threshold is the smallest adjacent gap above the
+  tolerance over the scale, and 100 n eps32 is a LOWER bound, reached only where such a gap
+  exists; with no adjacent gap above the tolerance the row is always-pass. Its ratio is taken from
   the rejected end of the bracket, which is above the bound (ratio > 1); the accepted end, and
   so the middle, can fall below it.
 - value_noise (eigen): the residual's column j is t z_j w_j q_j, so ||.||_1 = t |w|max ||q||_1

@@ -2,6 +2,7 @@
 import csv
 
 import pytest
+import torch
 
 from tolerance_map.__main__ import main
 from tolerance_map.adapters import eigh
@@ -9,7 +10,7 @@ from tolerance_map.adapters.base import CheckoutMissing, load_pinned
 from tolerance_map.defects import EIGH_DEFECTS, PRECISION_DIAL
 from tolerance_map.predict import predict
 from tolerance_map.report import map_rows
-from tolerance_map.search import measure
+from tolerance_map.search import measure, prepare
 from conftest import needs_checkout
 
 pytestmark = needs_checkout
@@ -99,6 +100,23 @@ def test_a_real_order_swap_row_prints_a_lower_bound_ratio_of_at_least_1(tmp_path
     printed = f"{ratio:.3g}"
     assert f"| {printed} [{printed}, {printed}] (1 covered row, 1 with a threshold) |" in md, md
     assert float(printed) >= 1
+
+
+def test_order_swap_reaches_a_gap_at_an_odd_boundary():
+    """Eigenvalues 0, 2**-20, 1, 1 + 2**-20: the two close pairs are far inside the sort
+    tolerance (400 eps32 at n = 4, scale 1), the gap at positions 1/2 far above it. The checker
+    rejects a swap of that pair, so the threshold is that gap over the scale."""
+    q = torch.linalg.qr(torch.randn(1, 4, 4, generator=torch.Generator().manual_seed(0),
+                                    dtype=torch.float64)).Q
+    w = torch.tensor([0.0, 2.0**-20, 1.0, 1.0 + 2.0**-20], dtype=torch.float64)
+    a = ((q * w) @ q.mT).float()
+    spec = dict(batch=1, n=4, cond=0, seed=101, case="built")
+    prepared = prepare(eigh, spec, a)
+    r = measure(eigh, EIGH_DEFECTS["order_swap"], spec, prepared=prepared)
+    ref_w = prepared[1][1][0]
+    gap = (ref_w[2] - ref_w[1]).item() / max(ref_w.abs().max().item(), 1.0)
+    assert r.status == "threshold" and r.accepted < gap <= r.rejected, (r, gap)
+    assert r.reason.split(":")[0] == eigh.SORT_MSG, r
 
 
 @pytest.mark.parametrize("name", EIGH_DEFECTS)

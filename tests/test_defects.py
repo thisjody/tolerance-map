@@ -112,14 +112,36 @@ def test_vector_tilt_adds_exactly_t_q_k_to_the_closest_pairs_second_vector(t):
     assert w2 is w
 
 
-def test_order_swap_swaps_exactly_the_pairs_closer_than_t_scale():
-    """Scale max(|w|max, 1) = 4. Pair gaps 0.1, 0.5, 0.05, 1; at t = 0.125 the bound is 0.5,
-    which the pair (2, 3) meets but does not undercut, so it stays."""
-    w = torch.tensor([[0.0, 0.1, 1.0, 1.5, 2.0, 2.05, 3.0, 4.0]])
-    q = torch.arange(64.0).reshape(1, 8, 8)
-    q2, w2 = EIGH_DEFECTS["order_swap"].apply(None, (q, w), 0.125, 1)
-    perm = [1, 0, 2, 3, 5, 4, 6, 7]
-    assert torch.equal(w2, w[:, perm]) and torch.equal(q2, q[:, :, perm])
+@pytest.mark.parametrize("w, t, k", [
+    # Scale max(|w|max, 1) = 4; adjacent gaps 0.1, 0.9, 0.5, 0.5, 0.05, 0.95, 1.
+    ([0.0, 0.1, 1.0, 1.5, 2.0, 2.05, 3.0, 4.0], 0.01, None),  # bound 0.04: no gap below it
+    ([0.0, 0.1, 1.0, 1.5, 2.0, 2.05, 3.0, 4.0], 0.02, 4),  # bound 0.08: only 0.05
+    ([0.0, 0.1, 1.0, 1.5, 2.0, 2.05, 3.0, 4.0], 0.125, 0),  # bound 0.5, met by 0.5, not undercut
+    ([0.0, 0.1, 1.0, 1.5, 2.0, 2.05, 3.0, 4.0], 0.2, 2),  # 0.5 at k = 2 and 3: the lowest k
+    ([0.0, 0.1, 1.0, 1.5, 2.0, 2.05, 3.0, 4.0], 0.24, 5),  # bound 0.96: 0.95, not 0.9
+    # Scale 1; the gap at the odd boundary (positions 1/2) is the only large one.
+    ([0.0, 2.0**-20, 1.0, 1.0 + 2.0**-20], 0.5, 0),
+    ([0.0, 2.0**-20, 1.0, 1.0 + 2.0**-20], 1.01, 1),
+])
+def test_order_swap_swaps_exactly_the_largest_pair_with_gap_below_t_scale(w, t, k):
+    """One adjacent pair (k, k + 1), w and Q's columns together: the largest gap strictly below
+    t max(|w|max, 1), the lowest k of a tie; none below, nothing changes."""
+    w = torch.tensor([w])
+    n = w.shape[-1]
+    q = torch.arange(float(n * n)).reshape(1, n, n)
+    q2, w2 = EIGH_DEFECTS["order_swap"].apply(None, (q, w), t, 1)
+    perm = list(range(n))
+    if k is not None:
+        perm[k], perm[k + 1] = k + 1, k
+    assert torch.equal(w2, w[:, perm]) and torch.equal(q2, q[:, :, perm]), (w2, perm)
+
+
+def test_order_swap_picks_its_pair_per_matrix():
+    w = torch.tensor([[0.0, 0.1, 0.3, 1.0], [0.0, 0.2, 0.25, 1.0]])
+    q = torch.arange(32.0).reshape(2, 4, 4)
+    q2, w2 = EIGH_DEFECTS["order_swap"].apply(None, (q, w), 0.25, 1)  # bound 0.25
+    for b, perm in ((0, [0, 2, 1, 3]), (1, [1, 0, 2, 3])):  # gaps 0.2 at k = 1; 0.2 at k = 0
+        assert torch.equal(w2[b], w[b, perm]) and torch.equal(q2[b], q[b][:, perm]), b
 
 
 def generator_draws(seed: int, n: int) -> torch.Tensor:

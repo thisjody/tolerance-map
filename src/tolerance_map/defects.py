@@ -138,15 +138,21 @@ def vector_tilt(inp, out, t, seed):
 
 
 def order_swap(inp, out, t, seed):
-    """Swap eigenpairs (2i, 2i+1) whose gap is under t max(|w|max, 1), the checker's sort scale.
-    Q and w are permuted together, so only the order test can see it."""
+    """Per matrix, swap the one adjacent eigenpair (k, k+1) whose gap is the largest strictly
+    below t max(|w|max, 1), the checker's sort scale (the lowest k of a tie); none below, no
+    change. Q and w are permuted together, so only the order test can see it. The swapped gap
+    is nondecreasing in t, so the threshold is the smallest adjacent gap above the sort
+    tolerance, over the scale."""
     q, w = out
-    m = w.shape[-1] // 2 * 2
+    if w.shape[-1] < 2:
+        return out
     scale = w.abs().amax(-1, keepdim=True).clamp_min(1.0)
-    swap = (w[..., 1:m:2] - w[..., 0:m:2] < t * scale).long()
-    perm = torch.arange(w.shape[-1], device=w.device).expand(w.shape).clone()
-    perm[..., 0:m:2] += swap
-    perm[..., 1:m:2] -= swap
+    gap = w.diff(dim=-1)
+    below = gap < t * scale
+    k = torch.where(below, gap, -math.inf).argmax(-1, keepdim=True)  # the first of a tie
+    swap = below.any(-1, keepdim=True).long()
+    i = torch.arange(w.shape[-1], device=w.device)
+    perm = i + swap * ((i == k).long() - (i == k + 1).long())
     return q.gather(-1, perm.unsqueeze(-2).expand(q.shape)), w.gather(-1, perm)
 
 

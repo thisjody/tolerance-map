@@ -1,0 +1,68 @@
+$ uv run pytest -q tests/test_defects.py -k order_swap tests/test_eigh.py::test_order_swap_reaches_a_gap_at_an_odd_boundary   (before the fix: defects.order_swap swaps pairs (2i, 2i+1))
+...FFFFFF..s.F.                                                          [100%]
+=================================== FAILURES ===================================
+_ test_order_swap_swaps_exactly_the_largest_pair_with_gap_below_t_scale[w2-0.125-0] _
+tests/test_defects.py:136: in test_order_swap_swaps_exactly_the_largest_pair_with_gap_below_t_scale
+    assert torch.equal(w2, w[:, perm]) and torch.equal(q2, q[:, :, perm]), (w2, perm)
+E   AssertionError: (tensor([[0.1000, 0.0000, 1.0000, 1.5000, 2.0500, 2.0000, 3.0000, 4.0000]]), [1, 0, 2, 3, 4, 5, ...])
+E   assert (False)
+E    +  where False = <built-in method equal of type object at 0x7f9235068ba0>(tensor([[0.1000, 0.0000, 1.0000, 1.5000, 2.0500, 2.0000, 3.0000, 4.0000]]), tensor([[0.1000, 0.0000, 1.0000, 1.5000, 2.0000, 2.0500, 3.0000, 4.0000]]))
+E    +    where <built-in method equal of type object at 0x7f9235068ba0> = torch.equal
+_ test_order_swap_swaps_exactly_the_largest_pair_with_gap_below_t_scale[w3-0.2-2] _
+tests/test_defects.py:136: in test_order_swap_swaps_exactly_the_largest_pair_with_gap_below_t_scale
+    assert torch.equal(w2, w[:, perm]) and torch.equal(q2, q[:, :, perm]), (w2, perm)
+E   AssertionError: (tensor([[0.1000, 0.0000, 1.5000, 1.0000, 2.0500, 2.0000, 3.0000, 4.0000]]), [0, 1, 3, 2, 4, 5, ...])
+E   assert (False)
+E    +  where False = <built-in method equal of type object at 0x7f9235068ba0>(tensor([[0.1000, 0.0000, 1.5000, 1.0000, 2.0500, 2.0000, 3.0000, 4.0000]]), tensor([[0.0000, 0.1000, 1.5000, 1.0000, 2.0000, 2.0500, 3.0000, 4.0000]]))
+E    +    where <built-in method equal of type object at 0x7f9235068ba0> = torch.equal
+_ test_order_swap_swaps_exactly_the_largest_pair_with_gap_below_t_scale[w4-0.24-5] _
+tests/test_defects.py:136: in test_order_swap_swaps_exactly_the_largest_pair_with_gap_below_t_scale
+    assert torch.equal(w2, w[:, perm]) and torch.equal(q2, q[:, :, perm]), (w2, perm)
+E   AssertionError: (tensor([[0.1000, 0.0000, 1.5000, 1.0000, 2.0500, 2.0000, 3.0000, 4.0000]]), [0, 1, 2, 3, 4, 6, ...])
+E   assert (False)
+E    +  where False = <built-in method equal of type object at 0x7f9235068ba0>(tensor([[0.1000, 0.0000, 1.5000, 1.0000, 2.0500, 2.0000, 3.0000, 4.0000]]), tensor([[0.0000, 0.1000, 1.0000, 1.5000, 2.0000, 3.0000, 2.0500, 4.0000]]))
+E    +    where <built-in method equal of type object at 0x7f9235068ba0> = torch.equal
+_ test_order_swap_swaps_exactly_the_largest_pair_with_gap_below_t_scale[w5-0.5-0] _
+tests/test_defects.py:136: in test_order_swap_swaps_exactly_the_largest_pair_with_gap_below_t_scale
+    assert torch.equal(w2, w[:, perm]) and torch.equal(q2, q[:, :, perm]), (w2, perm)
+E   AssertionError: (tensor([[9.5367e-07, 0.0000e+00, 1.0000e+00, 1.0000e+00]]), [1, 0, 2, 3])
+E   assert (False)
+E    +  where False = <built-in method equal of type object at 0x7f9235068ba0>(tensor([[9.5367e-07, 0.0000e+00, 1.0000e+00, 1.0000e+00]]), tensor([[9.5367e-07, 0.0000e+00, 1.0000e+00, 1.0000e+00]]))
+E    +    where <built-in method equal of type object at 0x7f9235068ba0> = torch.equal
+_ test_order_swap_swaps_exactly_the_largest_pair_with_gap_below_t_scale[w6-1.01-1] _
+tests/test_defects.py:136: in test_order_swap_swaps_exactly_the_largest_pair_with_gap_below_t_scale
+    assert torch.equal(w2, w[:, perm]) and torch.equal(q2, q[:, :, perm]), (w2, perm)
+E   AssertionError: (tensor([[9.5367e-07, 0.0000e+00, 1.0000e+00, 1.0000e+00]]), [0, 2, 1, 3])
+E   assert (False)
+E    +  where False = <built-in method equal of type object at 0x7f9235068ba0>(tensor([[9.5367e-07, 0.0000e+00, 1.0000e+00, 1.0000e+00]]), tensor([[0.0000e+00, 1.0000e+00, 9.5367e-07, 1.0000e+00]]))
+E    +    where <built-in method equal of type object at 0x7f9235068ba0> = torch.equal
+__________________ test_order_swap_picks_its_pair_per_matrix ___________________
+tests/test_defects.py:144: in test_order_swap_picks_its_pair_per_matrix
+    assert torch.equal(w2[b], w[b, perm]) and torch.equal(q2[b], q[b][:, perm]), b
+E   AssertionError: 0
+E   assert (False)
+E    +  where False = <built-in method equal of type object at 0x7f9235068ba0>(tensor([0.1000, 0.0000, 0.3000, 1.0000]), tensor([0.0000, 0.3000, 0.1000, 1.0000]))
+E    +    where <built-in method equal of type object at 0x7f9235068ba0> = torch.equal
+_______________ test_order_swap_reaches_a_gap_at_an_odd_boundary _______________
+tests/test_eigh.py:118: in test_order_swap_reaches_a_gap_at_an_odd_boundary
+    assert r.status == "threshold" and r.accepted < gap <= r.rejected, (r, gap)
+E   AssertionError: (Result(status='always-pass', accepted=None, rejected=None, reason='', evals=11), 0.9999980926531862)
+E   assert ('always-pass' == 'threshold'
+E     
+E     - threshold
+E     + always-pass)
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376
+  /home/jodyNew/scratch/tm-round9/src/.venv/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:82.)
+    cpu = _conversion_method_template(device=torch.device("cpu"))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_defects.py::test_order_swap_swaps_exactly_the_largest_pair_with_gap_below_t_scale[w2-0.125-0]
+FAILED tests/test_defects.py::test_order_swap_swaps_exactly_the_largest_pair_with_gap_below_t_scale[w3-0.2-2]
+FAILED tests/test_defects.py::test_order_swap_swaps_exactly_the_largest_pair_with_gap_below_t_scale[w4-0.24-5]
+FAILED tests/test_defects.py::test_order_swap_swaps_exactly_the_largest_pair_with_gap_below_t_scale[w5-0.5-0]
+FAILED tests/test_defects.py::test_order_swap_swaps_exactly_the_largest_pair_with_gap_below_t_scale[w6-1.01-1]
+FAILED tests/test_defects.py::test_order_swap_picks_its_pair_per_matrix - Ass...
+FAILED tests/test_eigh.py::test_order_swap_reaches_a_gap_at_an_odd_boundary
+7 failed, 7 passed, 1 skipped, 69 deselected, 1 warning in 3.42s

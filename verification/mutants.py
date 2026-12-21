@@ -48,7 +48,7 @@ MUTANTS = {
     26: (D, "(tau.double() * (1 + t)).float()", "(tau.double() * (1 + t + t * t)).float()"),
     27: (D, "(t * z * out.double().mT).triu(1)", "(t * t * z * out.double().mT).triu(1)"),
     28: (D, "q[b, :, k + 1] += t * q[b, :, k]", "q[b, :, k + 1] += t * q[b, :, k + 1]"),
-    29: (D, "< t * scale).long()", "<= t * scale).long()"),
+    29: (D, "below = gap < t * scale", "below = gap <= t * scale"),
     30: (R, "{statistics.median(diffs):.3g}", "{sorted(diffs)[len(diffs) // 2]:.3g}"),
     31: (B, "if status.returncode else", "if False else"),
     32: (B, 'if not k.startswith("GIT_")}', "}"),

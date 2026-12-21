@@ -82,9 +82,12 @@ eigen residual 200, orthogonality 100, reconstruction 400).
 
 1. `precision(bits)`, 2. `value_noise(t)` on the eigenvalues, 3. `vector_noise(t)` on the eigenvectors,
 4. `vector_tilt(t)`: mix a fraction t of one eigenvector into its neighbour (`q_{k+1} += t q_k` for the
-closest pair of each matrix: a change of 2-norm t, every other column untouched), 5. `order_swap(t)`: swap
-eigenpairs closer than t (pairs `(2i, 2i+1)` whose gap is under `t max(|w|max, 1)`, the ordering test's
-scale, are swapped with their eigenvectors, and no other pair; only the ordering test can see it),
+closest pair of each matrix: a change of 2-norm t, every other column untouched), 5. `order_swap(t)`: per matrix, swap
+the one adjacent eigenpair `(k, k+1)` whose gap is the largest strictly below `t max(|w|max, 1)`, the
+ordering test's scale (the lowest k of a tie; none below, no change), with its eigenvectors; only the
+ordering test can see it. The swapped gap is nondecreasing in t, so the threshold is the smallest adjacent
+gap above the sort tolerance over the scale, and `always-pass` means no adjacent gap exceeds the tolerance,
+a statement about the checker),
 6. `input_precision(bits)`.
 
 ## Reference answer
