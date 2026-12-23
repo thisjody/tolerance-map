@@ -2,8 +2,8 @@
 
 An independent audit of the 2026 GPU MODE kernel competitions ran one deliberately degraded answer
 through each checker. For QR it was the vendor's routine fed an input rounded to bfloat16, and at
-n = 1024 its record has 105 of 150 passing. One control per problem shows that the checker admits that
-one answer. It does not show how much room the gate leaves, or how that room changes with size.
+n = 1024 its record has 105 of 150 passing. One control per problem shows whether the checker admits that
+one answer, input by input. It does not show how much room the gate leaves, or how that room changes with size.
 
 How wrong can an answer be before a numerical checker rejects it?
 
@@ -44,12 +44,12 @@ flowchart LR
 
 ## How it was verified
 
-The code is frozen at `8eea29c`; the commits after it change only results, figures, logs and documents.
+The code is frozen at `8eea29c`; the commits after it change only results, figures, logs, documents and the docs check.
 From a fresh clone the suite gives 469 passed and 2 skipped (the CUDA cases). 41 planted bugs were all
 caught on the last full probe run, two commits before the code commit; the last code change has its own
-failing-first log. There were 13 blind reviews, and every code fix they led to started with a failing
-test. A security scan of the code found nothing. `verification/docs_check.py` recomputes the numbers
-this page states from `results/`, and fails when one is planted wrong. What was checked, on which
+failing-first log. There were 13 blind reviews, and every fix they led to in the tool's code (`src/`)
+started with a failing test. A security scan of the code found nothing. `verification/docs_check.py` recomputes this page's
+tables and headline counts from `results/`, and fails when one of those is planted wrong. What was checked, on which
 commit, and what was not: [`VERIFICATION.md`](VERIFICATION.md).
 
 ## Where to start
@@ -252,7 +252,7 @@ executed. Their code is under the June 9 Researcher Reciprocity License. No file
 the adapters name their checkers' messages, case names and tolerance constants.
 
 `python -m tolerance_map replay` needs the audit record's `qr/sweep.csv` and a CUDA GPU. On the one GPU tried (a T4)
-the n = 32 rows match the record exactly; above that they differ, and the record's README says a replay
+the n = 32 rows match the record exactly; above that only the `diagonal` rows match, and the record's README says a replay
 needs the audit's GPU model, which has not been tried. `vertex/` holds the container and job used for the T4 run.
 
 ## Layout
