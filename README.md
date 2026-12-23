@@ -1,5 +1,10 @@
 # tolerance-map
 
+An independent audit of the 2026 GPU MODE kernel competitions ran one deliberately degraded answer
+through each checker. For QR it was the vendor's routine fed an input rounded to bfloat16, and at
+n = 1024 its record has 105 of 150 passing. One control per problem shows that the checker admits that
+one answer. It does not show how much room the gate leaves, or how that room changes with size.
+
 How wrong can an answer be before a numerical checker rejects it?
 
 A competition for fast numerical kernels accepts an entry when a computed error is under a tolerance.
@@ -17,6 +22,35 @@ dimension-scaled", to "admit reasonable approximate or low-bit internal strategi
 is still FP32 accuracy" (`qr_v2/task.yml`). A contributor's review in their tracker reads the QR
 tolerances the same way (issue #148). The map shows how much room those gates leave at each size. No
 entry and no entrant is examined or named.
+
+## How it fits together
+
+```mermaid
+flowchart LR
+    pins["pins.toml: commit and sha256 of each checker file"] --> loader
+    ref["gpu-mode/reference-kernels, checked out at the pinned commit"] --> loader
+    loader["pinned loader: loads a checker only if its hash matches"] --> adapter
+    adapter["adapter: generate an input, compute the correct output, run the checker"]
+    adapter -->|correct output| defect["defect on a dial t (t = 0 changes nothing)"]
+    defect -->|spoiled output| checker["the organizers' checker"]
+    checker -->|accept or reject| search["search: scan or bisect t to the last accepted and first rejected value"]
+    search -->|next t| defect
+    search --> report["report: map.csv and map.md, each distinct input measured once"]
+    predict["predict.py: threshold derived from the checker's own tolerances"] --> report
+    report --> docs["verification/docs_check.py: recomputes this page's numbers from results/"]
+    record["audit record: qr/sweep.csv"] --> replay["replay.py: regenerate and compare row by row (CUDA GPU)"]
+    adapter --> replay
+```
+
+## How it was verified
+
+The code is frozen at `8eea29c`; the commits after it change only results, figures, logs and documents.
+From a fresh clone the suite gives 469 passed and 2 skipped (the CUDA cases). 41 planted bugs were all
+caught on the last full probe run, two commits before the code commit; the last code change has its own
+failing-first log. There were 13 blind reviews, and every code fix they led to started with a failing
+test. A security scan of the code found nothing. `verification/docs_check.py` recomputes the numbers
+this page states from `results/`, and fails when one is planted wrong. What was checked, on which
+commit, and what was not: [`VERIFICATION.md`](VERIFICATION.md).
 
 ## Where to start
 
