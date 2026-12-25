@@ -45,7 +45,7 @@ flowchart LR
 ## How it was verified
 
 The code is frozen at `8eea29c`; the commits after it change only results, figures, logs, documents and the docs check.
-From a fresh clone the suite gives 469 passed and 2 skipped (the CUDA cases). 41 planted bugs were all
+From a fresh clone on the build box ([lid](https://github.com/thisjody/lid)), the suite gives 469 passed and 2 skipped (the CUDA cases). 41 planted bugs were all
 caught on the last full probe run, two commits before the code commit; the last code change has its own
 failing-first log. There were 13 blind reviews, and every fix they led to in the tool's code (`src/`)
 started with a failing test. A security scan of the code found nothing. `verification/docs_check.py` recomputes this page's
