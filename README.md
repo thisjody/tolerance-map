@@ -269,6 +269,9 @@ needs the audit's GPU model, which has not been tried. `vertex/` holds the conta
 See `DESIGN.md` for the parts, `MATH.md` for the derivations and `VERIFICATION.md` for what was
 checked, on which commit, and what was not.
 
+The story behind this repo is on epistemic.sh: [tolerance-map](https://epistemic.sh/repos/tolerance-map/). It opens from
+[what it can't do](https://epistemic.sh/repos/what-it-cant-do/), which ties this repo to the others.
+
 ## Feedback
 
 Corrections are wanted, on the mathematics most of all. `MATH.md` ends with the questions where a
