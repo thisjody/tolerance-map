@@ -75,9 +75,10 @@ same way. The map generates every grid point's input, measures each distinct inp
 other grid points that produced it (`map.csv`, column `same_input_as`). Over the five maps, 886 grid points give 650 distinct inputs and 3,286 rows,
 one row for each defect on each distinct input. Every number on this page is over those rows.
 
-**The room grows with the matrix size, as the tolerances say it should.** Every tolerance is a constant
+**The room grows with the matrix size, about as the tolerances predict.** Every tolerance is a constant
 times n times float32's machine epsilon, so the Cholesky checker, which still accepts noise on the factor
-at about one part in 19,500 for a 32 x 32 matrix, accepts it at about one part in 530 for 1024 x 1024.
+at about one part in 19,500 for a 32 x 32 matrix, accepts it at about one part in 530 for 1024 x 1024:
+36 times the room, where the tolerance itself grows 32 times.
 The largest defect accepted, median over the distinct inputs of every matrix family tested:
 
 | problem | defect | n = 32 | n = 1024 |
