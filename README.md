@@ -77,7 +77,7 @@ one row for each defect on each distinct input. Every number on this page is ove
 
 **The room grows with the matrix size, as the tolerances say it should.** Every tolerance is a constant
 times n times float32's machine epsilon, so the Cholesky checker, which still accepts noise on the factor
-at about one part in 19,000 for a 32 x 32 matrix, accepts it at about one part in 530 for 1024 x 1024.
+at about one part in 19,500 for a 32 x 32 matrix, accepts it at about one part in 530 for 1024 x 1024.
 The largest defect accepted, median over the distinct inputs of every matrix family tested:
 
 | problem | defect | n = 32 | n = 1024 |
