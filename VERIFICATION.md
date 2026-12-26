@@ -211,6 +211,10 @@ code commit and is not marked dirty, and that nothing under `src/`, `tests/`, `p
 `pyproject.toml` or `uv.lock` changed after that commit.
 
 - It passes from a fresh clone on the build box (`verification/walkthrough.log`).
+- 2026-12-26: the n = 32 fraction is now checked to the nearest hundred (1 / 5.13e-05 = 19,484, so "19,500"; to the
+  nearest thousand it read 19,000, 500 short), and the growth sentence ("36 times the room, where the tolerance itself
+  grows 32 times") is recomputed. The new check failed on the README before the change and passes on it; both runs
+  from a fresh clone on the build box.
 - Shown to fail, in a scratch copy of that fresh clone: with five numbers changed in the README and two
   in `MATH.md` it reported each and exited non-zero; with one result's source hash changed it reported
   that file; restored, it passed (`verification/red/docs_check_planted.log`).

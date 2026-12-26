@@ -98,8 +98,10 @@ need(f"| {median_accepted_bits('qr_v2/map.csv', 'precision', 32)} bits | "
      f"{median_accepted_bits('qr_v2/map.csv', 'input_precision', 1024)} bits |", "the two QR rounding rows")
 need(f"read {median_accepted_bits('qr_v2_2048/map.csv', 'precision', 2048)} bits\nand "
      f"{median_accepted_bits('qr_v2_2048/map.csv', 'input_precision', 2048)} bits", "QR at n = 2048")
-need(f"about one part in {round(1 / median_accepted('cholesky/map.csv', 'l_noise', 32), -3):,.0f}",
+need(f"about one part in {round(1 / median_accepted('cholesky/map.csv', 'l_noise', 32), -2):,.0f}",
      "Cholesky n=32 as a fraction")
+need(f"{round(median_accepted('cholesky/map.csv', 'l_noise', 1024) / median_accepted('cholesky/map.csv', 'l_noise', 32)):.0f} times the room, "
+     f"where the tolerance itself grows {1024 // 32} times", "Cholesky growth n=32 to n=1024")
 need(f"about one part in {round(1 / median_accepted('cholesky/map.csv', 'l_noise', 1024), -1):.0f}",
      "Cholesky n=1024 as a fraction")
 
