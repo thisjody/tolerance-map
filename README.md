@@ -269,6 +269,9 @@ needs the audit's GPU model, which has not been tried. `vertex/` holds the conta
 See `DESIGN.md` for the parts, `MATH.md` for the derivations and `VERIFICATION.md` for what was
 checked, on which commit, and what was not.
 
+A related check, for an AI eval's scorer rather than a numerical checker: [scorer-check](https://github.com/thisjody/scorer-check) tests that a reference attempt
+scores high, and that empty, "I don't know", wrong and tampering attempts score low.
+
 The story behind this repo is on epistemic.sh: [tolerance-map](https://epistemic.sh/repos/tolerance-map/). It opens from
 [what it can't do](https://epistemic.sh/repos/what-it-cant-do/), which ties this repo to the others.
 
