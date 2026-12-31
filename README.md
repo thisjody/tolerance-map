@@ -5,6 +5,9 @@ through each checker. For QR it was the vendor's routine fed an input rounded to
 n = 1024 its record has 105 of 150 passing. One control per problem shows whether the checker admits that
 one answer, input by input. It does not show how much room the gate leaves, or how that room changes with size.
 
+tolerance-map measures that room. The Cholesky checker accepts noise on its factor at about one part in 19,500 for
+a 32 x 32 matrix and about one part in 530 for 1024 x 1024: 36 times the room, where the tolerance grows 32 times.
+
 How wrong can an answer be before a numerical checker rejects it?
 
 A competition for fast numerical kernels accepts an entry when a computed error is under a tolerance.
@@ -35,10 +38,10 @@ flowchart LR
     defect -->|spoiled output| checker["the organizers' checker"]
     checker -->|accept or reject| search["search: scan or bisect t to the last accepted and first rejected value"]
     search -->|next t| defect
-    search --> report["report: map.csv and map.md, each distinct input measured once"]
+    search --> report["report: map.csv and map.md, each distinct input measured once; the room grows with n (Cholesky noise: 5.13e-05 at n = 32, 1.87e-03 at n = 1024)"]
     predict["predict.py: threshold derived from the checker's own tolerances"] --> report
     report --> docs["verification/docs_check.py: recomputes this page's numbers from results/"]
-    record["audit record: qr/sweep.csv"] --> replay["replay.py: regenerate and compare row by row (CUDA GPU)"]
+    record["audit record: qr/sweep.csv"] --> replay["replay.py: regenerate and compare row by row (CUDA GPU); exact at n = 32, 150 of 150 rows"]
     adapter --> replay
 ```
 
@@ -98,7 +101,7 @@ audit's own record at that size, on its batches of 60, its conditioning settings
 float32 routine, has 105 of 150 passing; the two are not the same experiment. At n = 2048 (`results/qr_v2_2048/`, batch 1) the same two rows read 12 bits
 and 7 bits.
 
-![Measured and predicted thresholds against n](docs/figures/thresholds.png)
+![Measured and predicted thresholds against n: every defect's threshold grows with n, close to the line derived from the tolerances](docs/figures/thresholds.png)
 
 **Where an estimate can be derived from the tolerance (14 of the 15 defects), the measurement is between
 0.45 and 1.52 times it on the dense family, wherever the test the estimate describes is the one that
@@ -155,7 +158,7 @@ model covers is listed in each map's header: dense inputs only, and for some def
 setting only, except eigh `vector_tilt` (exact) and `order_swap` (a lower bound), which cover every
 family. For every other matrix family the map gives the measurement alone.
 
-![Measured over predicted, all fifteen pairs](docs/figures/ratios.png)
+![Measured over predicted, all fifteen pairs: every median sits within a factor of two of 1; eigh order_swap's prediction is a lower bound](docs/figures/ratios.png)
 
 **Three things the search reports as what they are, not as a number:**
 
@@ -202,11 +205,11 @@ record holds residuals, not inputs. So above n = 32 the table compares the same 
 checker, control and torch build on different matrices. The counts agree to within one. Nine verdicts at
 n = 2048 differ row by row: eight `band` inputs within about 10% of the tolerance on either side, and one
 `mixed` input whose scaled residual moved from 22.2 to 16.2. The record's own README says a
-replay needs a B200; that run has not been done.
+replay needs a B200; that run is next, not done.
 
 The four rows skipped use the audit's own matrix generator, which is not the organizers'.
 
-![Recorded against regenerated residuals by n](docs/figures/replay.png)
+![Recorded against regenerated residuals by n: on the line at n = 32, scattered around it above that size](docs/figures/replay.png)
 
 ## How it relates to earlier work
 
